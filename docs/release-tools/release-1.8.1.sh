@@ -7,7 +7,8 @@
 # What changed from 1.8.0, and why:
 # - Phone 14 / 1.8.1. The watch is NOT released: :wear did not change, so its bundle is built as a gate check only.
 #   (:core gained SteadyAccuracy and a defaulted parameter; the watch does not call either.)
-# - No emulator step: the Qibla change is tested on the Redmi itself before Merge (HANDOVER §11, 1 Dec 2026).
+# - No emulator step: the Qibla device tests ran on the emulator before Merge, and the rule was tested against a 3 minute
+#   recording of the Redmi's own sensor reports (HANDOVER §5.46 and §11, 1 Dec 2026).
 # - Bundle size limit: 300 KB over 1.8.0's 8,957,573 bytes. No new permission.
 #
 # Results land in build/release-1.8.1/ (summary.txt first), the signed bundle in ~/Developer/SajdaTime/SajdaTime-1.8.1/
@@ -72,8 +73,8 @@ EOF
   # 12 Nov 2026: app 354, core 266 (tasbeeh, Timetable list, Qibla geometry added), wear 27.
   # 24 Nov 2026 (1.7.1): app 367 (WidgetStateTest gained the Today rows test), core 276, wear 27.
   # 26 Nov 2026 (1.8.0): app 385 (adhkar, Friday and picture tests), core 276, wear 27.
-  # 1 Dec 2026 (1.8.1): app 386 (field strength hysteresis), core 286 (SteadyAccuracyTest), wear 27.
-  EXPECTED_COUNTS="app 386 tests 0 failed, core 286 tests 0 failed, wear 27 tests 0 failed"
+  # 1 Dec 2026 (1.8.1): app 386 (field strength hysteresis), core 295 (SteadyAccuracyTest, judged over a window), wear 27.
+  EXPECTED_COUNTS="app 386 tests 0 failed, core 295 tests 0 failed, wear 27 tests 0 failed"
   if [ "$COUNTS" = "$EXPECTED_COUNTS" ]; then result gate "PASS ($COUNTS; lint: ${LINT%, })"
   else result gate "CHECK (counts are $COUNTS, expected $EXPECTED_COUNTS; lint: ${LINT%, })"; fi
   GATE=pass

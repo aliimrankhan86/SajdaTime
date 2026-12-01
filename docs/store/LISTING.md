@@ -237,7 +237,7 @@ Only one thing is ever asked in return: please remember me, my family, and my pa
 
 ### 1.8.1 What's new, 1 Dec 2026 (Ali's report that day: the Qibla calibration message kept appearing and the screen was not stable); paste only after 1.8.0 is live; the 1.8.0 descriptions stay
 
-**What's new** `201 / 500`. Checked against the code: SteadyAccuracy holds a flickering sensor report back 2 s, physical evidence of a magnet still acts at once, and HIGH is capped to MEDIUM (no facing claim) while a doubt waits. The other five languages are in [LISTING-LOCALES.md](LISTING-LOCALES.md).
+**What's new** `201 / 500`. Checked against the code (rule rewritten the same evening after review): SteadyAccuracy judges the chip's own report over the last 2 s (notice when it doubted itself at least half that time, dial back at a quarter or less), physical evidence of a magnet still acts at once, and the facing claim needs a full second of high confidence and is withdrawn once more than a quarter of the window was doubtful. The other five languages are in [LISTING-LOCALES.md](LISTING-LOCALES.md).
 
 ```
 Steadier Qibla compass: the calibration message no longer flickers on and off. It still appears straight away near a magnet, and the app never says you are facing the Kaaba while the compass is unsure.

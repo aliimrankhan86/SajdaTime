@@ -84,8 +84,9 @@ class CompassRepository(private val context: Context) {
         var haveGeomagnetic = false
         var smoothed: Double? = null
 
-        // Fused rotation vectors can be silent about accuracy. Wait for the first magnet reading
-        // when the hardware has one, then use the worse report from the two sensors.
+        // Android stamps HIGH on every rotation vector reading (its accuracy is real only for the magnet, accelerometer
+        // and a few others; HANDOVER §15 lesson 200), so in practice the magnet's calibrated flag is the self-report.
+        // Wait for the first magnet reading when the hardware has one, then use the worse report from the two sensors.
         var vectorAccuracy: Int? = null
         var magnetAccuracy: Int? = null
         val expectedField = (magneticModel?.fieldStrength ?: 0f) / 1000f
@@ -100,7 +101,8 @@ class CompassRepository(private val context: Context) {
         val crossCheck = HeadingCrossCheck()
         // Field strength verdict, kept between readings for its hysteresis (fieldLooksDisturbed).
         var strengthWrong = false
-        // Keeps a flickering sensor self-report from swapping the dial for the calibration notice (SteadyAccuracy).
+        // Judges the self-report over the last two seconds, so a flickering flag cannot swap the dial for the
+        // calibration notice and back (SteadyAccuracy).
         val steady = SteadyAccuracy()
 
         fun publish() {
