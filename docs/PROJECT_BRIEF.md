@@ -1,8 +1,11 @@
-# SajdaTime: project brief (snapshot 1 Dec 2026, late; 1.7.1 is LIVE; 1.8.0 SUBMITTED 26 Nov 2026, in Google's review; 1.8.1 steady Qibla compass ready)
+# SajdaTime: project brief (snapshot 1 Dec 2026, late; 1.7.1 is LIVE; 1.8.0 SUBMITTED 26 Nov 2026, in Google's review; 1.8.1 steady Qibla compass merged and ready to send after 1.8.0 is live)
 
 The source of truth is `docs/HANDOVER.md` §11. This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins.
 
-## 1.8.1: a steadier Qibla compass (1 Dec 2026; release state in HANDOVER §11)
+## 1.8.1: a steadier Qibla compass (1 Dec 2026; merged, signed bundle built, Play Console draft "14 (1.8.1)" ready; NOT sent until 1.8.0 is live)
+- **Ali's one step, when 1.8.0 is live (the 10 Dec check emails him):** Play Console, Production, draft "14 (1.8.1)", drag in
+  `app-release.aab` from `Developer/SajdaTime/SajdaTime-1.8.1`, Next, Save, Publishing overview, Send changes for review. Or
+  tell Claude on the Mac "send 1.8.1".
 - **Ali's report:** the Qibla screen keeps showing the calibration message and is not stable.
 - **What was found on his Redmi:** the phone's own compass chip reported itself uncalibrated on every reading for minutes
   (its own compass app refused in the same way on 13 Nov). Then the message is correct and no app may hide it: moving the

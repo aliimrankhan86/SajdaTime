@@ -6218,7 +6218,7 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 1 Dec 2026, late: 1.8.1 (steady Qibla) READY, release state below; 1.8.0 still in Google's review (1.7.1 is live)
+### 📍 STATE OF PLAY, 1 Dec 2026, late: 1.8.1 (steady Qibla) MERGED, signed, Play draft ready, NOT sent (waits for 1.8.0 to go live); 1.8.0 in Google's review; 1.7.1 is live
 
 - **Ali, 1 Dec 2026:** "there is an issue in qibla locator. It shows calibrating message and its not stable. I want you to make
   it stable and keep it constantly available and working"; later "fix it and test it and make sure its more stable. dont ask
@@ -6248,7 +6248,24 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
   whose flag actually flickers (the S23 Ultra), and on a moving phone; the watch (untouched, keeps the 1.7.0 rule).
 - **Redmi left clean:** the test copy, the copied APK and the probe removed; only his Play copy (1.7.1, 12) remains;
   "stay awake while charging", set by the cloud session, put back to off.
-- **Release:** being merged and built now (Ali, 1 Dec 2026: "git merge and start updating the app fix in the play console"); the next commit on `main` records the merge, the signed bundle and the Play Console draft.
+- **Release (Ali, 1 Dec 2026: "once done and you are happy then git merge and start updating the app fix in the play console
+  so I have to do the minimum"):** PR #25 merged into `main` by Claude at that word (22:40 UTC), branch deleted on GitHub and
+  the Mac. `release-1.8.1.sh` on `main`: every line PASS (gate app 386, core 295, wear 27, 0 failed; lint 0 errors; phone
+  bundle signed by Ali's key, 14 / 1.8.1, 8,960,761 bytes, in `~/Developer/SajdaTime/SajdaTime-1.8.1/`, gitignored; all six
+  languages; permissions unchanged; watch 1003 built as a check only). Play Console (Claude in Chrome): production draft
+  **"14 (1.8.1)"** saved with What's new in en-GB, ar, bn-BD, id, tr-TR, ur (6 of 6), **no bundle** (the browser tool cannot
+  upload one); Publishing overview afterwards still showed only 1.8.0 "Changes in review", nothing queued. **1.8.1 is not
+  sent on purpose:** a new production release now would replace 1.8.0 in review and restart Google's clock.
+- **Next, Ali (only when 1.8.0 is live; the 10 Dec check tells him by email):** Play Console, Production, draft "14 (1.8.1)",
+  drag in `app-release.aab` from `SajdaTime-1.8.1`, Next, Save, then Publishing overview, Send changes for review. Or he
+  tells Claude on the Mac "send 1.8.1" and Claude does everything up to the upload and the Send button.
+- **The 10 Dec check** (`trig_01BRUNxRpTPEG5M23ny4CmKa`, 10 Dec 2026 10:07 UTC, one run) was rewritten on 1 Dec for this: it
+  reads the public page; if 1.8.0 is live it records it and emails Ali the five 1.8.1 steps word for word; if 1.8.1 is already
+  live it records that; if not live, it records a dated line and asks nothing. After 1.8.1 is sent, the usual one-off live check
+  about 14 days later (CLAUDE.md "After every release" step 1).
+- **Cleaned 1 Dec:** `CHECKPOINT.md` (a 19 Oct snapshot nothing read), the cloud session's `build/qibla-test/`, `build/reports/`;
+  GBrain: eight stale SajdaTime facts of 2 to 3 Nov forgotten, project page and index row rewritten. Kept until 1.8.1 is sent:
+  `SajdaTime-1.8.1/` and `build/release-1.8.1/`.
 - **For Ali, not urgent:** Play Console shows Google's notice "Declare your trader status by 1 February 2027" (an account
   question about whether he sells as a business; his answer, not the assistant's).
 
