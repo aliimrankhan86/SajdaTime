@@ -2388,6 +2388,39 @@ Sunni or Shia). On the emulator the picture takes 1 to 3 s to draw. iPhone effec
 Android Canvas; iOS would draw its own), SF Symbol `square.and.arrow.up`. The privacy page names the school too (it shows
 Sunni or Shia, and the madhab).
 
+### 5.46 Qibla steadiness, 1.8.1 (Ali, 1 Dec 2026: "it shows calibrating message and its not stable ... make it stable"; "it has to pass stability test and better reliability")
+
+- **What the compass may trust.** Android stamps HIGH on every rotation vector and uncalibrated magnet reading (§15 lesson
+  200), so the only self-report that means anything is the magnet chip's calibrated flag. Physical checks (field strength
+  35% in / 25% out, dip 20° in / 12° out, fused v magnet heading 20° in / 12° out on a still phone) stay as they were and act
+  on the same reading.
+- **The rule (`core/SteadyAccuracy.kt`).** The flag is judged over the last 2 s, never one reading at a time: the notice
+  when the chip doubted itself for at least half of that window (a steady loss shows the notice within 1 s), the dial back
+  when at most a quarter was doubtful (1.5 s after recovery). "You are now facing the Kaaba" and its buzz only after 1 s of
+  unbroken HIGH with at most a quarter of the window doubtful, withdrawn when more than a quarter was doubtful or a MEDIUM
+  report arrives, and 1 s after a physical disturbance ends. In between the dial shows as MEDIUM (direction, the figure of
+  eight hint, no facing claim). In the first 2 s after opening, which are partly assumed, the dial comes back below half
+  doubtful and any doubtful reading withdraws the facing claim, so the opening reading never decides the session; a
+  calibrated phone still opens straight onto the facing level (no hint line flashing on every open).
+- **Measured (1 Dec 2026, a 3 minute recording of Ali's Redmi replayed through the code, plus injected patterns):** the
+  Redmi's flag said unreliable on 900 of 900 readings, so 1.7.1 and 1.8.1 both show the notice throughout (correct; MIUI's
+  own compass refused in the same way on 13 Nov). With the flag flickering at random (0.1 to 1.5 s): 1.7.1 swapped the dial
+  and the notice 218 times in 3 minutes, 1.8.1 24 times, in long stretches. Genuine lows of 10 s and 3 s: notice about 1 s
+  in, dial back about 1.5 s after.
+- **Rejected, do not rebuild:** (1) taking the better of the calibrated and uncalibrated magnet channels: the uncalibrated
+  "high" is Android's constant, so it would remove the calibration check on almost every phone (review, 1 Dec 2026);
+  (2) trusting the rotation vector's report: the same constant; (3) the first 1.8.1 rule (hold a change 2 s, one reading at
+  the current level cancels the wait): a chip low 88% of the time kept the dial for good, and an even flicker showed the
+  dial or the notice for a whole minute depending on the first reading (review simulation); (4) showing the dial at
+  MEDIUM while the flag stays low: an uncalibrated chip can be 20° or more out with strength and dip still normal (an 8
+  microtesla leftover offset is up to 24° at Slough), and nothing on the phone can tell; (5) holding the dial through an
+  even flicker: even doubt is doubt (Ali's rule: accuracy outranks looks).
+- **What makes the Qibla available on a phone whose flag stays low** is the person moving it through a figure of eight away
+  from magnets, cases and chargers; no app can do that for them. Better wording for the notice (magnets, cases, chargers)
+  is a known gap, Ali's call with `ux-lead` and six languages (13 Nov 2026 note).
+- iPhone effect: carries over (plain Kotlin in `:core`; iOS reports heading accuracy in degrees, which would feed the same
+  window). Watch untouched: it keeps the 1.7.0 rule (watch release not planned).
+
 ## 6. Notification and alarm architecture
 
 ### Reliability — five independent reschedule triggers
@@ -6185,7 +6218,41 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 26 Nov 2026, 18:15: 1.8.0 SUBMITTED, in Google's review; NOT live yet (1.7.1 is live)
+### 📍 STATE OF PLAY, 1 Dec 2026, late: 1.8.1 (steady Qibla) READY, release state below; 1.8.0 still in Google's review (1.7.1 is live)
+
+- **Ali, 1 Dec 2026:** "there is an issue in qibla locator. It shows calibrating message and its not stable. I want you to make
+  it stable and keep it constantly available and working"; later "fix it and test it and make sure its more stable. dont ask
+  more ... it has to pass stability test and better reliability"; then "once done and you are happy then git merge and start
+  updating the app fix in the play console so I have to do the minimum. Update gbrain and remove old information from it."
+- **What was found on his Redmi (Mac session, USB, 1 Dec evening), read off the phone, not assumed:** at his desk the field
+  pointed 26° off Slough's dip and both 1.7.1 and the test copy correctly refused; moved away, strength 49.7 µT (Slough 49.2),
+  dip 58° (66.5 expected, within limits), fused and magnet headings 0.3° apart, yet both versions still showed the notice,
+  steadily, for minutes. A sensor probe run over adb with nothing installed (§15 lesson 201) showed why: the magnet chip's
+  calibrated flag said unreliable on 900 of 900 readings in 3 minutes. That flag is the phone's real calibration status
+  (MIUI's own compass refused in the same minute on 13 Nov); the rotation vector's and the uncalibrated channel's "high" are
+  Android's constant (§15 lesson 200). **So on his Redmi tonight the notice is correct, and no app may override it; moving
+  the phone through a figure of eight away from magnets is what brings the dial back.** 1.8.1 does not change that, and its
+  What's new does not claim it.
+- **What 1.8.1 fixes: the flicker.** `core/SteadyAccuracy.kt` judges the flag over the last 2 s (§5.46): notice at half
+  doubtful, dial back at a quarter, facing claim only after 1 s of unbroken high. Replayed on the real Redmi recording with
+  a randomly flickering flag: 218 dial and notice swaps in 3 minutes on 1.7.1, 24 on 1.8.1; genuine lows still show the
+  notice about 1 s in. Physical checks unchanged and immediate; strength now leaves at 25% (enters at 35%).
+- **How it got here, same day:** the cloud session's first rule (hold a change 2 s) and an attempted "better of two magnet
+  channels" fix were both found wrong by the independent `reviewer` (Opus) and replaced; both are in §5.46 "Rejected". The
+  window rule then had three more review rounds (3,000 random minutes checked against an independent sum: the dial never
+  shown at half doubtful or more, never while disturbed; a facing claim given back too early and the opening reading
+  deciding a 25 to 50% flicker were fixed, each with a test).
+- **Verified:** core 295 tests (SteadyAccuracyTest 19), app 386, wear 27, all 0 failed; lint 0 errors; both bundles build;
+  the three Qibla device test classes (20 tests) pass on the emulator; the What's new in six languages checked against the
+  app's own words and stamped in the ledger (Arabic and Bengali wording corrected). **Not verified:** the new rule on a phone
+  whose flag actually flickers (the S23 Ultra), and on a moving phone; the watch (untouched, keeps the 1.7.0 rule).
+- **Redmi left clean:** the test copy, the copied APK and the probe removed; only his Play copy (1.7.1, 12) remains;
+  "stay awake while charging", set by the cloud session, put back to off.
+- **Release:** being merged and built now (Ali, 1 Dec 2026: "git merge and start updating the app fix in the play console"); the next commit on `main` records the merge, the signed bundle and the Play Console draft.
+- **For Ali, not urgent:** Play Console shows Google's notice "Declare your trader status by 1 February 2027" (an account
+  question about whether he sells as a business; his answer, not the assistant's).
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 26 Nov 2026, 18:15: 1.8.0 SUBMITTED, in Google's review; NOT live yet (1.7.1 is live)
 
 - **Submitted:** Ali uploaded the signed bundle 13 / 1.8.0 into the draft "13 (1.8.0)" and pressed Submit 7 changes for review in
   Publishing overview (the release, full rollout, plus the full description in six languages) on 26 Nov 2026, about 18:14 UK.
@@ -12361,3 +12428,18 @@ matters more than the stable hashes, that is the trade being made.
      "5:41 pm" did not (proportional digits, a few dp), so the widget's heights, measured in London, were 17dp short in Karachi
      and the fit test for other places failed. Decide with the widest value the field can hold ("12:58 pm", tabular figures as
      drawn), so the choice depends only on what the tables are measured for: language, text size, width.
+200. **A sensor's `accuracy` is real only for a few sensor types; Android writes HIGH into all the others** (1 Dec 2026).
+     `android_hardware_SensorManager.cpp` copies the chip's status only for the magnetic field, accelerometer, gyroscope,
+     orientation, gravity, linear acceleration and heart rate; every other type, the rotation vector and the uncalibrated
+     magnet among them, gets `SENSOR_STATUS_ACCURACY_HIGH` on every reading. The Redmi showed rotation vector 3, uncalibrated
+     magnet 3, calibrated magnet 0, and a fix built on "the better of the two magnet channels" passed its own tests while
+     removing the calibration check on almost every phone; only an independent review that read the framework caught it.
+     Reading the app's own code cannot show this. Before trusting any sensor report, check that the framework passes it.
+201. **A real phone's sensors can be read with nothing installed** (1 Dec 2026). With Play Protect and HyperOS refusing an
+     unattended install, a 60 line Java class compiled with `javac` against `android.jar`, turned into a dex with `d8`,
+     pushed to `/data/local/tmp` and run with `adb shell CLASSPATH=... app_process /system/bin Probe` registers sensor
+     listeners as the shell user (a `ContextWrapper` that answers `getOpPackageName`, `getApplicationInfo` and
+     `getResources`, given to `SystemSensorManager` by reflection). It printed every reading with its accuracy, and a
+     3 minute trace replayed on the Mac through the core classes became the stability test. The probe and the replay test
+     live in the session scratchpad, not the repo; rebuild them from this note when needed. Tapping "Install without
+     scanning" on Play Protect is Ali's, never the assistant's.

@@ -28,9 +28,14 @@ enum class CompassAccuracy {
             }
         }
 
-        /** A large difference from the local Earth field can invalidate even a high sensor report. */
-        fun fieldLooksDisturbed(measured: Float, expected: Float): Boolean =
-            expected > 0f && kotlin.math.abs(measured - expected) > expected * 0.35f
+        /**
+         * A large difference from the local Earth field can invalidate even a high sensor report.
+         * Enters at 35% off and, when [wasDisturbed] is passed, leaves only under 25%, so a field sitting near the
+         * limit (the Redmi read 30% over on 13 Nov 2026) does not flicker the calibration notice on and off
+         * (1 Dec 2026). The watch still calls it without the flag, which keeps its old single limit.
+         */
+        fun fieldLooksDisturbed(measured: Float, expected: Float, wasDisturbed: Boolean = false): Boolean =
+            expected > 0f && kotlin.math.abs(measured - expected) > expected * if (wasDisturbed) 0.25f else 0.35f
 
         /**
          * How far the measured field points below the horizon, in degrees (down is positive), from the

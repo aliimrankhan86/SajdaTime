@@ -235,6 +235,14 @@ Only one thing is ever asked in return: please remember me, my family, and my pa
 
 `3,770 / 4000`, measured on 16 Oct 2026: the raw public Play page carries this block byte for byte (sha256 beginning `ff4dccf3`).
 
+### 1.8.1 What's new, 1 Dec 2026 (Ali's report that day: the Qibla calibration message kept appearing and the screen was not stable); paste only after 1.8.0 is live; the 1.8.0 descriptions stay
+
+**What's new** `201 / 500`. Checked against the code (rule rewritten the same evening after review): SteadyAccuracy judges the chip's own report over the last 2 s (notice when it doubted itself at least half that time, dial back at a quarter or less), physical evidence of a magnet still acts at once, and the facing claim needs a full second of high confidence and is withdrawn once more than a quarter of the window was doubtful. The other five languages are in [LISTING-LOCALES.md](LISTING-LOCALES.md).
+
+```
+Steadier Qibla compass: the calibration message no longer flickers on and off. It still appears straight away near a magnet, and the app never says you are facing the Kaaba while the compass is unsure.
+```
+
 ### 1.8.0 listing, READY TO PASTE on release day (written 26 Nov 2026); not live
 
 Ali's rule (HANDOVER 5.38): the full description sells the whole app first, every feature named; What's new says what changed.

@@ -75,8 +75,11 @@ android {
         //
         // 13 / 1.8.0 (set 26 Nov 2026): morning and evening adhkar reminder, Friday reminder with Surah Al-Kahf, share today's
         // times as a picture (brief build/release-1.8.0.md). Phone only: the watch stays 1003 / 1.7.0 and is not uploaded.
-        versionCode = 13
-        versionName = "1.8.0"
+        //
+        // 14 / 1.8.1 (set 1 Dec 2026): a steady Qibla compass (SteadyAccuracy, Ali's report of 1 Dec). Phone only: the
+        // watch stays 1003 / 1.7.0 and is not uploaded. Submit only after 1.8.0 is live (do not replace it in review).
+        versionCode = 14
+        versionName = "1.8.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }

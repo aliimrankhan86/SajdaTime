@@ -462,6 +462,50 @@ SajdaTime একটি সহায়ক, কোনো ধর্মীয় �
 বিনিময়ে আমার একটাই অনুরোধ: অনুগ্রহ করে আপনার দোয়ায় আমাকে, আমার পরিবারকে ও আমার মা বাবাকে রাখবেন। জাযাকাল্লাহু খাইরান।
 ```
 
+## 1.8.1 What's new, 1 Dec 2026 (one line about the steady Qibla compass; every other listing text stays as it is)
+
+Translated from the 1.8.1 English in [LISTING.md](LISTING.md) by Claude, checked back against it, no native speaker review (project rule). Uses the app's own words for Qibla and the facing message. Counts include spaces.
+
+### Arabic (ar), 1.8.1
+
+**What's new** `175 / 500` (1 Dec 2026, from the 1.8.1 English)
+
+```
+بوصلة القبلة أكثر ثباتًا: لم تعد رسالة المعايرة تظهر وتختفي باستمرار. وما زالت تظهر فورًا قرب المغناطيس، ولا يقول التطبيق أبدًا إنك تتجه نحو الكعبة ما دامت البوصلة غير متأكدة.
+```
+
+### Urdu (ur), 1.8.1
+
+**What's new** `200 / 500` (1 Dec 2026, from the 1.8.1 English)
+
+```
+قبلہ کمپاس اب زیادہ مستحکم: کیلیبریشن کا پیغام اب بار بار آتا جاتا نہیں۔ مقناطیس کے قریب یہ اب بھی فوراً ظاہر ہوتا ہے، اور جب تک کمپاس کو یقین نہ ہو ایپ کبھی نہیں کہتی کہ آپ کا رخ خانہ کعبہ کی طرف ہے۔
+```
+
+### Turkish (tr-TR), 1.8.1
+
+**What's new** `187 / 500` (1 Dec 2026, from the 1.8.1 English)
+
+```
+Daha kararlı Kıble pusulası: ayar mesajı artık sürekli açılıp kapanmıyor. Bir mıknatısın yakınında yine hemen çıkar ve pusula emin değilken uygulama asla Kâbe yönüne baktığınızı söylemez.
+```
+
+### Indonesian (id-ID), 1.8.1
+
+**What's new** `222 / 500` (1 Dec 2026, from the 1.8.1 English)
+
+```
+Kompas Kiblat lebih stabil: pesan kalibrasi tidak lagi muncul dan hilang terus-menerus. Pesan itu tetap langsung muncul di dekat magnet, dan aplikasi tidak pernah mengatakan Anda menghadap Ka'bah selama kompas belum yakin.
+```
+
+### Bengali (bn-BD), 1.8.1
+
+**What's new** `211 / 500` (1 Dec 2026, from the 1.8.1 English)
+
+```
+কিবলা কম্পাস এখন আরও স্থির: কম্পাস ঠিক করার বার্তা আর বারবার আসা-যাওয়া করে না। চুম্বকের কাছে এটি এখনও সঙ্গে সঙ্গে দেখা দেয়, আর কম্পাস নিশ্চিত না হওয়া পর্যন্ত অ্যাপ কখনো বলে না যে আপনি কাবার দিকে মুখ করে আছেন।
+```
+
 ## 1.7.1 What's new, 24 Nov 2026 (Ali's brief: one line about the widget redesign; every other listing text stays as it is)
 
 Translated from the 1.7.1 English in [LISTING.md](LISTING.md). Each uses the widget's own name in that language (the widget picker label) and the app's words for the next and current prayer. Counts include spaces.

@@ -7,6 +7,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
+import android.os.SystemClock
 import android.view.Display
 import android.view.Surface
 import androidx.core.content.ContextCompat
@@ -14,6 +15,7 @@ import com.sajdatime.core.CompassAccuracy
 import com.sajdatime.core.Coordinates
 import com.sajdatime.core.HeadingCrossCheck
 import com.sajdatime.core.QiblaEngine
+import com.sajdatime.core.SteadyAccuracy
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -82,8 +84,9 @@ class CompassRepository(private val context: Context) {
         var haveGeomagnetic = false
         var smoothed: Double? = null
 
-        // Fused rotation vectors can be silent about accuracy. Wait for the first magnet reading
-        // when the hardware has one, then use the worse report from the two sensors.
+        // Android stamps HIGH on every rotation vector reading (its accuracy is real only for the magnet, accelerometer
+        // and a few others; HANDOVER §15 lesson 200), so in practice the magnet's calibrated flag is the self-report.
+        // Wait for the first magnet reading when the hardware has one, then use the worse report from the two sensors.
         var vectorAccuracy: Int? = null
         var magnetAccuracy: Int? = null
         val expectedField = (magneticModel?.fieldStrength ?: 0f) / 1000f
@@ -96,6 +99,11 @@ class CompassRepository(private val context: Context) {
         var dipWrong = false
         // The fused heading against one worked out from the magnet alone, while still (HeadingCrossCheck).
         val crossCheck = HeadingCrossCheck()
+        // Field strength verdict, kept between readings for its hysteresis (fieldLooksDisturbed).
+        var strengthWrong = false
+        // Judges the self-report over the last two seconds, so a flickering flag cannot swap the dial for the
+        // calibration notice and back (SteadyAccuracy).
+        val steady = SteadyAccuracy()
 
         fun publish() {
             val heading = smoothed ?: return
@@ -103,10 +111,10 @@ class CompassRepository(private val context: Context) {
             val accuracy = if (waitingForMagnet) {
                 CompassAccuracy.UNKNOWN
             } else {
-                CompassAccuracy.fromSensorReports(
-                    vectorAccuracy,
-                    magnetAccuracy,
-                    disturbed = field?.let { CompassAccuracy.fieldLooksDisturbed(it, expectedField) } == true || dipWrong || crossCheck.disagrees,
+                steady.update(
+                    reported = CompassAccuracy.fromSensorReports(vectorAccuracy, magnetAccuracy, disturbed = false),
+                    disturbed = strengthWrong || dipWrong || crossCheck.disagrees,
+                    nowMs = SystemClock.elapsedRealtime(),
                 )
             }
             trySend(CompassReading(QiblaEngine.normalise(heading + declination), accuracy))
@@ -118,7 +126,9 @@ class CompassRepository(private val context: Context) {
                     magnetAccuracy = event.accuracy
                     val (x, y, z) = event.values
                     val now = kotlin.math.sqrt(x * x + y * y + z * z)
-                    field = field?.let { it * 0.9f + now * 0.1f } ?: now
+                    val smoothedField = field?.let { it * 0.9f + now * 0.1f } ?: now
+                    field = smoothedField
+                    strengthWrong = CompassAccuracy.fieldLooksDisturbed(smoothedField, expectedField, strengthWrong)
                     for (i in 0..2) rawField[i] = if (haveRawField) rawField[i] * 0.9f + event.values[i] * 0.1f else event.values[i]
                     haveRawField = true
                     if (expectedDip != null && haveRotation) {

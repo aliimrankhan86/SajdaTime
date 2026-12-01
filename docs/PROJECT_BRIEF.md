@@ -1,6 +1,19 @@
-# SajdaTime: project brief (snapshot 26 Nov 2026; 1.7.1 is LIVE; 1.8.0 SUBMITTED 26 Nov 2026, in Google's review, not live yet)
+# SajdaTime: project brief (snapshot 1 Dec 2026, late; 1.7.1 is LIVE; 1.8.0 SUBMITTED 26 Nov 2026, in Google's review; 1.8.1 steady Qibla compass ready)
 
 The source of truth is `docs/HANDOVER.md` §11. This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins.
+
+## 1.8.1: a steadier Qibla compass (1 Dec 2026; release state in HANDOVER §11)
+- **Ali's report:** the Qibla screen keeps showing the calibration message and is not stable.
+- **What was found on his Redmi:** the phone's own compass chip reported itself uncalibrated on every reading for minutes
+  (its own compass app refused in the same way on 13 Nov). Then the message is correct and no app may hide it: moving the
+  phone in a figure of eight, away from magnets, cases and chargers, is what brings the dial back.
+- **What 1.8.1 changes:** the phone's own calibration report is judged over the last two seconds, not reading by reading, so
+  a flickering report no longer swaps the dial and the message back and forth (his phone's recorded readings with the report
+  made to flicker at random: 218 swaps in 3 minutes before, 24 after). A real calibration loss still shows the message within about a second; a magnet still shows
+  it at once; "You are now facing the Kaaba" needs a full second of confidence. The direction itself is unchanged.
+- **Checked:** every unit test (core 295, app 386, watch 27), lint, both bundles, the Qibla tests on the emulator, two rounds
+  of independent review. **Not checked:** a phone whose report actually flickers, and a phone being moved.
+- **For Ali, not urgent:** Play Console asks him to declare his trader status by 1 February 2027.
 
 ## Next release: 1.8.0 (SUBMITTED 26 Nov 2026, in Google's review; nothing pending for Ali)
 - **Where it stands (26 Nov 2026, evening):** Ali merged PR #24. Signed bundle 13 / 1.8.0 built from `main` and checked

@@ -22,10 +22,11 @@ ask Ali to test anything or to do a step for you.
 - **Dependable beats elegant.** Prayer times are worked out on the phone with no network, ever.
 - **Languages in the app:** English, Arabic, Urdu, Turkish, Indonesian. Arabic and Urdu read right to left.
 
-## 2. Where things stand (26 Nov 2026; `docs/AI-START-HERE.md` §2 and HANDOVER §11 first block are current)
+## 2. Where things stand (1 Dec 2026; `docs/AI-START-HERE.md` §2 and HANDOVER §11 first block are current)
 
 - **Live on Play now:** 1.7.1 (phone 12, watch 1003 / 1.7.0). **1.8.0** (phone 13: adhkar reminder, Friday reminder,
-  share today's times as a picture) is merged into `main` and in Google's review since 26 Nov 2026.
+  share today's times as a picture) is in Google's review since 26 Nov 2026. `main` holds **1.8.1** (phone 14: 1.8.0 plus
+  the steady Qibla compass), which goes to Google after 1.8.0 is live.
 - **Branches:** only `main`. Cut yours from it.
 - **The single source of truth for "what is true now"** is the first block (marked 📍) at the top of `docs/HANDOVER.md`
   section 11. Its title names the latest step; an older block titled "STATE OF PLAY, 24 Oct 2026" further down is
@@ -82,7 +83,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 
 **Read `docs/AI-START-HERE.md` first** (the full briefing for any AI).
 
-**Which branch:** cut your branch from `main` (it holds 1.8.0, in Google's review; 1.7.1 is live until it passes). It is
+**Which branch:** cut your branch from `main` (it holds 1.8.1; 1.8.0 is in Google's review; 1.7.1 is live until it passes). It is
 the only branch. Read `README.md` (Drive "SajdaTime (private)" > 01 Design system) before anything visual.
 
 Full gate (12 Nov 2026, release 1.7.0): app 365 tests, core 269 (1 skipped), wear 27, 0 failures. A change that
