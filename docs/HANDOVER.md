@@ -6214,7 +6214,10 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
   `skkvt8auj74lbuqo`, screen set to stay on while plugged in: `stay_on_while_plugged_in` = 7). The sideload APK of this
   branch (built in the cloud, sha256 `67f23c57...b28327`) is at `build/qibla-test/` on the Mac and pushed to the phone as
   `Download/SajdaTime-qibla-test.apk`. **`adb install` was refused: `INSTALL_FAILED_USER_RESTRICTED`** (MIUI "Install via
-  USB" is off, as on 12 Nov). The bridge has no adb shell, so it cannot tap, press keys or run `am instrument`; the
+  USB" is off, as on 12 Nov). At 19:55 Ali switched on Install via USB and USB debugging (Security settings) and
+  replugged the cable (seen on the phone's screen): `adb install` was still refused the same way. Next try from the Mac:
+  open `Download/SajdaTime-qibla-test.apk` with the phone's own installer and tap Install with `adb shell input`
+  (simulated input is now allowed). The bridge has no adb shell, so it cannot tap, press keys or run `am instrument`; the
   phone check and the signed bundle need Claude Code on the Mac itself. `build/qibla-test/` is scratch: delete it after.
 - **Next, Claude Code on the Mac, without asking Ali (he is connecting the Redmi and leaving it to Claude):**
   1. `git fetch && git switch claude/qibla-steady`, then `./gradlew installSideload` to the Redmi (adb serial
