@@ -6185,7 +6185,33 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 26 Nov 2026, 18:15: 1.8.0 SUBMITTED, in Google's review; NOT live yet (1.7.1 is live)
+### 📍 STATE OF PLAY, 1 Dec 2026: Qibla steadiness fix on `claude/qibla-steady` (PR open, NOT merged, not yet on a real phone); 1.8.0 still in Google's review (1.7.1 is live)
+
+- **Ali, 1 Dec 2026:** "there is an issue in qibla locator. It shows calibrating message and its not stable. I want you to make
+  it stable and keep it constantly available and working ... make sure it works properly." Play page read signed out the same
+  day: "Updated on 24 Nov 2026", so he holds 1.7.1; the Qibla code is the same in 1.8.0.
+- **Cause, read from the code (not measured on his phone):** since 1.7.0 every compass verdict went straight to the screen.
+  Android's own accuracy report for the magnet chip jumps between low, medium and high (the S23 Ultra on 13 Nov asked for
+  calibration from that report alone, in a field our checks passed), and the field strength check had one limit (35%) with no
+  hysteresis (the Redmi read 30% over). Each flip swapped the whole dial for the calibration notice and back.
+- **Fix (`core/SteadyAccuracy.kt`, wired in `CompassRepository`, phone only):** physical evidence (wrong strength, wrong dip,
+  fused and magnet headings disagreeing on a still phone) still asks for calibration on the same reading. The sensor's
+  self-report must hold 2 s before the dial is taken away and 1 s before it comes back (to the lowest level seen while
+  waiting). While a worse report waits, the facing claim and buzz are withheld at once (HIGH shows as MEDIUM), so no
+  direction is ever claimed on a reading the phone doubts. Field strength now leaves only under 25% (enters at 35%).
+  **Rejected:** showing the needle while the sensor reports low (an uncalibrated chip can be 10° out with strength and dip
+  still normal, so our checks cannot vouch for it; Ali's rule is never the wrong direction); a longer wait (a real magnet
+  must still take the dial away at once); changing the screen layout (needs the design checks on an emulator).
+- **Verified (cloud session, 1 Dec):** core 286 tests (10 new `SteadyAccuracyTest`), app 386 (1 new hysteresis test), wear
+  27, all 0 failed; app lint 0 errors; debug build compiles. **Not verified:** a real phone. The watch is untouched (it keeps
+  the old single limit; `fieldLooksDisturbed` defaults to it).
+- **Next, Claude Code on the Mac, without asking Ali:** install the branch as the test copy on the Redmi (and the S23 if
+  unlocked), open Qibla, confirm the dial stays put while turning and resting, the notice still appears beside a magnet
+  and leaves once away, and the direction matches the 13 Nov checks. Then Ali presses Merge on the PR. Ships as phone
+  14 / 1.8.1 once 1.8.0 is live (do not replace 1.8.0 in review). One What's new line in six languages:
+  steadier Qibla compass.
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 26 Nov 2026, 18:15: 1.8.0 SUBMITTED, in Google's review; NOT live yet (1.7.1 is live)
 
 - **Submitted:** Ali uploaded the signed bundle 13 / 1.8.0 into the draft "13 (1.8.0)" and pressed Submit 7 changes for review in
   Publishing overview (the release, full rollout, plus the full description in six languages) on 26 Nov 2026, about 18:14 UK.

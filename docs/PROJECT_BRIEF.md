@@ -1,6 +1,15 @@
-# SajdaTime: project brief (snapshot 26 Nov 2026; 1.7.1 is LIVE; 1.8.0 SUBMITTED 26 Nov 2026, in Google's review, not live yet)
+# SajdaTime: project brief (snapshot 1 Dec 2026; 1.7.1 is LIVE; 1.8.0 SUBMITTED 26 Nov 2026, in Google's review, not live yet; Qibla steadiness fix waiting for a phone check)
 
 The source of truth is `docs/HANDOVER.md` §11. This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins.
+
+## Open: Qibla steadiness fix (1 Dec 2026, branch `claude/qibla-steady`, PR open, NOT merged)
+- **Ali's report:** the Qibla screen keeps showing the calibration message and is not stable.
+- **Fix:** a doubtful report from the phone's own sensor must last 2 seconds before the dial is replaced by the calibration
+  message, and a good one 1 second before the dial comes back, so a flickering sensor no longer flips the screen. A real
+  magnet or a field pointing the wrong way still asks for calibration straight away. While the phone doubts itself, "You are
+  now facing the Kaaba" and its buzz are held back at once. The direction itself is unchanged.
+- **Checked:** all unit tests pass (10 new), lint clean. **Not checked:** a real phone. Next: Claude Code on the Mac tries it
+  on the Redmi, then Ali presses Merge. Ships as 1.8.1 after 1.8.0 is live.
 
 ## Next release: 1.8.0 (SUBMITTED 26 Nov 2026, in Google's review; nothing pending for Ali)
 - **Where it stands (26 Nov 2026, evening):** Ali merged PR #24. Signed bundle 13 / 1.8.0 built from `main` and checked

@@ -69,6 +69,15 @@ class CompassAccuracyTest {
     }
 
     @Test
+    fun `a field near the strength limit does not flicker (1 Dec 2026)`() {
+        // 36% over enters; once in, 30% over (the Redmi on 13 Nov) stays in; under 25% leaves.
+        assertTrue(CompassAccuracy.fieldLooksDisturbed(66.7f, 49f, wasDisturbed = false))
+        assertFalse(CompassAccuracy.fieldLooksDisturbed(63.7f, 49f, wasDisturbed = false))
+        assertTrue(CompassAccuracy.fieldLooksDisturbed(63.7f, 49f, wasDisturbed = true))
+        assertFalse(CompassAccuracy.fieldLooksDisturbed(60.0f, 49f, wasDisturbed = true))
+    }
+
+    @Test
     fun `the Redmi's field that pointed up instead of down is caught though its strength passed`() {
         // Redmi Note 13 Pro on its desk, 13 Nov 2026, lying flat and face up: raw field and identity rotation
         // (flat, so device axes are the world axes up to heading, which dip does not depend on).
