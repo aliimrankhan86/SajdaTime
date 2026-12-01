@@ -6205,11 +6205,27 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 - **Verified (cloud session, 1 Dec):** core 286 tests (10 new `SteadyAccuracyTest`), app 386 (1 new hysteresis test), wear
   27, all 0 failed; app lint 0 errors; debug build compiles. **Not verified:** a real phone. The watch is untouched (it keeps
   the old single limit; `fieldLooksDisturbed` defaults to it).
-- **Next, Claude Code on the Mac, without asking Ali:** install the branch as the test copy on the Redmi (and the S23 if
-  unlocked), open Qibla, confirm the dial stays put while turning and resting, the notice still appears beside a magnet
-  and leaves once away, and the direction matches the 13 Nov checks. Then Ali presses Merge on the PR. Ships as phone
-  14 / 1.8.1 once 1.8.0 is live (do not replace 1.8.0 in review). One What's new line in six languages:
-  steadier Qibla compass.
+- **Release prepared on the same branch (1 Dec 2026, Ali: "once you have done, then make sure to upload it ... keep it a
+  stable version for Qibla Locator"):** phone 14 / 1.8.1 in `app/build.gradle.kts`, `docs/release-tools/release-1.8.1.sh`
+  (copied from 1.8.0: versionCode 14, expected counts app 386 / core 286 / wear 27, size limit 9,257,573 bytes, no new
+  permission), What's new in six languages (`docs/store/LISTING.md` 1.8.1 block, `LISTING-LOCALES.md` 1.8.1 block). Every
+  other listing text stays the 1.8.0 text.
+- **Next, Claude Code on the Mac, without asking Ali (he is connecting the Redmi and leaving it to Claude):**
+  1. `git fetch && git switch claude/qibla-steady`, then `./gradlew installSideload` to the Redmi (adb serial
+     `skkvt8auj74lbuqo`; if adb install is refused, the phone's own installer, as on 12 Nov). Revoke the test copy's
+     notifications so it cannot ring beside the Play copy.
+  2. **Steadiness at rest:** Qibla tab open, phone still, 60 s of `uiautomator dump` every 2 s. Pass: the screen never
+     alternates between the dial and the calibration notice (count the swaps; 1.7.1 on the same spot for comparison).
+     Read the raw sensor reports with `dumpsys sensorservice` to record whether the magnet's accuracy report flickers.
+  3. **Safety still holds:** a magnet (or the Mac's speaker edge) beside the phone brings the notice within one reading
+     and no "facing" text; away again, the dial returns after about a second.
+  4. **Direction unchanged:** Facing and turn as in the 13 Nov rounds (Slough bearing 118.5°), the printed turn adds up.
+  5. Device tests `QiblaSensorDeviceTest`, `QiblaDialDeviceTest`, `QiblaArrivalBuzzDeviceTest` on the emulator.
+  Record results here, then hand Ali the Merge of PR #25 (one screen at a time). After Merge: `release-1.8.1.sh` on
+  `main`, then Play Console. **Upload only once 1.8.0 is live** (public page "Updated on" moves past 24 Nov 2026):
+  a new production release now would replace 1.8.0 in review and restart Google's clock. If 1.8.0 is live, go straight on:
+  draft "14 (1.8.1)", What's new pasted, Ali uploads the bundle and presses Submit. Then the after-release clean up.
+  If a phone check fails: fix on the branch, nothing to Ali until it passes.
 
 ### 📍 (history, the block above is newer) STATE OF PLAY, 26 Nov 2026, 18:15: 1.8.0 SUBMITTED, in Google's review; NOT live yet (1.7.1 is live)
 
