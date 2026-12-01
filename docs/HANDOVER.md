@@ -6210,6 +6210,12 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
   (copied from 1.8.0: versionCode 14, expected counts app 386 / core 286 / wear 27, size limit 9,257,573 bytes, no new
   permission), What's new in six languages (`docs/store/LISTING.md` 1.8.1 block, `LISTING-LOCALES.md` 1.8.1 block). Every
   other listing text stays the 1.8.0 text.
+- **1 Dec 2026, 19:20, from the claude.ai project session through the desktop bridge:** the Redmi is on USB (adb serial
+  `skkvt8auj74lbuqo`, screen set to stay on while plugged in: `stay_on_while_plugged_in` = 7). The sideload APK of this
+  branch (built in the cloud, sha256 `67f23c57...b28327`) is at `build/qibla-test/` on the Mac and pushed to the phone as
+  `Download/SajdaTime-qibla-test.apk`. **`adb install` was refused: `INSTALL_FAILED_USER_RESTRICTED`** (MIUI "Install via
+  USB" is off, as on 12 Nov). The bridge has no adb shell, so it cannot tap, press keys or run `am instrument`; the
+  phone check and the signed bundle need Claude Code on the Mac itself. `build/qibla-test/` is scratch: delete it after.
 - **Next, Claude Code on the Mac, without asking Ali (he is connecting the Redmi and leaving it to Claude):**
   1. `git fetch && git switch claude/qibla-steady`, then `./gradlew installSideload` to the Redmi (adb serial
      `skkvt8auj74lbuqo`; if adb install is refused, the phone's own installer, as on 12 Nov). Revoke the test copy's
