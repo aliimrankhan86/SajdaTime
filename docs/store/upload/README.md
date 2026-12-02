@@ -75,7 +75,7 @@ avdmanager create avd -n sajdastore \
   -k "system-images;android-36;google_apis;arm64-v8a" -d pixel_2 --force
 ```
 
-From 1.6.0 the whole set is taken by `docs/release-tools/release-1.6.0.sh` (step 6j), straight into
+From 1.6.0 the whole set is taken by `release-1.6.0.sh` (step 6j; git history, `git show 802d34c:docs/release-tools/release-1.6.0.sh`), straight into
 `docs/store/screenshots/raw/phone/<folder>/`. What it relies on, in case you take one by hand:
 
 - **Place is London**, written by `ScreenSeedDeviceTest` (which also completes onboarding, answers the

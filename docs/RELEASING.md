@@ -1114,7 +1114,7 @@ the two sequences climb in separate bands and can never collide.
 **Device steps for 1.4.0 and later.** The on device suite includes widget tests. A shell can bind a widget
 only after `adb shell appwidget grantbind --package com.sajdatime.app --user 0`, and the suite is run
 with `adb shell am instrument` and not `connectedAndroidTest`, which uninstalls the app when it ends.
-`docs/release-tools/release-1.4.0.sh` does both, moves the emulator clock through Ramadan and puts it
+`release-1.4.0.sh` (git history, `git show 802d34c:docs/release-tools/release-1.4.0.sh`) did both, moves the emulator clock through Ramadan and puts it
 back, and writes PASS, FAIL or CHECK lines to `build/release-1.4.0/summary.txt`. **Merging a branch
 publishes `docs/` (the privacy policy) through GitHub Pages**, so merge when you are ready to submit,
 not before (`docs/HANDOVER.md` §15 lessons 124 and 137).

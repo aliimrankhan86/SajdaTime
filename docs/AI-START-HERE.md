@@ -31,7 +31,7 @@ when a release publishes.
 
 | Branch | What it is | What you do with it |
 |---|---|---|
-| `main` | **1.8.1** (phone 14, watch 1003 / 1.7.0): 1.8.0's adhkar reminder, Friday reminder with Surah Al-Kahf and share today's times as a picture (HANDOVER 5.43 to 5.45), plus the steady Qibla compass (5.46). 1.8.0 (phone 13) was submitted on 26 Nov 2026 and is in Google's review; 1.8.1 goes to Google only after 1.8.0 is live (a new production release would restart its review). **1.7.1 stays the live version until the public page's "Updated on" moves** | Never push to it or merge into it yourself. Cut new work from it |
+| `main` | **1.8.1** (phone 14, watch 1003 / 1.7.0): 1.8.0's adhkar reminder, Friday reminder with Surah Al-Kahf and share today's times as a picture (HANDOVER 5.43 to 5.45), plus the steady Qibla compass (5.46). 1.8.1 was submitted on 2 Dec 2026 and is in Google's review; it replaced 1.8.0 (phone 13), which was never released on its own (Ali's choice). **1.7.1 stays the live version until the public page's "Updated on" moves** | Never push to it or merge into it yourself. Cut new work from it |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
 `main` is the only branch (1 Dec 2026: `claude/qibla-steady` was merged, at Ali's word that day, and deleted on the Mac and on GitHub).
@@ -168,7 +168,7 @@ Platform:
 ```
 
 - Unit test counts on 30 Oct 2026: **app 338, core 238 (1 skipped), wear 27**. If you add tests, update
-  `EXPECTED_COUNTS` in `docs/release-tools/release-1.7.0.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
+  `EXPECTED_COUNTS` in `docs/release-tools/release-1.8.1.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.
 - Any visual change: screenshots in light, dark, 2x text and Urdu, shown to Ali with the install command and
