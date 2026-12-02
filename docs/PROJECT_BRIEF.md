@@ -1,14 +1,13 @@
-# SajdaTime: project brief (snapshot 2 Dec 2026; 1.7.1 is LIVE; 1.8.1 (steady Qibla, with all of 1.8.0) to be sent now, replacing 1.8.0 in Google's review; draft ready, waits for Ali's upload and Send)
+# SajdaTime: project brief (snapshot 2 Dec 2026; 1.7.1 is LIVE; 1.8.1 (steady Qibla, with all of 1.8.0) SUBMITTED 2 Dec 2026, in Google's review, replacing 1.8.0; nothing pending for Ali)
 
 The source of truth is `docs/HANDOVER.md` §11. This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins.
 
 ## 1.8.1: a steadier Qibla compass (1 Dec 2026; merged, signed bundle built, Play Console draft "14 (1.8.1)" ready; NOT sent until 1.8.0 is live)
 - **Ali's decision, 2 Dec 2026:** send 1.8.1 now; it replaces 1.8.0 in Google's review (it holds every 1.8.0 change) and the
   review starts again. The draft's What's new now carries the 1.8.0 line and the Qibla line in all six languages.
-- **Ali's one step, at the computer:** Play Console, Production, Releases, draft "14 (1.8.1)", Edit release, drag in
-  `app-release.aab` from `Developer/SajdaTime/SajdaTime-1.8.1`, Next, Save, Publishing overview, Send changes for review.
-- **Scheduler:** the 10 Dec check is out of date; Ali deletes it at https://claude.ai/code/routines/trig_01BRUNxRpTPEG5M23ny4CmKa
-  (it was made through the API, so the assistant cannot remove it).
+- **Submitted 2 Dec 2026, 12:53:** Ali uploaded the bundle and pressed Submit; Play Console shows 14 (1.8.1) full rollout in
+  review, quick checks passed. Google sends no email: when the public page's "Updated on" moves past 24 Nov 2026, it is live.
+- **Cleaned:** the release copy on the Mac is deleted and no scheduled check remains.
 - **Ali's report:** the Qibla screen keeps showing the calibration message and is not stable.
 - **What was found on his Redmi:** the phone's own compass chip reported itself uncalibrated on every reading for minutes
   (its own compass app refused in the same way on 13 Nov). Then the message is correct and no app may hide it: moving the

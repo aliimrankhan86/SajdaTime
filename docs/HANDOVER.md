@@ -6218,7 +6218,17 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 2 Dec 2026, 12:50: 1.8.1 TO BE SENT NOW, replacing 1.8.0 in review (Ali's decision); draft ready, waits only for Ali's upload and Send
+### 📍 STATE OF PLAY, 2 Dec 2026, 13:10: 1.8.1 (phone 14) SUBMITTED, in Google's review, replacing 1.8.0; nothing pending for Ali; 1.7.1 is live
+
+- **Submitted (2 Dec 2026):** Ali uploaded `app-release.aab` (14 / 1.8.1, 8,960,761 bytes) at 12:51; Claude checked it in the
+  draft (version 14, What's new combined in six languages, no devices lost; the one warning is the usual "no debug symbols",
+  not blocking), pressed Next and Save, and opened Publishing overview; Ali pressed "Submit 1 change for review" at 12:53.
+  Read back 13:08: **Changes in review: Production 14 (1.8.1) Start full rollout**, plus the 1.8.0 full descriptions in six
+  languages; quick checks passed ("Your changes are now in review"); 13 (1.8.0) no longer listed. Watch unchanged (1003).
+- **Cleaned 2 Dec:** `SajdaTime-1.8.1/` and `build/release-1.8.1/` deleted on the Mac (Google holds the bundle); the Mac has
+  only `main` and `build/review-replies/`. Ali deleted the out of date 10 Dec check himself. No SajdaTime scheduled task is
+  left: Google never emails, so the public page "Updated on" (after 24 Nov 2026) is the only sign it is live; Ali will say,
+  or any session can read it. Then the after-release clean up (CLAUDE.md).
 
 - **Ali, 2 Dec 2026, 12:43:** "I dont mind even if it takes longer lets start with the release 1.8.1 and submit it for the play
   console so i can be at ease. then clean up everything not required including the scheduler. I know release 1.8 is still
@@ -6228,7 +6238,7 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
   line followed by the 1.8.1 line, in all six languages (en-GB 446, ar 385, bn-BD 420, id 472, tr-TR 467, ur 423 characters,
   all under 500), because users on 1.7.1 never received 1.8.0's notes. Saved as draft and read back. The draft already shows
   "13 (1.8.0) not included". Texts recorded in `docs/store/LISTING.md` and `LISTING-LOCALES.md`, 1.8.1 blocks.
-- **Ali's step (at the computer):** Play Console, SajdaTime, Test and release, Production, Releases, "14 (1.8.1)" Edit release,
+- **(Done, see below.)** Ali's step was: Play Console, SajdaTime, Test and release, Production, Releases, "14 (1.8.1)" Edit release,
   drag in `app-release.aab` from `Developer/SajdaTime/SajdaTime-1.8.1`, Next, Save, then Publishing overview, Send changes for
   review. The browser tool cannot upload a bundle over 3.8 MB (this one is 8,960,761 bytes), so the drag is his.
 - **Scheduler:** the one-off 10 Dec check (`trig_01BRUNxRpTPEG5M23ny4CmKa`) is now out of date and Ali asked for it gone, but
