@@ -6229,6 +6229,11 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
   only `main` and `build/review-replies/`. Ali deleted the out of date 10 Dec check himself. No SajdaTime scheduled task is
   left: Google never emails, so the public page "Updated on" (after 24 Nov 2026) is the only sign it is live; Ali will say,
   or any session can read it. Then the after-release clean up (CLAUDE.md).
+- **Repo trimmed 2 Dec 2026, 13:10 (Ali: "clean git and only keep 1 branch with latest. Remove anything not required until
+  further development or features are done"):** old release scripts (1.3.2 to 1.8.0) and RELEASE checklists, five finished
+  one-off briefs, superseded store text (`LISTING.md` and `LISTING-LOCALES.md` keep only the live and in-review text) and the
+  old translation records removed; `PROJECT_BRIEF.md` rewritten to the current state. Git history keeps all of it (`802d34c`
+  is the last commit that has them). Only `main` exists, no open pull requests.
 
 - **Ali, 2 Dec 2026, 12:43:** "I dont mind even if it takes longer lets start with the release 1.8.1 and submit it for the play
   console so i can be at ease. then clean up everything not required including the scheduler. I know release 1.8 is still
