@@ -16,7 +16,7 @@ The source of truth is `docs/HANDOVER.md` §11. This file is the short version A
   it at once; "You are now facing the Kaaba" needs a full second of confidence. The direction itself is unchanged.
 - **Checked:** every unit test (core 295, app 386, watch 27), lint, both bundles, the Qibla tests on the emulator, two rounds
   of independent review. **Not checked:** a phone whose report actually flickers, and a phone being moved.
-- **For Ali, not urgent:** Play Console asks him to declare his trader status by 1 February 2027.
+- **Trader status:** already declared Non-trader in Play Console (checked 2 Dec 2026); the reminder on the dashboard needs no action.
 
 ## Next release: 1.8.0 (SUBMITTED 26 Nov 2026, in Google's review; nothing pending for Ali)
 - **Where it stands (26 Nov 2026, evening):** Ali merged PR #24. Signed bundle 13 / 1.8.0 built from `main` and checked

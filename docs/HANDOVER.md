@@ -6266,8 +6266,10 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 - **Cleaned 1 Dec:** `CHECKPOINT.md` (a 19 Oct snapshot nothing read), the cloud session's `build/qibla-test/`, `build/reports/`;
   GBrain: eight stale SajdaTime facts of 2 to 3 Nov forgotten, project page and index row rewritten. Kept until 1.8.1 is sent:
   `SajdaTime-1.8.1/` and `build/release-1.8.1/`.
-- **For Ali, not urgent:** Play Console shows Google's notice "Declare your trader status by 1 February 2027" (an account
-  question about whether he sells as a business; his answer, not the assistant's).
+- **Trader status: settled, nothing to do (checked 2 Dec 2026, 00:00).** Ali: "I don't do any trading". Play Console,
+  Account details already reads **Trader status: Non-trader** (personal account, free app, no ads, no purchases). Google's
+  5 Nov notice and the dashboard reminder "Declare your trader status by 1 February 2027" stay on screen but are not an open
+  task. Google may ask him to confirm it if anything about the app changes.
 
 ### 📍 (history, the block above is newer) STATE OF PLAY, 26 Nov 2026, 18:15: 1.8.0 SUBMITTED, in Google's review; NOT live yet (1.7.1 is live)
 
