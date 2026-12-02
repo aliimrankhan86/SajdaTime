@@ -34,7 +34,7 @@ when a release publishes.
 | `main` | **1.8.1** (phone 14, watch 1003 / 1.7.0): 1.8.0's adhkar reminder, Friday reminder with Surah Al-Kahf and share today's times as a picture (HANDOVER 5.43 to 5.45), plus the steady Qibla compass (5.46). 1.8.1 was submitted on 2 Dec 2026 and is in Google's review; it replaced 1.8.0 (phone 13), which was never released on its own (Ali's choice). **1.7.1 stays the live version until the public page's "Updated on" moves** | Never push to it or merge into it yourself. Cut new work from it |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
-`main` is the only branch (1 Dec 2026: `claude/qibla-steady` was merged, at Ali's word that day, and deleted on the Mac and on GitHub).
+`main` is the only branch, on GitHub and on the Mac (checked 2 Dec 2026). The 1.8.1 branch `claude/qibla-steady` was merged at Ali's word on 1 Dec and deleted. On 2 Dec 2026 old release scripts, finished one-off briefs and superseded store text were removed (git history keeps them; `802d34c` is the last commit that has them).
 
 Every other branch was deleted on 30 Oct 2026 at Ali's word ("delete the old branches ... which could cause confusion"):
 all of them were already wholly inside `claude/1-6-0`, except two dropped on purpose, kept as tags
@@ -167,7 +167,7 @@ Platform:
 ./gradlew clean test lint :app:bundleRelease :wear:bundleRelease
 ```
 
-- Unit test counts on 30 Oct 2026: **app 338, core 238 (1 skipped), wear 27**. If you add tests, update
+- Unit test counts on 2 Dec 2026 (1.8.1): **app 386, core 295 (1 skipped), wear 27**, 0 failed. If you add tests, update
   `EXPECTED_COUNTS` in `docs/release-tools/release-1.8.1.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.
