@@ -6218,7 +6218,27 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 1 Dec 2026, late: 1.8.1 (steady Qibla) MERGED, signed, Play draft ready, NOT sent (waits for 1.8.0 to go live); 1.8.0 in Google's review; 1.7.1 is live
+### 📍 STATE OF PLAY, 2 Dec 2026, 12:50: 1.8.1 TO BE SENT NOW, replacing 1.8.0 in review (Ali's decision); draft ready, waits only for Ali's upload and Send
+
+- **Ali, 2 Dec 2026, 12:43:** "I dont mind even if it takes longer lets start with the release 1.8.1 and submit it for the play
+  console so i can be at ease. then clean up everything not required including the scheduler. I know release 1.8 is still
+  with play console." So the 1 Dec rule "send 1.8.1 only after 1.8.0 is live" is withdrawn: 1.8.1 (14) goes in now and
+  replaces 1.8.0 (13) in Google's review. 1.8.1 holds every 1.8.0 change, so nothing is lost; the review clock restarts.
+- **Done in Play Console (Claude in Chrome, 2 Dec 12:48):** draft "14 (1.8.1)" now carries the COMBINED What's new, the 1.8.0
+  line followed by the 1.8.1 line, in all six languages (en-GB 446, ar 385, bn-BD 420, id 472, tr-TR 467, ur 423 characters,
+  all under 500), because users on 1.7.1 never received 1.8.0's notes. Saved as draft and read back. The draft already shows
+  "13 (1.8.0) not included". Texts recorded in `docs/store/LISTING.md` and `LISTING-LOCALES.md`, 1.8.1 blocks.
+- **Ali's step (at the computer):** Play Console, SajdaTime, Test and release, Production, Releases, "14 (1.8.1)" Edit release,
+  drag in `app-release.aab` from `Developer/SajdaTime/SajdaTime-1.8.1`, Next, Save, then Publishing overview, Send changes for
+  review. The browser tool cannot upload a bundle over 3.8 MB (this one is 8,960,761 bytes), so the drag is his.
+- **Scheduler:** the one-off 10 Dec check (`trig_01BRUNxRpTPEG5M23ny4CmKa`) is now out of date and Ali asked for it gone, but
+  it was created through the API and the assistant may neither delete nor disable it. Ali deletes it at
+  https://claude.ai/code/routines/trig_01BRUNxRpTPEG5M23ny4CmKa. No other SajdaTime scheduled task exists (checked 2 Dec).
+- **Clean up:** the Mac is already clean (only `main`; `build/` holds `release-1.8.1/` and the standing `review-replies/`).
+  `SajdaTime-1.8.1/` and `build/release-1.8.1/` stay until Ali has uploaded the bundle, then the next Mac session deletes
+  them. After 1.8.1 is live: the usual after-release clean up (CLAUDE.md).
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 1 Dec 2026, late: 1.8.1 (steady Qibla) MERGED, signed, Play draft ready, NOT sent (waits for 1.8.0 to go live); 1.8.0 in Google's review; 1.7.1 is live
 
 - **Ali, 1 Dec 2026:** "there is an issue in qibla locator. It shows calibrating message and its not stable. I want you to make
   it stable and keep it constantly available and working"; later "fix it and test it and make sure its more stable. dont ask

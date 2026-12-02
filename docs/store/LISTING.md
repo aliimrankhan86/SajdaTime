@@ -235,11 +235,14 @@ Only one thing is ever asked in return: please remember me, my family, and my pa
 
 `3,770 / 4000`, measured on 16 Oct 2026: the raw public Play page carries this block byte for byte (sha256 beginning `ff4dccf3`).
 
-### 1.8.1 What's new, 1 Dec 2026 (Ali's report that day: the Qibla calibration message kept appearing and the screen was not stable); paste only after 1.8.0 is live; the 1.8.0 descriptions stay
+### 1.8.1 What's new, AS PUT IN THE PLAY DRAFT 2 Dec 2026 (1.8.1 replaces 1.8.0 in review, so it carries both lines); the 1.8.0 descriptions stay
 
-**What's new** `201 / 500`. Checked against the code (rule rewritten the same evening after review): SteadyAccuracy judges the chip's own report over the last 2 s (notice when it doubted itself at least half that time, dial back at a quarter or less), physical evidence of a magnet still acts at once, and the facing claim needs a full second of high confidence and is withdrawn once more than a quarter of the window was doubtful. The other five languages are in [LISTING-LOCALES.md](LISTING-LOCALES.md).
+**What's new** `446 / 500`. Ali, 2 Dec 2026: send 1.8.1 now rather than wait for 1.8.0. Users on 1.7.1 never see 1.8.0's notes,
+so the 1.8.0 line comes first, then the Qibla line. The Qibla line was checked against `SteadyAccuracy` on 1 Dec. The other
+five languages are in [LISTING-LOCALES.md](LISTING-LOCALES.md).
 
 ```
+New: optional morning and evening adhkar reminders, after Fajr and after Asr; tap one to open the Tasbeeh. An optional Friday reminder an hour before Jumu'ah or Dhuhr, with Surah Al-Kahf. Today's times as a picture, to share from the Timetable.
 Steadier Qibla compass: the calibration message no longer flickers on and off. It still appears straight away near a magnet, and the app never says you are facing the Kaaba while the compass is unsure.
 ```
 

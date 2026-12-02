@@ -462,7 +462,7 @@ SajdaTime একটি সহায়ক, কোনো ধর্মীয় �
 বিনিময়ে আমার একটাই অনুরোধ: অনুগ্রহ করে আপনার দোয়ায় আমাকে, আমার পরিবারকে ও আমার মা বাবাকে রাখবেন। জাযাকাল্লাহু খাইরান।
 ```
 
-## 1.8.1 What's new, 1 Dec 2026 (one line about the steady Qibla compass; every other listing text stays as it is)
+## 1.8.1 What's new, 1 Dec 2026 (the Qibla line). In the Play draft of 2 Dec 2026 each language carries its 1.8.0 What's new line first, then this line, because 1.8.1 replaces 1.8.0 in review (Ali's decision); every other listing text stays as it is
 
 Translated from the 1.8.1 English in [LISTING.md](LISTING.md) by Claude, checked back against it, no native speaker review (project rule). Uses the app's own words for Qibla and the facing message. Counts include spaces.
 
