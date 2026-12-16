@@ -6218,7 +6218,23 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 16 Dec 2026, evening: 1.8.2 (15) SUBMITTED, in Google's review; 1.8.1 is live
+### 📍 STATE OF PLAY, 16 Dec 2026, 18:40: 1.8.2 (15) IS LIVE on Google Play; nothing pending; `main` is the only branch
+
+- **Live proof (cloud session, signed out):** the public page says "Updated on 16 Dec 2026" and its What's new is the 1.8.2 widget
+  line. It was submitted the same afternoon (PR 27 merged 17:59), so review took under a day. Phone 1.8.2 (15); watch 1003 / 1.7.0.
+- **After-release clean up (CLAUDE.md), done by a cloud session:** records (this block, PROJECT_BRIEF, AI-START-HERE, AI-WORKER-BRIEF);
+  local and GitHub branches: only `main` remains (the Mac session had already deleted the merged branches; I pruned the
+  stale local copies); the cloud container's temporary files removed. **Not done, cannot be from the cloud:** GBrain
+  (`projects/sajdatime` and the `projects/index` row must be overwritten in place with: 1.8.2 live, nothing pending, open items
+  below; the first session with GBrain does it, unasked) and Google Drive (nothing new belongs there: no new design reference;
+  add a design CHANGELOG line only if the Drive pages have one for widgets). The watch release cannot be seen from the public page.
+- **Still open, needs Ali's word (not work to invent):** dimming passed prayers in the Today widget (rejected for the strip on
+  25 Oct); the Pixel launcher ignoring the 4 by 3 default; an unread 15 Dec Play policy notice in Play Console (a review replies
+  session flagged it, it may carry a deadline: Ali should open it); the S23 Ultra, the Redmi, TalkBack and Android 11 were not
+  checked for 1.8.2.
+- Everything below is the state at submit time, history.
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 16 Dec 2026, evening: 1.8.2 (15) SUBMITTED, in Google's review; 1.8.1 is live
 
 - **Submitted:** Ali dragged in `app-release.aab` (15 / 1.8.2, 8,962,319 bytes); Claude checked the preview (version 15 (1.8.2),
   API 24+, target SDK 36, devices lost 0 on every form factor, the one warning the usual "no debug symbols", release notes 6 of 6,
