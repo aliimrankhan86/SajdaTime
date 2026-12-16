@@ -6218,7 +6218,32 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 2 Dec 2026, 13:10: 1.8.1 (phone 14) SUBMITTED, in Google's review, replacing 1.8.0; nothing pending for Ali; 1.7.1 is live
+### 📍 STATE OF PLAY, 16 Dec 2026: 1.8.1 appears LIVE (Play page "Updated on 2 Dec 2026"); Today widget band (option B) built on a branch, NOT released
+
+- **Live check, 16 Dec 2026:** the public Play page, signed out, says "Updated on 2 Dec 2026" and shows the combined 1.8.0 and 1.8.1
+  What's new text; search finds the app. 1.8.1 (14) was submitted 2 Dec 12:53, so that is the release that went out. The page cannot
+  show the version code and the watch (1003) cannot be seen from it; Play Console would confirm both.
+- **Today widget, list form (Ali, 16 Dec 2026, user feedback: big gaps, unclear which prayer is now):** option B built on
+  `claude/youthful-cray-xboug2`, details and rejected options in DESIGN_SYSTEM §9 (16 Dec). Checked: `:app:testDebugUnitTest` (386
+  tests) and `:app:lintDebug` green. NOT checked: any emulator or device, so the band's height (derived in `bandNeed`), the
+  `setViewLayoutHeight(WRAP_CONTENT)` plus `widget_spare` fix for the gaps, the RTL and large text look, and `WidgetRenderEvidenceTest#today_needs` (the figures in
+  `LIST_NEEDS` are unchanged; the band adds `bandNeed`). Ali chose to skip full testing to ship. No version bump, no release yet.
+- **Release 1.8.2 (15), prepared 16 Dec 2026, waiting for Ali's Mac (Ali: "when I am on my macbook then you git commit, push and
+  upload it ... description should remain about the app and features, this is just a design improvement").** Done in the cloud:
+  version 15 / 1.8.2, What's new in seven languages (`docs/store/LISTING.md` and `LISTING-LOCALES.md`, 1.8.2 blocks, ledger
+  stamped). The full description and every listing stay as they are. The watch stays 1003 and is not uploaded. NOT done, in this order on the Mac:
+  1. `ANDROID_SERIAL=<serial> ./gradlew installSideload` on the Galaxy S23 Ultra (never `installDebug`); look at the Today widget at
+     its tall size (band, countdown, no big gaps, the Now pill) and at a 4 by 4 (six rows, no band), light and dark, then 2x text
+     and `./gradlew :app:installRtl` for mirroring. Ali's condition is that it works and looks as agreed: if not, fix first.
+  2. `WidgetRenderEvidenceTest#today_needs` and `every_slot_height_fits` (the band height is derived, not measured).
+  3. The full gate (CLAUDE.md "Before you say you are finished"), then the owner's signed bundle through `docs/RELEASING.md`
+     (never Claude's key work). Release script model: `git show 802d34c:docs/release-tools/release-1.8.1.sh`.
+  4. Play Console by Claude in Chrome, one screen at a time: Production, new release 15 (1.8.2), What's new in the six languages
+     from the listing files, NO description edits. Ali presses the final Submit for review himself.
+  5. Merge the branch (Ali presses Merge), then the after-release clean up once the public page's "Updated on" moves.
+- Everything below is the 2 Dec state, still true except "in review" and "1.7.1 is live".
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 2 Dec 2026, 13:10: 1.8.1 (phone 14) SUBMITTED, in Google's review, replacing 1.8.0; nothing pending for Ali; 1.7.1 is live
 
 - **Submitted (2 Dec 2026):** Ali uploaded `app-release.aab` (14 / 1.8.1, 8,960,761 bytes) at 12:51; Claude checked it in the
   draft (version 14, What's new combined in six languages, no devices lost; the one warning is the usual "no debug symbols",

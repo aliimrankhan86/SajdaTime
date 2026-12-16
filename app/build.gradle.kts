@@ -78,8 +78,10 @@ android {
         //
         // 14 / 1.8.1 (set 1 Dec 2026): a steady Qibla compass (SteadyAccuracy, Ali's report of 1 Dec). Phone only: the
         // watch stays 1003 / 1.7.0 and is not uploaded. Submit only after 1.8.0 is live (do not replace it in review).
-        versionCode = 14
-        versionName = "1.8.1"
+        // 15 / 1.8.2 (set 16 Dec 2026): the Today widget's slim countdown band and rows that keep their own height (Ali, user
+        // feedback). Phone only: the watch stays 1003 / 1.7.0 and is not uploaded. The full description does NOT change.
+        versionCode = 15
+        versionName = "1.8.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }

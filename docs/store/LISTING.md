@@ -165,6 +165,16 @@ and was only confirmed after saving.
 The current listing is the 1.8.0 block below. It went to Google with 1.8.1 on 2 Dec 2026 (1.8.1 replaced 1.8.0 in review).
 Every older listing was removed from this file on 2 Dec 2026 to keep it current; git history holds them.
 
+### 1.8.2 What's new (16 Dec 2026, a design improvement only; the FULL DESCRIPTION IS NOT TOUCHED and stays the 1.8.0 text below)
+
+**What's new** `143 / 500`. Ali, 16 Dec 2026: the description stays about the app and its features, this release is only the
+widget redesign. 1.8.1 is live (Play page "Updated on 2 Dec 2026"), so this line stands alone, no 1.8.0 or 1.8.1 line before it.
+The other five languages are in [LISTING-LOCALES.md](LISTING-LOCALES.md).
+
+```
+A cleaner Today widget: in a tall widget, a slim band shows the next prayer and its countdown, and the rows no longer spread out into big gaps.
+```
+
 ### 1.8.1 What's new, AS PUT IN THE PLAY DRAFT 2 Dec 2026 (1.8.1 replaces 1.8.0 in review, so it carries both lines); the 1.8.0 descriptions stay
 
 **What's new** `446 / 500`. Ali, 2 Dec 2026: send 1.8.1 now rather than wait for 1.8.0. Users on 1.7.1 never see 1.8.0's notes,
