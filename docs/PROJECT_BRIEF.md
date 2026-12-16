@@ -10,7 +10,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   rows keep their own height, and on Android 12 and later the widget's card ends under its last row (the wallpaper shows below)
   instead of filling a tall slot with empty card (Ali, from emulator pictures: "I want them to have height only for the content
   area"). The store description and pictures stay as they are; only What's new changes (six languages).
-- **Nothing is pending for Ali.** No scheduled check runs.
+- **For Ali: open the unread 15 Dec 2026 Play policy notice in Play Console** (a review replies session flagged it; it may carry a deadline). Nothing else is pending for him. No scheduled check runs.
 - **After-release clean up done 16 Dec 2026** (a cloud session: records, branches; GBrain and Drive are not reachable from
   the cloud, so the first session that has them compares GBrain with HANDOVER §11 and updates it).
 - **Git:** only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
