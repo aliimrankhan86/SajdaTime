@@ -1,18 +1,18 @@
-# SajdaTime: project brief (snapshot 16 Dec 2026; 1.8.1 is LIVE; 1.8.2, the compact Today widget, SUBMITTED 16 Dec 2026, in Google's review)
+# SajdaTime: project brief (snapshot 16 Dec 2026; 1.8.2 (the compact Today widget) is LIVE since 16 Dec 2026)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
 ## Where it stands (16 Dec 2026)
-- **Live on Google Play:** phone 1.8.1 (versionCode 14; public page "Updated on 2 Dec 2026"), watch 1.7.0 (1003).
-- **1.8.2 (versionCode 15), the Today widget only, SUBMITTED 16 Dec 2026, in Google's review** (Play Console: "Changes in
-  review: Production 15 (1.8.2) Start full rollout"). Users said the widget had big gaps, did not show
+- **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget
+  line, read 16 Dec 2026 18:40), watch 1.7.0 (1003). It went live the same day it was submitted.
+- **1.8.2 is the Today widget only.** Users said the widget had big gaps, did not show
   which prayer is now, and took too much space. Now: in a taller widget a slim band shows the next prayer and its countdown, the
   rows keep their own height, and on Android 12 and later the widget's card ends under its last row (the wallpaper shows below)
   instead of filling a tall slot with empty card (Ali, from emulator pictures: "I want them to have height only for the content
   area"). The store description and pictures stay as they are; only What's new changes (six languages).
-- **Nothing is pending for Ali.** No scheduled check runs.
-- **How we know it is live:** Google sends no email. When the public page's "Updated on" moves past 2 Dec 2026, 1.8.2 is live.
-  Then: record it here, in HANDOVER and GBrain, and do the after-release clean up (CLAUDE.md).
+- **For Ali: open the unread 15 Dec 2026 Play policy notice in Play Console** (a review replies session flagged it; it may carry a deadline). Nothing else is pending for him. No scheduled check runs.
+- **After-release clean up done 16 Dec 2026** (a cloud session: records, branches; GBrain and Drive are not reachable from
+  the cloud, so the first session that has them compares GBrain with HANDOVER §11 and updates it).
 - **Git:** only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
 
 ## What 1.8.1 contains
