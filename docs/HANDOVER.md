@@ -6218,7 +6218,24 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 16 Dec 2026, afternoon: 1.8.2 (15) compact Today widget APPROVED by Ali, gate and signed bundle PASS, Play draft ready; waiting for Ali's bundle drag, Submit and PR 27 Merge; 1.8.1 is live
+### 📍 STATE OF PLAY, 16 Dec 2026, evening: 1.8.2 (15) SUBMITTED, in Google's review; 1.8.1 is live
+
+- **Submitted:** Ali dragged in `app-release.aab` (15 / 1.8.2, 8,962,319 bytes); Claude checked the preview (version 15 (1.8.2),
+  API 24+, target SDK 36, devices lost 0 on every form factor, the one warning the usual "no debug symbols", release notes 6 of 6,
+  full rollout to all countries) and saved; Ali pressed "Submit 1 change for review". Read back in Publishing overview: **Changes
+  in review: Production 15 (1.8.2) Start full rollout**, "Your changes are now in review". Only the release: no description,
+  picture or watch change. Watch stays 1003.
+- **How we know it is live:** Google sends no email. When the public page's "Updated on" moves past 2 Dec 2026, 1.8.2 is live:
+  record it here, in PROJECT_BRIEF and GBrain. No scheduled check was set (Ali deleted the last one on 2 Dec; offer, do not
+  assume).
+- **Clean up done 16 Dec, at Ali's word after submitting:** `claude/youthful-cray-xboug2` (PR 26, merged) deleted on GitHub;
+  `claude/1-8-2-compact-widget` (PR 27) deleted locally and on GitHub once merged; `SajdaTime-1.8.2/` (the signed bundle, Google
+  holds it) and `build/release-1.8.2/` deleted; Gradle outputs cleaned; review pictures deleted; the emulator put back (test copy
+  removed, light, 1.0x text) and shut down. `build/review-replies/` kept.
+- **Open, for a later release, needs Ali:** the Pixel launcher's default 3 by 4 (lesson 203; a lower floor needs the fit proof
+  below 240dp); dimming passed prayers; after Isha marking Fajr "Next" (§11 1.7.1-after-isha).
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 16 Dec 2026, afternoon: 1.8.2 (15) compact Today widget APPROVED by Ali, gate and signed bundle PASS, Play draft ready; waiting for Ali's bundle drag, Submit and PR 27 Merge; 1.8.1 is live
 
 - **Live:** phone 1.8.1 (14) since the public page's "Updated on 2 Dec 2026"; watch 1003 / 1.7.0.
 - **PR 26 (option B band) was already merged into `main`** when this Mac session started (Ali). Version 15 / 1.8.2 is on `main`.
@@ -12566,3 +12583,17 @@ matters more than the stable hashes, that is the trade being made.
      3 minute trace replayed on the Mac through the core classes became the stability test. The probe and the replay test
      live in the session scratchpad, not the repo; rebuild them from this note when needed. Tapping "Install without
      scanning" on Play Protect is Ali's, never the assistant's.
+202. **A widget can be shorter than its slot: put the background on an inner pane, not the root** (16 Dec 2026, 1.8.2). A
+     launcher chooses the slot (the Pixel launcher gave Today 3 by 4 against our 4 by 3 target), and the app cannot shrink
+     it. What it can do: a transparent root, a `widget_pane` that carries the background and wraps its content
+     (`setViewLayoutHeight(WRAP_CONTENT)`, API 31), and a transparent `widget_spare` under it. RemoteViews has NO
+     `setViewLayoutWeight`, so a wrap_content pane with a weight still takes its share: give the spare weight 1000 against
+     the pane's 1. Move the tap and the spoken sentence to the pane too, or the wallpaper below opens the app. Spending the
+     card's measured buffer on row padding instead of adding it to the threshold left 27dp for states no test renders
+     (long town, ten hour countdown, polar footer): add new padding to the entry height, never take it from the buffer.
+203. **Placing and sizing a widget on the emulator from adb** (16 Dec 2026). The Pixel launcher's widget picker (long press the
+     home screen, Widgets, search) shows an **Add** button when a preview is tapped: no drag needed. Dragging and resizing
+     with `input motionevent` or `swipe` did not take reliably; for exact sizes use `WidgetRenderEvidenceTest#today_pictures`
+     (a real `AppWidgetHostView` at a chosen dp size) and keep the launcher for the default size, light and dark, taps.
+     After a text size change the launcher keeps the entry chosen at the old size until the app next redraws (2x text cut
+     Isha until the app was opened): judge a font change only after a redraw.
