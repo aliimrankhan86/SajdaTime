@@ -110,6 +110,8 @@ class WidgetResourcesTest {
                 "widget_message", "widget_footer", "widget_header", "widget_date", "widget_hijri", "widget_hero", "widget_hero_label",
                 "widget_name", "widget_time", "widget_time_below", "widget_sublabel", "widget_countdown", "widget_hero_time", "widget_until",
                 "widget_until_below", "widget_list", "widget_place_chip_below", "widget_place_below",
+                // 1.8.2: the countdown band, the pane that carries the background and the transparent spare under it.
+                "widget_band", "widget_band_label", "widget_band_name", "widget_band_countdown", "widget_band_time", "widget_pane", "widget_spare",
             ) + slots.flatMap {
                 listOf(
                     "widget_row_$it", "widget_name_$it", "widget_label_$it", "widget_time_$it", "widget_pill_next_$it", "widget_pill_now_$it",

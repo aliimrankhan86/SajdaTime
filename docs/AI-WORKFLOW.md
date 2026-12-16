@@ -47,5 +47,8 @@ Written 24 Nov 2026 after release 1.7.0 and the 1.7.1 widget redesign; release d
 ## Example: 1.8.0 (26 Nov 2026)
 Three features in one release (adhkar reminder, Friday reminder, share today's times as a picture). Brief and checklist in build/ written by the project session, built item by item in Claude Code on branch `claude/1-8-0`, versionCode 13 / 1.8.0, watch untouched at 1003 / 1.7.0, Play draft "13 (1.8.0)" with What's new and the full description in six languages.
 
+## Example: 1.8.2 (16 Dec 2026)
+Design only (the Today widget). Ali chose the emulator over his phone: `SajdaWidgetReview` (API 36), `installSideload`, the widget added with the picker's Add button (HANDOVER lesson 203), exact sizes from `WidgetRenderEvidenceTest`. Pictures went to Ali as one labelled sheet opened in Preview (`open file.png`), before and after side by side; he decides from pictures, not descriptions. His change after approval (no empty height) went on `claude/1-8-2-compact-widget`; the signed bundle was built from that branch before his Merge with `SAJDA_BRANCH=<branch> release-1.8.2.sh`. Play draft filled while the gate ran; Ali dragged the bundle, Claude checked the preview and saved, Ali submitted, then merged.
+
 ## Example: 1.8.1 (1 to 2 Dec 2026)
 Ali reported the Qibla calibration message flickering. Fixed in `core/SteadyAccuracy.kt` on `claude/qibla-steady`, tested on his Redmi over USB from the Mac (the phone's own installer, since HyperOS refuses `adb install`), merged at his word, signed as 14 / 1.8.1. He chose to send it while 1.8.0 was still in review, so it replaced 1.8.0 and carried 1.8.0's What's new line plus the Qibla line in six languages. Submitted 2 Dec 2026, quick checks passed the same minute. Then the repo was trimmed to what is current.

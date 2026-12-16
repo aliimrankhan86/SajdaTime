@@ -6218,7 +6218,68 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 16 Dec 2026: 1.8.1 appears LIVE (Play page "Updated on 2 Dec 2026"); Today widget band (option B) built on a branch, NOT released
+### 📍 STATE OF PLAY, 16 Dec 2026, evening: 1.8.2 (15) SUBMITTED, in Google's review; 1.8.1 is live
+
+- **Submitted:** Ali dragged in `app-release.aab` (15 / 1.8.2, 8,962,319 bytes); Claude checked the preview (version 15 (1.8.2),
+  API 24+, target SDK 36, devices lost 0 on every form factor, the one warning the usual "no debug symbols", release notes 6 of 6,
+  full rollout to all countries) and saved; Ali pressed "Submit 1 change for review". Read back in Publishing overview: **Changes
+  in review: Production 15 (1.8.2) Start full rollout**, "Your changes are now in review". Only the release: no description,
+  picture or watch change. Watch stays 1003.
+- **How we know it is live:** Google sends no email. When the public page's "Updated on" moves past 2 Dec 2026, 1.8.2 is live:
+  record it here, in PROJECT_BRIEF and GBrain. No scheduled check was set (Ali deleted the last one on 2 Dec; offer, do not
+  assume).
+- **Clean up done 16 Dec, at Ali's word after submitting:** `claude/youthful-cray-xboug2` (PR 26, merged) deleted on GitHub;
+  `claude/1-8-2-compact-widget` (PR 27) deleted locally and on GitHub once merged; `SajdaTime-1.8.2/` (the signed bundle, Google
+  holds it) and `build/release-1.8.2/` deleted; Gradle outputs cleaned; review pictures deleted; the emulator put back (test copy
+  removed, light, 1.0x text) and shut down. `build/review-replies/` kept.
+- **Open, for a later release, needs Ali:** the Pixel launcher's default 3 by 4 (lesson 203; a lower floor needs the fit proof
+  below 240dp); dimming passed prayers; after Isha marking Fajr "Next" (§11 1.7.1-after-isha).
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 16 Dec 2026, afternoon: 1.8.2 (15) compact Today widget APPROVED by Ali, gate and signed bundle PASS, Play draft ready; waiting for Ali's bundle drag, Submit and PR 27 Merge; 1.8.1 is live
+
+- **Live:** phone 1.8.1 (14) since the public page's "Updated on 2 Dec 2026"; watch 1003 / 1.7.0.
+- **PR 26 (option B band) was already merged into `main`** when this Mac session started (Ali). Version 15 / 1.8.2 is on `main`.
+- **Emulator, not the S23 Ultra (Ali, 16 Dec 2026: "Don't wait for the phone: use the emulator").** `SajdaWidgetReview` (API 36,
+  Pixel launcher, 1080x2400 at 420dpi), `installSideload` only (never `installDebug`), London seeded with `ScreenSeedDeviceTest`.
+  Seen on the real launcher: the band with a ticking countdown (clock time until exact alarms were allowed, as designed), Asr
+  "Now", Maghrib fill and bar; 2x text drops the band and shows six rows, nothing cut (after a redraw: see the trap below); light
+  and dark. Rendered at exact sizes (`today_pictures`, new 1.8.2 shots): band at 350dp just fits, morning gap with no Now, after
+  Isha "Tomorrow, Fajr", Urdu and Arabic mirrored, a 279dp 4 by 4 (Ali's phones) six rows without the band. Fable judged every
+  picture: no defect. Ali approved ("Yes, ship it").
+- **Then Ali, the same afternoon: "dont add height which is not required - the users feedback is it takes too much space on the
+  screen"; from before and after pictures: "I like the after version - I want them to have height only for the content area.
+  Dont need useless long height which does nothing".** The Pixel launcher had placed the widget 3 by 4 (465dp, it rejects our
+  4 by 3 target) and the spare sat under the list as an empty card. Built (Fable's recommendation, DESIGN_SYSTEM §9 16 Dec
+  later): on Android 12 and later the background is on a new `widget_pane` that wraps its content in both forms, the transparent
+  `widget_spare` takes the rest, and the card form's rows keep ~46dp with 10dp padding instead of sharing the spare (that
+  padding is added to the card's entry height, so the card form starts ~72dp later and keeps its full 96dp buffer: Opus review).
+  Tap and the spoken sentence are on the pane. Seen on the launcher, light and dark: the card ends under Isha, wallpaper below;
+  a tap under it stays on the home screen, a tap on it opens the app.
+- **Measured on the final build:** `WidgetRenderEvidenceTest#today_needs` passes (every Today entry offered at or above its need, six
+  languages, nine text sizes, eight times; it first crashed in its own log line because the band form does not exist from 1.3x:
+  a test error, fixed); `today_pictures` and `no_location_message_fits_every_slot` pass; widget, design token and design rule unit
+  tests pass. Picture and fit heights raised for the later card (shots to 700 to 800dp, fit proof to 840dp: Opus review).
+  `every_slot_height_fits` on the final build: **OK** (every Today slot 240 to 840dp at 250, 320 and 380dp wide, six languages,
+  seven text sizes, four times, exact alarms on and off, and the Next card; 1,783 s).
+- **Release run, 16 Dec 2026 16:35:** `SAJDA_BRANCH=claude/1-8-2-compact-widget release-1.8.2.sh` on `8bd3323`: every line PASS.
+  Gate app 386, core 295, wear 27, 0 failed, lint 0 errors; phone bundle signed `CN=Ali Imran Khan`, 15 / 1.8.2, 8,962,319 bytes,
+  sha256 `5d30a1e1...4ddb`, in `~/Developer/SajdaTime/SajdaTime-1.8.2/`; six languages for an English-only phone; the same
+  permissions; watch 1003 built as a check only. PR 27 (`claude/1-8-2-compact-widget` into `main`) waits for Ali's Merge.
+- **Play Console (Claude in Chrome):** production draft "15 (1.8.2)" saved with What's new in six languages (6 of 6), no bundle;
+  Ali drags the bundle in and presses Submit.
+- **Release, in this order:** commit on `claude/1-8-2-compact-widget`, push, pull request into `main` (Ali presses Merge);
+  `SAJDA_BRANCH=claude/1-8-2-compact-widget docs/release-tools/release-1.8.2.sh` (full gate, Ali's signed bundle, checks); Play
+  Console by Claude in Chrome: Production, new release, What's new in six languages from `docs/store/LISTING.md` and
+  `LISTING-LOCALES.md` 1.8.2 blocks, NO description or picture changes (Ali, 16 Dec 2026); Ali drags in the bundle and presses
+  Submit. The watch stays 1003 and is not uploaded. `docs/privacy.html` is not re-dated (no data change, as 1.8.1).
+- **Trap found:** after a text size change the widget keeps the entry chosen at the old size until the app next redraws it
+  (seen: 2x text in the band form cut Isha until the app was opened). The same before 1.8.2; it heals at the next redraw.
+- **Not checked:** the S23 Ultra and the Redmi (One UI and HyperOS cell sizes); TalkBack by ear; Android 11 and below (unchanged
+  code path, the pane fills the slot there); store picture 06 still shows the 1.7.0 widget (Ali: no picture changes).
+- **Open, needs Ali:** the Pixel launcher ignores the 4 by 3 default (most likely 240dp does not fit three of its smallest cells);
+  a lower floor would need the fit proof below 240dp. Dimming passed prayers (from option B) still waits for his word.
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 16 Dec 2026: 1.8.1 appears LIVE (Play page "Updated on 2 Dec 2026"); Today widget band (option B) built on a branch, NOT released
 
 - **Live check, 16 Dec 2026:** the public Play page, signed out, says "Updated on 2 Dec 2026" and shows the combined 1.8.0 and 1.8.1
   What's new text; search finds the app. 1.8.1 (14) was submitted 2 Dec 12:53, so that is the release that went out. The page cannot
@@ -12522,3 +12583,17 @@ matters more than the stable hashes, that is the trade being made.
      3 minute trace replayed on the Mac through the core classes became the stability test. The probe and the replay test
      live in the session scratchpad, not the repo; rebuild them from this note when needed. Tapping "Install without
      scanning" on Play Protect is Ali's, never the assistant's.
+202. **A widget can be shorter than its slot: put the background on an inner pane, not the root** (16 Dec 2026, 1.8.2). A
+     launcher chooses the slot (the Pixel launcher gave Today 3 by 4 against our 4 by 3 target), and the app cannot shrink
+     it. What it can do: a transparent root, a `widget_pane` that carries the background and wraps its content
+     (`setViewLayoutHeight(WRAP_CONTENT)`, API 31), and a transparent `widget_spare` under it. RemoteViews has NO
+     `setViewLayoutWeight`, so a wrap_content pane with a weight still takes its share: give the spare weight 1000 against
+     the pane's 1. Move the tap and the spoken sentence to the pane too, or the wallpaper below opens the app. Spending the
+     card's measured buffer on row padding instead of adding it to the threshold left 27dp for states no test renders
+     (long town, ten hour countdown, polar footer): add new padding to the entry height, never take it from the buffer.
+203. **Placing and sizing a widget on the emulator from adb** (16 Dec 2026). The Pixel launcher's widget picker (long press the
+     home screen, Widgets, search) shows an **Add** button when a preview is tapped: no drag needed. Dragging and resizing
+     with `input motionevent` or `swipe` did not take reliably; for exact sizes use `WidgetRenderEvidenceTest#today_pictures`
+     (a real `AppWidgetHostView` at a chosen dp size) and keep the launcher for the default size, light and dark, taps.
+     After a text size change the launcher keeps the entry chosen at the old size until the app next redraws (2x text cut
+     Isha until the app was opened): judge a font change only after a redraw.

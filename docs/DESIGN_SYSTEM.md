@@ -909,11 +909,25 @@ Dated, newest first. Each entry says what was chosen, what was rejected and why,
   the Next pill. Chosen: in the six row step of a taller slot (about 345dp; a 4 by 4 keeps its six rows without the band, Ali 6 Nov), below
   1.3x text, a slim band (`widget_band`, the hero's skin) between the header and the list; after Isha its label is "Tomorrow": "Next prayer" over the name, the Chronometer at the end (the clock time when exact alarms are off). In that form the Next
   pill is dropped (the fill and bar still mark the row) and the Now pill uses the solid look. The list card no longer shares spare
-  height between rows (Android 12 and later: list card wrap_content plus a weight 1000 `widget_spare` that takes it); the card form keeps its ROW_AIR_DP. Smaller slots and large
+  height between rows (Android 12 and later: list card wrap_content plus a weight 1000 `widget_spare` that takes it). Smaller slots and large
   text keep the old rows and Next pill. Rejected: A (Now takes the strong fill: reverses his 25 Oct "next marked, not current"),
   C (a "now line" between rows: most new views, small countdown, new idiom). NOT done, needs his word: dimming passed prayers
-  (rejected for the strip on 25 Oct). The band height is derived, not measured: re-run `WidgetRenderEvidenceTest#today_needs`
-  on a device. No new strings.
+  (rejected for the strip on 25 Oct). The band height was derived, then measured on the emulator the same day
+  (`today_needs` passes). No new strings.
+- **16 Dec 2026, later: the Today widget is only as tall as its content (Ali, from before and after emulator pictures: "I like the
+  after version - I want them to have height only for the content area. Dont need useless long height which does nothing";
+  users: it "takes too much space on the screen").** Seen first: the Pixel launcher placed the widget 3 by 4 (465dp) and the
+  spare height then sat under the list as an empty card. Now, on Android 12 and later, the background sits on `widget_pane`,
+  which wraps its content in both forms; the transparent `widget_spare` takes the rest of the slot, so the wallpaper shows
+  under the last row. The card form's rows no longer share the spare either: they keep the mockup's ~46dp with 10dp padding
+  (`CARD_ROW_PAD_DP`), added to the card's entry height on top of the full `ROW_AIR_DP` buffer, so the card form starts about
+  72dp later and the list with the band shows below that (Opus review: using the buffer for padding left 27dp for a long town
+  name, a ten hour countdown or the polar footer). Tap and TalkBack's sentence moved to the pane, so the wallpaper under it
+  does not open the app. Rejected (Fable): a `maxResizeHeight` cap (would stop 1.5x
+  and 2x text users reaching the height six rows need) and centring or splitting the spare (floats the header, or a hole between
+  header and band). Not done: making the Pixel launcher honour the 4 by 3 default (it rejects the target, most likely because
+  240dp does not fit three of its smallest cells; lowering the floor needs the fit proof below 240dp). The whole slot still blocks
+  icons; only the user can make the slot smaller. Below Android 12 nothing changed.
 
 - **24 Nov 2026, the Today widget redrawn (Ali approved the mockup, light and dark: "I like both light and dark"; built by
   Claude Code from the claude.ai project session's spec; three open points settled by that session in `build/widget-review.md`).**

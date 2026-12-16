@@ -1,18 +1,19 @@
-# SajdaTime: project brief (snapshot 2 Dec 2026; 1.7.1 is LIVE; 1.8.1 SUBMITTED 2 Dec 2026, in Google's review; nothing pending for Ali)
+# SajdaTime: project brief (snapshot 16 Dec 2026; 1.8.1 is LIVE; 1.8.2, the compact Today widget, SUBMITTED 16 Dec 2026, in Google's review)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
-## Where it stands (2 Dec 2026)
-- **Live on Google Play:** phone 1.7.1 (versionCode 12; public page "Updated on 24 Nov 2026"), watch 1.7.0 (1003).
-- **In Google's review:** phone **1.8.1 (versionCode 14)**, full rollout, submitted by Ali on 2 Dec 2026 at 12:53. Play Console
-  read back 13:08: quick checks passed, "Your changes are now in review". It replaced 1.8.0 (13), which was in review since
-  26 Nov and was never released on its own (Ali: "I dont mind even if it takes longer"). The six-language store descriptions
-  written for 1.8.0 went in with it.
-- **How we know it is live:** Google sends no email. When the public page's "Updated on" moves past 24 Nov 2026, 1.8.1 is
-  live. Then: record it here, in HANDOVER and GBrain, and do the after-release clean up (CLAUDE.md).
-- **Nothing is pending for Ali.** No SajdaTime scheduled task runs (the 10 Dec check was deleted by Ali on 2 Dec).
-- **Git:** only `main` exists, locally and on GitHub. Old release scripts, finished one-off briefs and superseded store text
-  were removed on 2 Dec 2026 (git history keeps them; commit `802d34c` is the last that has them).
+## Where it stands (16 Dec 2026)
+- **Live on Google Play:** phone 1.8.1 (versionCode 14; public page "Updated on 2 Dec 2026"), watch 1.7.0 (1003).
+- **1.8.2 (versionCode 15), the Today widget only, SUBMITTED 16 Dec 2026, in Google's review** (Play Console: "Changes in
+  review: Production 15 (1.8.2) Start full rollout"). Users said the widget had big gaps, did not show
+  which prayer is now, and took too much space. Now: in a taller widget a slim band shows the next prayer and its countdown, the
+  rows keep their own height, and on Android 12 and later the widget's card ends under its last row (the wallpaper shows below)
+  instead of filling a tall slot with empty card (Ali, from emulator pictures: "I want them to have height only for the content
+  area"). The store description and pictures stay as they are; only What's new changes (six languages).
+- **Nothing is pending for Ali.** No scheduled check runs.
+- **How we know it is live:** Google sends no email. When the public page's "Updated on" moves past 2 Dec 2026, 1.8.2 is live.
+  Then: record it here, in HANDOVER and GBrain, and do the after-release clean up (CLAUDE.md).
+- **Git:** only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
 
 ## What 1.8.1 contains
 - **From 1.8.0:** optional morning and evening adhkar reminders after Fajr and Asr (tap opens the Tasbeeh); an optional Friday
@@ -57,7 +58,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 ## Where things are
 - Code: GitHub `aliimrankhan86/SajdaTime`, `main`, cloned on Ali's Mac at `~/Developer/SajdaTime`.
 - Rules: `CLAUDE.md`. Briefing for any AI: `docs/AI-START-HERE.md`. How a job and a release day run: `docs/AI-WORKFLOW.md`.
-- Release script to copy for the next release: `docs/release-tools/release-1.8.1.sh` (next phone versionCode 15).
+- Release script to copy for the next release: `docs/release-tools/release-1.8.2.sh` (next phone versionCode 16).
 - Privacy policy: https://aliimrankhan86.github.io/SajdaTime/privacy.html (data handling unchanged since 1.7.0).
 - GBrain (Ali's memory on the Mac): `projects/sajdatime`.
 
