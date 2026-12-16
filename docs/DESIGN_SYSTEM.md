@@ -903,6 +903,18 @@ dependency), not done yet because it means downloading the icon files.
 Dated, newest first. Each entry says what was chosen, what was rejected and why, so nobody
 "improves" it back.
 
+- **16 Dec 2026, Today widget list form: slim countdown band (Ali chose option B of three from a mockup).** Users said the
+  widget had big gaps and did not show which prayer is now. Cause, found in the code: the list card's rows shared all spare height
+  (weights), and between Sunrise and Dhuhr (and before Fajr) no prayer is current, so nothing said "now" and the only marker was
+  the Next pill. Chosen: in the six row step of a taller slot (about 345dp; a 4 by 4 keeps its six rows without the band, Ali 6 Nov), below
+  1.3x text, a slim band (`widget_band`, the hero's skin) between the header and the list; after Isha its label is "Tomorrow": "Next prayer" over the name, the Chronometer at the end (the clock time when exact alarms are off). In that form the Next
+  pill is dropped (the fill and bar still mark the row) and the Now pill uses the solid look. The list card no longer shares spare
+  height between rows (Android 12 and later: list card wrap_content plus a weight 1000 `widget_spare` that takes it); the card form keeps its ROW_AIR_DP. Smaller slots and large
+  text keep the old rows and Next pill. Rejected: A (Now takes the strong fill: reverses his 25 Oct "next marked, not current"),
+  C (a "now line" between rows: most new views, small countdown, new idiom). NOT done, needs his word: dimming passed prayers
+  (rejected for the strip on 25 Oct). The band height is derived, not measured: re-run `WidgetRenderEvidenceTest#today_needs`
+  on a device. No new strings.
+
 - **24 Nov 2026, the Today widget redrawn (Ali approved the mockup, light and dark: "I like both light and dark"; built by
   Claude Code from the claude.ai project session's spec; three open points settled by that session in `build/widget-review.md`).**
   One layout in two forms (§4 table). **The widget marks rows differently from the app's Times list, on purpose:** Times marks

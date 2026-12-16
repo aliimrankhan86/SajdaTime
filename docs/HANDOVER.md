@@ -6218,7 +6218,19 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 2 Dec 2026, 13:10: 1.8.1 (phone 14) SUBMITTED, in Google's review, replacing 1.8.0; nothing pending for Ali; 1.7.1 is live
+### 📍 STATE OF PLAY, 16 Dec 2026: 1.8.1 appears LIVE (Play page "Updated on 2 Dec 2026"); Today widget band (option B) built on a branch, NOT released
+
+- **Live check, 16 Dec 2026:** the public Play page, signed out, says "Updated on 2 Dec 2026" and shows the combined 1.8.0 and 1.8.1
+  What's new text; search finds the app. 1.8.1 (14) was submitted 2 Dec 12:53, so that is the release that went out. The page cannot
+  show the version code and the watch (1003) cannot be seen from it; Play Console would confirm both.
+- **Today widget, list form (Ali, 16 Dec 2026, user feedback: big gaps, unclear which prayer is now):** option B built on
+  `claude/youthful-cray-xboug2`, details and rejected options in DESIGN_SYSTEM §9 (16 Dec). Checked: `:app:testDebugUnitTest` (386
+  tests) and `:app:lintDebug` green. NOT checked: any emulator or device, so the band's height (derived in `bandNeed`), the
+  `setViewLayoutHeight(WRAP_CONTENT)` plus `widget_spare` fix for the gaps, the RTL and large text look, and `WidgetRenderEvidenceTest#today_needs` (the figures in
+  `LIST_NEEDS` are unchanged; the band adds `bandNeed`). Ali chose to skip full testing to ship. No version bump, no release yet.
+- Everything below is the 2 Dec state, still true except "in review" and "1.7.1 is live".
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 2 Dec 2026, 13:10: 1.8.1 (phone 14) SUBMITTED, in Google's review, replacing 1.8.0; nothing pending for Ali; 1.7.1 is live
 
 - **Submitted (2 Dec 2026):** Ali uploaded `app-release.aab` (14 / 1.8.1, 8,960,761 bytes) at 12:51; Claude checked it in the
   draft (version 14, What's new combined in six languages, no devices lost; the one warning is the usual "no debug symbols",

@@ -15,6 +15,7 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
@@ -175,8 +176,8 @@ internal object WidgetRenderer {
      * ([CARD_WIDTHS]): the narrower the slot, the sooner the town chip, the prayer's time and "until it begins" each move to a line of
      * their own. The launcher uses the fitting entry nearest the slot's size (HANDOVER §15 lesson 197).
      */
-    private class TodayForm(val card: Boolean, val rows: Int, val entry: SizeF, val widthDp: Float) {
-        fun atLeast(dp: Float) = if (dp > widthDp) TodayForm(card, rows, entry, dp) else this
+    private class TodayForm(val card: Boolean, val rows: Int, val entry: SizeF, val widthDp: Float, val band: Boolean = false) {
+        fun atLeast(dp: Float) = if (dp > widthDp) TodayForm(card, rows, entry, dp, band) else this
     }
 
     private fun todayForms(context: Context): List<TodayForm> {
@@ -185,9 +186,13 @@ internal object WidgetRenderer {
         val list = LIST_WIDTHS.flatMapIndexed { i, (entryWidth, width) ->
             // From one row: at 2x text even two rows need more than the 240dp floor (Opus review, 24 Nov 2026), so the smallest
             // entry is the date and the chip over the next prayer alone.
-            (1..6).map { rows ->
+            // Six entries a width (the 16 a RemoteViews may hold, with the card's three): below large text 1 to 4 rows and the six row list
+            // without the band (a 4 by 4 keeps six rows, Ali 6 Nov 2026), then six rows WITH the slim countdown band (option B, Ali
+            // 16 Dec 2026) in a taller slot. From large text there is no band and the five row step stays.
+            val steps = if (scale < LARGE_TEXT) listOf(1 to false, 2 to false, 3 to false, 4 to false, 6 to false, 6 to true) else (1..6).map { it to false }
+            steps.map { (rows, band) ->
                 val need = interpolate(scale, TODAY_SCALES.zip(LIST_NEEDS[group][i].getValue(rows).toList()))
-                TodayForm(card = false, rows = rows, entry = SizeF(entryWidth, need + 3f), widthDp = width)
+                TodayForm(card = false, rows = rows, entry = SizeF(entryWidth, need + (if (band) bandNeed(context) else 0f) + 3f), widthDp = width, band = band)
             }
         }
         val rows = cardRows(context)
@@ -199,6 +204,15 @@ internal object WidgetRenderer {
             TodayForm(card = true, rows = rows, entry = SizeF(entryWidth, need + rows * ROW_AIR_DP + 3f), widthDp = width)
         }
         return list + cards
+    }
+
+    /**
+     * The band's height with its 8dp margin: two lines (13sp and 20sp) at the language's line height plus 16dp of padding, and 4dp spare.
+     * Six rows with it need about 345dp in English, so a 4 by 4 (the Redmi's 279dp) keeps the six rows without it. Derived, NOT measured (no device in the session that wrote it): re-measure with WidgetRenderEvidenceTest#today_needs.
+     */
+    private fun bandNeed(context: Context): Float {
+        val line = if (AppLocale.of(context).language in TALL_SCRIPT_LANGUAGES) 52.8f else 39.6f
+        return line * context.resources.configuration.fontScale + 28f
     }
 
     /** Which table: English, the other Latin script languages (Turkish, Indonesian: longer pill words), or Urdu, Arabic and Bengali. */
@@ -369,7 +383,7 @@ internal object WidgetRenderer {
 
     /** "list 300 6" (the list at the 300dp entry width, six rows), "card 350". */
     private fun todayKey(form: TodayForm): String =
-        if (form.card) "card ${form.entry.width.toInt()}" else "list ${form.entry.width.toInt()} ${form.rows}"
+        if (form.card) "card ${form.entry.width.toInt()}" else "list ${form.entry.width.toInt()} ${form.rows}" + (if (form.band) " band" else "")
 
     /**
      * [minWidthDp] is the width the launcher reports for this instance (OPTION_APPWIDGET_MIN_WIDTH, 0 when unknown). It only ever
@@ -381,7 +395,11 @@ internal object WidgetRenderer {
         // 16dp under the reported width: a host may still pad the widget by 8dp a side (the device test's host does).
         val forms = todayForms(context).map { it.atLeast(minWidthDp - 16f) }
         // Below Android 12 a launcher takes one RemoteViews: the six row list, at every size (the pre-12 provider asks for 290dp).
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return todayViews(context, state, now, forms.first { !it.card && it.rows == 6 })
+        // The pre-12 form never has the band: its slot height is unknown, and the band is measured for the taller entries.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            val f = forms.first { !it.card && it.rows == 6 && !it.band }
+            return todayViews(context, state, now, TodayForm(false, 6, f.entry, f.widthDp, band = false))
+        }
         return RemoteViews(forms.associate { it.entry to todayViews(context, state, now, it) })
     }
 
@@ -583,6 +601,7 @@ internal object WidgetRenderer {
         if (!state.hasLocation || today == null || next == null) {
             // One honest message under the date, which needs no location.
             views.setViewVisibility(R.id.widget_hero, View.GONE)
+            views.setViewVisibility(R.id.widget_band, View.GONE)
             views.setViewVisibility(R.id.widget_list, View.GONE)
             views.setTextViewText(R.id.widget_message, context.getString(R.string.widget_no_location))
             views.setViewVisibility(R.id.widget_message, View.VISIBLE)
@@ -594,6 +613,18 @@ internal object WidgetRenderer {
         views.setViewVisibility(R.id.widget_list, View.VISIBLE)
         views.setViewVisibility(R.id.widget_hero, if (form.card) View.VISIBLE else View.GONE)
         if (form.card) fillTodayHero(context, views, state, next, now, form.widthDp)
+        views.setViewVisibility(R.id.widget_band, if (form.band) View.VISIBLE else View.GONE)
+        if (form.band) fillTodayBand(context, views, state, next, now)
+        // Spare height (Ali, 16 Dec 2026: "big gaps"): the LIST card keeps its rows' own height and the spare sits under it, instead of
+        // being shared out between the rows. The CARD form keeps the shared air (its ROW_AIR_DP). Android 12 and later only, where
+        // the sizes are known; below it the six row list fills the slot as before.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The height alone is not enough: a wrap_content child with a weight still gets its share of the spare, so the spare
+            // is handed to widget_spare (weight 1000) in the list form.
+            views.setViewVisibility(R.id.widget_spare, if (form.card) View.GONE else View.VISIBLE)
+            if (form.card) views.setViewLayoutHeight(R.id.widget_list, 0f, TypedValue.COMPLEX_UNIT_DIP)
+            else views.setViewLayoutHeight(R.id.widget_list, ViewGroup.LayoutParams.WRAP_CONTENT.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+        }
 
         val shown = if (form.card) state.cardSlots(form.rows) else listSlots(state, form.rows)
         val spoken = fillTodayRows(context, views, state, today, next, shown, form)
@@ -713,6 +744,34 @@ internal object WidgetRenderer {
     /** The countdown card's big number, in dp (see the layout): the mockup's 46. */
     private const val TODAY_COUNTDOWN_DP = 46f
 
+    /** The band's countdown and its clock fallback, in dp (never scaled: the band is dropped from 1.3x text, and the name needs the room). */
+    private const val BAND_COUNTDOWN_DP = 26f
+    private const val BAND_TIME_DP = 22f
+
+    /**
+     * The slim band (option B): "Next prayer" (with "Tomorrow" after Isha, as the card) over the next prayer's name, the ticking
+     * countdown at the end. Without exact alarms the clock time takes its place, as on the hero. The same strings as the card, so
+     * nothing new to translate.
+     */
+    private fun fillTodayBand(context: Context, views: RemoteViews, state: WidgetState, next: NextPrayer, now: Instant) {
+        views.setTextViewText(
+            R.id.widget_band_label,
+            // After Isha the label is "Tomorrow" alone: "Next prayer, Tomorrow" does not fit beside the countdown at 245dp.
+            context.getString(if (next.isTomorrow) R.string.widget_tomorrow else R.string.home_next_prayer),
+        )
+        views.setTextViewText(R.id.widget_band_name, next.slot.label(context))
+        views.setTextViewTextSize(R.id.widget_band_countdown, TypedValue.COMPLEX_UNIT_DIP, BAND_COUNTDOWN_DP)
+        views.setTextViewTextSize(R.id.widget_band_time, TypedValue.COMPLEX_UNIT_DIP, BAND_TIME_DP)
+        if (state.countdownAllowed) {
+            applyCountdown(views, R.id.widget_band_countdown, next.at, now)
+            views.setViewVisibility(R.id.widget_band_time, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.widget_band_countdown, View.GONE)
+            views.setTextViewText(R.id.widget_band_time, timeText(TimeFormat.clock(context, next.at), emphasis = false))
+            views.setViewVisibility(R.id.widget_band_time, View.VISIBLE)
+        }
+    }
+
     /**
      * The Today rows (1.7.1). The next prayer's row (today's, not tomorrow's Fajr after Isha) gets the fill with the bar on its leading
      * edge, the filled "Next" pill and the medium weight; the current prayer the quieter "Now" pill; Sunrise its dimmed fill (its
@@ -763,11 +822,14 @@ internal object WidgetRenderer {
             if (slot == PrayerSlot.SUNRISE) views.setTextViewText(R.id.widget_strut_sunrise, name)
             views.setTextViewText(ids.time, if (isNext) medium(timeText(time, emphasis = false)) else timeText(time, emphasis = false))
 
+            // With the band the Next pill goes (the band says it, and the fill and bar still mark the row) and the Now pill takes the
+            // solid look, so the one pill left is the one that says where you are (Ali, 16 Dec 2026, option B).
             val pill = when {
-                isNext -> context.getString(R.string.home_next_marker)
+                isNext -> if (form.band) null else context.getString(R.string.home_next_marker)
                 isNow -> context.getString(R.string.home_now_marker)
                 else -> null
             }
+            val nowSolid = form.band
             val sp = if (slot == PrayerSlot.SUNRISE) 15f else 17f
             // Measured with the widest time the clock can show, not this row's: London's "4:28 pm" fitted one line at 1.3x where
             // Karachi's "5:41 pm" did not, so heights measured in London were short in Karachi (fit test, 24 Nov 2026). With the widest
@@ -780,10 +842,11 @@ internal object WidgetRenderer {
                 (pill?.let { 8f + 18f + textDp(context, it, 14f, MEDIUM) } ?: 0f) + wordDp
             val inline = (pill == null && (word == null || !form.card)) || needDp <= inner
             for (id in listOf(extra.pillNext, extra.pillNow, extra.pillNext2, extra.pillNow2)) views.setTextViewText(id, pill.orEmpty())
-            views.setViewVisibility(extra.pillNext, if (isNext && inline) View.VISIBLE else View.GONE)
-            views.setViewVisibility(extra.pillNow, if (isNow && inline) View.VISIBLE else View.GONE)
-            views.setViewVisibility(extra.pillNext2, if (isNext && !inline) View.VISIBLE else View.GONE)
-            views.setViewVisibility(extra.pillNow2, if (isNow && !inline) View.VISIBLE else View.GONE)
+            // The solid pill views carry "Now" in the band form (a RemoteViews cannot recolour a view by theme from code).
+            views.setViewVisibility(extra.pillNext, if ((isNext && !form.band || isNow && nowSolid) && inline) View.VISIBLE else View.GONE)
+            views.setViewVisibility(extra.pillNow, if (isNow && !nowSolid && inline) View.VISIBLE else View.GONE)
+            views.setViewVisibility(extra.pillNext2, if ((isNext && !form.band || isNow && nowSolid) && !inline) View.VISIBLE else View.GONE)
+            views.setViewVisibility(extra.pillNow2, if (isNow && !nowSolid && !inline) View.VISIBLE else View.GONE)
             views.setTextViewText(ids.label, if (inline) word.orEmpty() else "")
             views.setTextViewText(extra.label2, if (inline) "" else word.orEmpty())
             views.setViewVisibility(extra.line2, if (inline) View.GONE else View.VISIBLE)
@@ -1422,6 +1485,11 @@ internal object WidgetRenderer {
             Paint(R.id.widget_hero_time, Ink.TEXT, R.color.widget_hero_ink),
             Paint(R.id.widget_until, Ink.TEXT, R.color.widget_hero_soft),
             Paint(R.id.widget_until_below, Ink.TEXT, R.color.widget_hero_soft),
+            Paint(R.id.widget_band, Ink.BACKGROUND, R.drawable.widget_hero_background),
+            Paint(R.id.widget_band_label, Ink.TEXT, R.color.widget_hero_label),
+            Paint(R.id.widget_band_name, Ink.TEXT, R.color.widget_hero_ink),
+            Paint(R.id.widget_band_countdown, Ink.TEXT, R.color.widget_hero_ink),
+            Paint(R.id.widget_band_time, Ink.TEXT, R.color.widget_hero_ink),
             Paint(R.id.widget_list, Ink.BACKGROUND, R.drawable.widget_list_card),
         ) + todayChipPaints(R.id.widget_place_chip, R.id.widget_place_pin, R.id.widget_place, R.id.widget_place_update) +
             todayChipPaints(R.id.widget_place_chip_below, R.id.widget_place_pin_below, R.id.widget_place_below, R.id.widget_place_update_below) +

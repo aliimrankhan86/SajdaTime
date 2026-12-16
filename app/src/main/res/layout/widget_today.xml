@@ -321,6 +321,80 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- Option B (Ali, 16 Dec 2026): the slim countdown band of the LIST form, from four rows. "Next prayer" over the name, the
+         ticking countdown at the end (the time when exact alarms are off). It is why the rows carry no Next pill in that form and
+         why nothing needs a Now marker between Sunrise and Dhuhr: the band always says what comes next. The card form has the
+         full hero instead. Same skin as the hero. -->
+    <LinearLayout
+        android:id="@+id/widget_band"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/widget_hero_background"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/widget_band_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textColor="@color/widget_hero_label"
+                android:textSize="13sp" />
+            <TextView
+                android:id="@+id/widget_band_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textColor="@color/widget_hero_ink"
+                android:textSize="20sp" />
+        </LinearLayout>
+        <Chronometer
+            android:id="@+id/widget_band_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:fontFeatureSettings="tnum"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAlignment="viewEnd"
+            android:textColor="@color/widget_hero_ink"
+            android:textSize="28sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/widget_band_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:fontFeatureSettings="tnum"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAlignment="viewEnd"
+            android:textColor="@color/widget_hero_ink"
+            android:textSize="24sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/widget_list"
         android:layout_width="match_parent"
@@ -1261,6 +1335,16 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Spare height of the LIST form (Ali, 16 Dec 2026: "big gaps"): this takes it (weight 1000 against the list card's 1), so the rows
+         keep their own height. GONE in the card form, whose rows share it on purpose. A FrameLayout: a plain View is not safe in a RemoteViews. -->
+    <FrameLayout
+        android:id="@+id/widget_spare"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1000"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/widget_footer"
