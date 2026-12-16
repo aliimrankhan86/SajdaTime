@@ -436,6 +436,50 @@ SajdaTime একটি সহায়ক, কোনো ধর্মীয় �
 বিনিময়ে আমার একটাই অনুরোধ: অনুগ্রহ করে আপনার দোয়ায় আমাকে, আমার পরিবারকে ও আমার মা বাবাকে রাখবেন। জাযাকাল্লাহু খাইরান।
 ```
 
+## 1.8.2 What's new, 16 Dec 2026 (the Today widget redesign only; every description stays as it is)
+
+Translated from the 1.8.2 English in [LISTING.md](LISTING.md) by Claude, checked back against it, no native speaker review (project rule). Uses the app's own word for the widget in each language. Counts include spaces.
+
+### Arabic (ar), 1.8.2
+
+**What's new** `141 / 500` (16 Dec 2026, from the 1.8.2 English)
+
+```
+تصميم أنظف للتطبيق المصغّر لمواقيت اليوم: في الحجم الطويل يعرض شريط رفيع الصلاة التالية والعدّ التنازلي، ولم تعد الصفوف تتباعد بفراغات كبيرة.
+```
+
+### Urdu (ur), 1.8.2
+
+**What's new** `140 / 500` (16 Dec 2026, from the 1.8.2 English)
+
+```
+آج کا ویجٹ زیادہ صاف: لمبے ویجٹ میں ایک پتلی پٹی اگلی نماز اور اس کی الٹی گنتی دکھاتی ہے، اور قطاریں اب بڑے فاصلوں کے ساتھ پھیلی نہیں رہتیں۔
+```
+
+### Turkish (tr-TR), 1.8.2
+
+**What's new** `142 / 500` (16 Dec 2026, from the 1.8.2 English)
+
+```
+Daha sade Bugün widget'ı: uzun widget'ta ince bir şerit sıradaki vakti ve geri sayımı gösterir, satırlar da artık büyük boşluklarla açılmıyor.
+```
+
+### Indonesian (id-ID), 1.8.2
+
+**What's new** `171 / 500` (16 Dec 2026, from the 1.8.2 English)
+
+```
+Widget Hari Ini yang lebih rapi: pada widget yang tinggi, pita tipis menampilkan salat berikutnya dan hitung mundurnya, dan baris tidak lagi merenggang dengan celah besar.
+```
+
+### Bengali (bn-BD), 1.8.2
+
+**What's new** `136 / 500` (16 Dec 2026, from the 1.8.2 English)
+
+```
+আরও পরিচ্ছন্ন আজকের উইজেট: লম্বা উইজেটে একটি সরু ফিতা পরের নামাজ ও তার কাউন্টডাউন দেখায়, আর সারিগুলো এখন বড় ফাঁক রেখে ছড়িয়ে থাকে না।
+```
+
 ## 1.8.1 What's new, 1 Dec 2026 (the Qibla line). In the Play draft of 2 Dec 2026 each language carries its 1.8.0 What's new line first, then this line, because 1.8.1 replaces 1.8.0 in review (Ali's decision); every other listing text stays as it is
 
 Translated from the 1.8.1 English in [LISTING.md](LISTING.md) by Claude, checked back against it, no native speaker review (project rule). Uses the app's own words for Qibla and the facing message. Counts include spaces.
