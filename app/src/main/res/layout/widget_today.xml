@@ -12,10 +12,13 @@
 
   Rows have no prayer icons and the countdown card has no day bars (both removed on purpose in 1.7.1: the bars did not say
   what they counted). The next prayer's row has the fill, the bar on its leading edge and the filled Next pill; the current
-  prayer has the quieter Now pill; Sunrise is dimmed and a step smaller (DESIGN_SYSTEM §9, 24 Nov 2026). The rows share the
-  spare height (wrap_content with layout_weight: each keeps its own height and gets an equal part of what is left), so a tall
-  slot leaves no empty band under Isha. Not 0dp: that splits the whole height equally and crushed a row whose pill had moved to a
-  second line (emulator, 24 Nov 2026).
+  prayer has the quieter Now pill; Sunrise is dimmed and a step smaller (DESIGN_SYSTEM §9, 24 Nov 2026). Rows are wrap_content
+  with layout_weight, never 0dp: 0dp splits the whole height equally and crushed a row whose pill had moved to a second line
+  (emulator, 24 Nov 2026). Since 1.8.2 (users: "big gaps" and "takes too much space"; Ali, 16 Dec 2026: "height only for the
+  content area") no form shares spare height between rows on Android 12 and later: widget_pane, which carries the background,
+  wraps its content and the transparent widget_spare takes the rest of the slot, so the wallpaper shows below. A six row list in a
+  taller slot, below 1.3x text, also shows widget_band, the slim countdown over the list; there the Next pill gives way to the
+  fill and bar and the Now pill takes the solid look (option B; WidgetRenderer.todayViews and fillTodayRows).
 
   Rules for every widget layout (WidgetResourcesTest fails the build on each): no android:text, because the launcher would
   resolve it in the PHONE's language; only classes a RemoteViews may inflate (hairlines are ImageViews with a drawable);
@@ -41,13 +44,23 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
     android:orientation="vertical"
-    android:paddingStart="12dp"
-    android:paddingTop="12dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="12dp"
     tools:ignore="UselessLeaf,NestedWeights,UseCompoundDrawables,InefficientWeight,TooManyViews">
+
+    <!-- The pane carries the background, so on Android 12 and later it ends where its content ends and the slot below it shows the
+         wallpaper (Ali, 16 Dec 2026: "I want them to have height only for the content area"; WidgetRenderer.todayViews makes it
+         wrap_content). Before Android 12 it fills the slot (0dp, weight 1 here). -->
+    <LinearLayout
+        android:id="@+id/widget_pane"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_background"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="12dp">
 
     <LinearLayout
         android:id="@+id/widget_header"
@@ -1336,16 +1349,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Spare height of the LIST form (Ali, 16 Dec 2026: "big gaps"): this takes it (weight 1000 against the list card's 1), so the rows
-         keep their own height. GONE in the card form, whose rows share it on purpose. A FrameLayout: a plain View is not safe in a RemoteViews. -->
-    <FrameLayout
-        android:id="@+id/widget_spare"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1000"
-        android:importantForAccessibility="no"
-        android:visibility="gone" />
-
     <TextView
         android:id="@+id/widget_footer"
         android:layout_width="match_parent"
@@ -1357,5 +1360,17 @@
         android:textAlignment="viewStart"
         android:textColor="@color/widget_on_surface_variant"
         android:textSize="14sp"
+        android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Spare height (Ali, 16 Dec 2026: "big gaps", then "height only for the content area"): outside the pane, transparent, weight
+         1000 against the pane's 1, so the rows keep their own height and the pane ends under its last row. VISIBLE from Android 12
+         (todayViews), GONE before it, where the pane fills the slot. A FrameLayout: a plain View is not safe in a RemoteViews. -->
+    <FrameLayout
+        android:id="@+id/widget_spare"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1000"
+        android:importantForAccessibility="no"
         android:visibility="gone" />
 </LinearLayout>

@@ -201,14 +201,15 @@ internal object WidgetRenderer {
             // interpolation across the two would offer a six row card from a three row height (Opus review, 24 Nov 2026).
             val knots = TODAY_SCALES.zip(CARD_NEEDS[group][i].toList()).filter { (s, _) -> (s >= LARGE_TEXT) == (scale >= LARGE_TEXT) }
             val need = interpolate(scale, knots)
-            TodayForm(card = true, rows = rows, entry = SizeF(entryWidth, need + rows * ROW_AIR_DP + 3f), widthDp = width)
+            TodayForm(card = true, rows = rows, entry = SizeF(entryWidth, need + rows * (CARD_ROW_PAD_DP + ROW_AIR_DP) + 3f), widthDp = width)
         }
         return list + cards
     }
 
     /**
      * The band's height with its 8dp margin: two lines (13sp and 20sp) at the language's line height plus 16dp of padding, and 4dp spare.
-     * Six rows with it need about 345dp in English, so a 4 by 4 (the Redmi's 279dp) keeps the six rows without it. Derived, NOT measured (no device in the session that wrote it): re-measure with WidgetRenderEvidenceTest#today_needs.
+     * Six rows with it need about 345dp in English, so a 4 by 4 (the Redmi's 279dp) keeps the six rows without it. Derived, then checked: WidgetRenderEvidenceTest#today_needs (emulator, 16 Dec 2026) measured every band
+     * form at or under what it is offered at (English 343.6dp at the 300dp width, 1.0x).
      */
     private fun bandNeed(context: Context): Float {
         val line = if (AppLocale.of(context).language in TALL_SCRIPT_LANGUAGES) 52.8f else 39.6f
@@ -240,11 +241,20 @@ internal object WidgetRenderer {
     private val LIST_WIDTHS = listOf(TODAY_ENTRY_WIDTH_DP to 245f, 300f to 300f)
 
     /**
-     * Height added to each card row over its measured need: the rows are weighted, so this is where the spare height goes and what
-     * makes a row about 46dp tall (the mockup). It also absorbs a header or countdown line that moves under its neighbour in a state
-     * the measurement did not see (a long town name, a long gap before the next prayer), so nothing is cut.
+     * Spare added to each card row over its measured need (CARD_NEEDS, measured with 4dp row padding). It absorbs a header or countdown
+     * line that moves under its neighbour in a state the measurement did not see (a long town name moving the chip to its own line, a
+     * countdown of ten hours or more, the polar footer), so nothing is cut. Until 1.8.2 the rows were weighted and this air also made a
+     * row about 46dp tall; since 1.8.2 the rows do not share spare height ([CARD_ROW_PAD_DP] gives them that height instead) and this
+     * stays as transparent spare under the pane, all 96dp of it for six rows (Opus review, 16 Dec 2026: using it for padding left 27dp).
      */
     private const val ROW_AIR_DP = 16f
+
+    /**
+     * Card rows' padding added over the 4dp a side CARD_NEEDS was measured with (1.8.2): 6dp a side, so a row stays about the mockup's
+     * 46dp without sharing spare height. Added to the card's entry height on top of [ROW_AIR_DP], so the card form starts about 72dp
+     * later (six rows); below that the list with the band shows. (The card form exists only from Android 12.)
+     */
+    private const val CARD_ROW_PAD_DP = 12f
 
     /**
      * Measured needs (WidgetRenderEvidenceTest#today_needs, 24 Nov 2026, the maximum over eight times of day including three in
@@ -588,12 +598,25 @@ internal object WidgetRenderer {
     private fun todayViews(context: Context, state: WidgetState, now: Instant, form: TodayForm): RemoteViews {
         val views = themedViews(context, state, R.layout.widget_today)
         applyDirection(context, views)
-        applyTap(context, views)
+        // On the pane, not the root (1.8.2): the transparent spare under it is wallpaper and must not open the app or join the
+        // spoken box.
+        views.setOnClickPendingIntent(R.id.widget_pane, openApp(context, TAP_REQUEST_CODE))
         // The same body as the strip and the Next widget (period sky in light, the app's dark green in dark), written after the paint.
-        views.setInt(R.id.widget_root, "setBackgroundResource", skin(state, stripBody(state.period)))
+        views.setInt(R.id.widget_pane, "setBackgroundResource", skin(state, stripBody(state.period)))
         // The list form keeps 8dp above and below, so six rows still fit a plain 4 by 4 (279dp on the Redmi, Ali 6 Nov 2026).
         val edge = dp(context, if (form.card) 12f else 8f)
-        views.setViewPadding(R.id.widget_root, dp(context, 12f), edge, dp(context, 12f), edge)
+        views.setViewPadding(R.id.widget_pane, dp(context, 12f), edge, dp(context, 12f), edge)
+        // Spare height (Ali, 16 Dec 2026: "big gaps", then "I want them to have height only for the content area. Dont need useless
+        // long height which does nothing"): the rows keep their own height, the pane (which carries the background) ends under its
+        // content and the transparent widget_spare takes the rest of the slot, so a tall slot shows wallpaper, not an empty card or
+        // stretched rows. Both forms. Wrap alone is not enough: a wrap_content child with a weight still gets its share of the spare,
+        // so widget_spare (weight 1000 against the pane's 1, and the list's 1) takes all but a thousandth of it; RemoteViews cannot
+        // set a weight. Android 12 and later only (setViewLayoutHeight is API 31); below it the pane fills the slot as before.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setViewVisibility(R.id.widget_spare, View.VISIBLE)
+            views.setViewLayoutHeight(R.id.widget_pane, ViewGroup.LayoutParams.WRAP_CONTENT.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+            views.setViewLayoutHeight(R.id.widget_list, ViewGroup.LayoutParams.WRAP_CONTENT.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+        }
         fillTodayHeader(context, views, state, form)
 
         val today = state.today
@@ -606,7 +629,7 @@ internal object WidgetRenderer {
             views.setTextViewText(R.id.widget_message, context.getString(R.string.widget_no_location))
             views.setViewVisibility(R.id.widget_message, View.VISIBLE)
             views.setViewVisibility(R.id.widget_footer, View.GONE)
-            views.setContentDescription(R.id.widget_root, context.getString(R.string.widget_no_location))
+            views.setContentDescription(R.id.widget_pane, context.getString(R.string.widget_no_location))
             return views
         }
         views.setViewVisibility(R.id.widget_message, View.GONE)
@@ -615,17 +638,6 @@ internal object WidgetRenderer {
         if (form.card) fillTodayHero(context, views, state, next, now, form.widthDp)
         views.setViewVisibility(R.id.widget_band, if (form.band) View.VISIBLE else View.GONE)
         if (form.band) fillTodayBand(context, views, state, next, now)
-        // Spare height (Ali, 16 Dec 2026: "big gaps"): the LIST card keeps its rows' own height and the spare sits under it, instead of
-        // being shared out between the rows. The CARD form keeps the shared air (its ROW_AIR_DP). Android 12 and later only, where
-        // the sizes are known; below it the six row list fills the slot as before.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // The height alone is not enough: a wrap_content child with a weight still gets its share of the spare, so the spare
-            // is handed to widget_spare (weight 1000) in the list form.
-            views.setViewVisibility(R.id.widget_spare, if (form.card) View.GONE else View.VISIBLE)
-            if (form.card) views.setViewLayoutHeight(R.id.widget_list, 0f, TypedValue.COMPLEX_UNIT_DIP)
-            else views.setViewLayoutHeight(R.id.widget_list, ViewGroup.LayoutParams.WRAP_CONTENT.toFloat(), TypedValue.COMPLEX_UNIT_PX)
-        }
-
         val shown = if (form.card) state.cardSlots(form.rows) else listSlots(state, form.rows)
         val spoken = fillTodayRows(context, views, state, today, next, shown, form)
 
@@ -638,7 +650,7 @@ internal object WidgetRenderer {
 
         // One sentence for the whole widget: which prayer is next and in how long, then the six rows.
         views.setContentDescription(
-            R.id.widget_root,
+            R.id.widget_pane,
             withPlace(context, state, context.getString(R.string.widget_a11y_today, nextSentence(context, next, now) + ". " + spoken.joinToString(". "))),
         )
         return views
@@ -787,8 +799,9 @@ internal object WidgetRenderer {
         val nextSlot = state.nextToday
         val inner = form.widthDp - 24f - 8f - 28f
         val tall = AppLocale.of(context).language in TALL_SCRIPT_LANGUAGES
-        // The card's rows take 4dp and share the spare height (ROW_AIR_DP); the list's keep 5dp (2dp in the taller scripts) so six fit 4 by 4.
-        val padV = dp(context, if (form.card) 4f else if (tall) 2f else 5f)
+        // The card's rows take 4dp plus half of CARD_ROW_PAD_DP a side, about the mockup's 46dp without sharing the spare (1.8.2). The
+        // list's keep 5dp (2dp in the taller scripts) so six fit 4 by 4.
+        val padV = dp(context, if (form.card) 4f + CARD_ROW_PAD_DP / 2 else if (tall) 2f else 5f)
         val widest = widestClock(context)
         val side = dp(context, 14f)
         // A hairline under every shown row but the last shown: the three row card leaves Sunrise out, so the hairline under Fajr
@@ -1470,7 +1483,8 @@ internal object WidgetRenderer {
 
     private val TODAY_PAINTS: List<Paint> by lazy {
         listOf(
-            ROOT_PAINT,
+            // Today's background is on its pane, not its root (1.8.2: the pane ends where the list form's content ends).
+            Paint(R.id.widget_pane, Ink.BACKGROUND, R.drawable.widget_background),
             Paint(R.id.widget_date, Ink.TEXT, R.color.widget_on_surface),
             Paint(R.id.widget_hijri, Ink.TEXT, R.color.widget_on_surface_variant),
             Paint(R.id.widget_message, Ink.TEXT, R.color.widget_on_surface),

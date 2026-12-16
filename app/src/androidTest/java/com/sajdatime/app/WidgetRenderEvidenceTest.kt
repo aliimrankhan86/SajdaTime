@@ -504,7 +504,7 @@ class WidgetRenderEvidenceTest {
     /**
      * The test that matters most: for EVERY slot height a launcher could give, at every text size, in six languages (en, ur, ar, bn, id, tr), at
      * midday, the hour before Maghrib, after Isha and a Ramadan afternoon, the entry the launcher would choose must fit the slot (needed height
-     * <= slot height). Next card: slots 40 to 260dp wide 180; Today (1.7.1): slots 240 to 760dp at 250, 320 and 380dp wide. Text sizes where a widget is deliberately degraded (2.0x text on the Next card
+     * <= slot height). Next card: slots 40 to 260dp wide 180; Today (1.7.1): slots 240 to 760dp at 250, 320 and 380dp wide (840dp since 1.8.2: the card starts later, up to ~793dp at 250 wide). Text sizes where a widget is deliberately degraded (2.0x text on the Next card
      * below 124dp needs the tiny line, which is checked here too) are included: nothing is excused. Output: fit_every_slot.csv of failures.
      */
     @Test
@@ -526,12 +526,12 @@ class WidgetRenderEvidenceTest {
                 uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_NO
             }
             val ctx = base.createConfigurationContext(config)
-            // Today since 1.7.1: the card is offered at three widths (WidgetRenderer.CARD_WIDTHS), so three slot widths, up to 760dp tall.
+            // Today since 1.7.1: the card is offered at three widths (WidgetRenderer.CARD_WIDTHS), so three slot widths, up to 840dp tall (1.8.2).
             for ((name, build, w, heights) in listOf(
                 Slots("next", WidgetRenderer::nextPrayer, 180, (40..260 step 4).toList()),
-                Slots("today", todayWidget, 250, (240..760 step 10).toList()),
-                Slots("today", todayWidget, 320, (240..760 step 20).toList()),
-                Slots("today", todayWidget, 380, (240..760 step 20).toList()),
+                Slots("today", todayWidget, 250, (240..840 step 10).toList()),
+                Slots("today", todayWidget, 320, (240..840 step 20).toList()),
+                Slots("today", todayWidget, 380, (240..840 step 20).toList()),
             )) for (h in heights) {
                 var needed = -1f
                 instrumentation.runOnMainSync { try { needed = hostAt(ctx, build, state, at, w, h).second } catch (e: Throwable) { Log.e("WidgetEvidence", "crash", e) } }
@@ -562,8 +562,8 @@ class WidgetRenderEvidenceTest {
                 val ctx = base.createConfigurationContext(config)
                 for ((name, build, w, heights) in listOf(
                     Slots("next", WidgetRenderer::nextPrayer, 180, (40..260 step 4).toList()),
-                    Slots("today", todayWidget, 250, (240..760 step 10).toList()),
-                    Slots("today", todayWidget, 340, (240..760 step 20).toList()),
+                    Slots("today", todayWidget, 250, (240..840 step 10).toList()),
+                    Slots("today", todayWidget, 340, (240..840 step 20).toList()),
                 )) for (h in heights) {
                     var needed = -1f
                     instrumentation.runOnMainSync { try { needed = hostAt(ctx, build, state, at, w, h).second } catch (e: Throwable) { Log.e("WidgetEvidence", "crash", e) } }
@@ -665,7 +665,8 @@ class WidgetRenderEvidenceTest {
         }
         File(dir, "today_needs.csv").writeText(csv.toString())
         for (script in listOf("en", "latin", "tall")) for (form in WidgetRenderer.todayEntries(base).keys) {
-            Log.i("WidgetNeeds", "$script $form: " + scales.joinToString(", ") { "%.1ff".format(worst.getValue("$script $form $it")) })
+            // "-" where the form is not offered at that size (the 1.8.2 band only below LARGE_TEXT).
+            Log.i("WidgetNeeds", "$script $form: " + scales.joinToString(", ") { worst["$script $form $it"]?.let { n -> "%.1ff".format(n) } ?: "-" })
         }
         org.junit.Assert.assertTrue("Today entries offered below their need: " + misses.joinToString("; "), misses.isEmpty())
     }
@@ -681,20 +682,27 @@ class WidgetRenderEvidenceTest {
         val dir = File(base.getExternalFilesDir(null), "widget-evidence/today-1.7.1").apply { deleteRecursively(); mkdirs() }
         data class Shot(val name: String, val lang: String, val scale: Float, val dark: Boolean, val w: Int, val h: Int, val at: String = "2026-11-04T15:00:00Z", val located: Boolean = true)
         val shots = listOf(
-            Shot("light_card", "en", 1.0f, false, 360, 600), Shot("dark_card", "en", 1.0f, true, 360, 600),
+            Shot("light_card", "en", 1.0f, false, 360, 700), Shot("dark_card", "en", 1.0f, true, 360, 700),
             // 11:00, the day sky: its mint top is the countdown card's own top colour, so the card needs its hairline here.
-            Shot("light_card_day_sky", "en", 1.0f, false, 360, 600, "2026-11-04T11:00:00Z"),
-            Shot("light_card_narrow", "en", 1.0f, false, 260, 660), Shot("light_list_4x3", "en", 1.0f, false, 340, 290),
+            Shot("light_card_day_sky", "en", 1.0f, false, 360, 700, "2026-11-04T11:00:00Z"),
+            Shot("light_card_narrow", "en", 1.0f, false, 260, 800), Shot("light_list_4x3", "en", 1.0f, false, 340, 290),
             Shot("dark_list_4x3", "en", 1.0f, true, 340, 290), Shot("light_smallest", "en", 1.0f, false, 250, 240),
             Shot("light_list_after_isha", "en", 1.0f, false, 340, 290, "2026-11-04T21:30:00Z"),
             Shot("light_no_location", "en", 1.0f, false, 340, 290, located = false),
             Shot("light_font1.3_card", "en", 1.3f, false, 360, 640),
             Shot("light_font2_card", "en", 2.0f, false, 360, 760), Shot("light_font2_list", "en", 2.0f, false, 360, 420),
             Shot("dark_font2_card", "en", 2.0f, true, 360, 760),
-            Shot("urdu_light_card", "ur", 1.0f, false, 360, 640), Shot("urdu_dark_list", "ur", 1.0f, true, 340, 300),
-            Shot("arabic_dark_card", "ar", 1.0f, true, 360, 640), Shot("arabic_light_list", "ar", 1.0f, false, 340, 300),
-            Shot("light_ramadan_card", "en", 1.0f, false, 360, 620, "2027-02-22T16:05:00Z"),
-            Shot("light_after_isha_card", "en", 1.0f, false, 360, 600, "2026-11-04T21:30:00Z"),
+            Shot("urdu_light_card", "ur", 1.0f, false, 360, 740), Shot("urdu_dark_list", "ur", 1.0f, true, 340, 300),
+            Shot("arabic_dark_card", "ar", 1.0f, true, 360, 740), Shot("arabic_light_list", "ar", 1.0f, false, 340, 300),
+            Shot("light_ramadan_card", "en", 1.0f, false, 360, 720, "2027-02-22T16:05:00Z"),
+            Shot("light_after_isha_card", "en", 1.0f, false, 360, 700, "2026-11-04T21:30:00Z"),
+            // 1.8.2, the six row list with the countdown band (16 Dec 2026): the Pixel launcher's 4 by 4 (465dp), just above the band's
+            // threshold, the morning gap (no Now), after Isha ("Tomorrow"), right to left; and a plain 4 by 4 on Ali's phones (279dp), no band.
+            Shot("light_band_465", "en", 1.0f, false, 360, 465), Shot("dark_band_465", "en", 1.0f, true, 360, 465),
+            Shot("light_band_350", "en", 1.0f, false, 340, 350), Shot("light_band_morning", "en", 1.0f, false, 360, 465, "2026-11-04T09:00:00Z"),
+            Shot("dark_band_after_isha", "en", 1.0f, true, 360, 465, "2026-11-04T21:30:00Z"),
+            Shot("urdu_light_band", "ur", 1.0f, false, 360, 480), Shot("arabic_dark_band", "ar", 1.0f, true, 360, 480),
+            Shot("light_list_279", "en", 1.0f, false, 340, 279), Shot("dark_list_279", "en", 1.0f, true, 340, 279),
         )
         for (shot in shots) {
             val at = Instant.parse(shot.at)

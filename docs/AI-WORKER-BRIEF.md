@@ -24,9 +24,9 @@ ask Ali to test anything or to do a step for you.
 
 ## 2. Where things stand (1 Dec 2026; `docs/AI-START-HERE.md` §2 and HANDOVER §11 first block are current)
 
-- **Live on Play now:** 1.7.1 (phone 12, watch 1003 / 1.7.0). `main` holds **1.8.1** (phone 14: 1.8.0's adhkar reminder,
-  Friday reminder and share today's times as a picture, plus the steady Qibla compass), submitted 2 Dec 2026 and in
-  Google's review. It replaced 1.8.0, which was never released on its own.
+- **Live on Play now:** 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, the steady Qibla
+  compass; watch 1003 / 1.7.0). `main` holds **1.8.2** (phone 15: the Today widget only, compact and with a countdown band),
+  being released 16 Dec 2026.
 - **Branches:** only `main`. Cut yours from it.
 - **The single source of truth for "what is true now"** is the first block (marked 📍) at the top of `docs/HANDOVER.md`
   section 11. Its title names the latest step; an older block titled "STATE OF PLAY, 24 Oct 2026" further down is
@@ -83,11 +83,11 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 
 **Read `docs/AI-START-HERE.md` first** (the full briefing for any AI).
 
-**Which branch:** cut your branch from `main` (it holds 1.8.1, in Google's review; 1.7.1 is live until it passes). It is
+**Which branch:** cut your branch from `main` (it holds 1.8.2, being released 16 Dec 2026; 1.8.1 is live until it passes). It is
 the only branch. Read `README.md` (Drive "SajdaTime (private)" > 01 Design system) before anything visual.
 
 Full gate (2 Dec 2026, release 1.8.1): app 386 tests, core 295 (1 skipped), wear 27, 0 failures. A change that
-adds tests moves these numbers; `docs/release-tools/release-1.8.1.sh` holds them in `EXPECTED_COUNTS`.
+adds tests moves these numbers; `docs/release-tools/release-1.8.2.sh` holds them in `EXPECTED_COUNTS`.
 
 **Device tests** run on an emulator with `am instrument`, never `connectedAndroidTest` (that uninstalls the app). Run
 `adb devices` first: serials depend on which emulator started first, so check which one is `sajda` before using
@@ -103,7 +103,7 @@ adb -s emulator-5554 shell am instrument -w -e notClass com.sajdatime.app.Suhoor
 ```
 
 Expected: `OK` with no failures (the count grows as device tests are added; read it, do not assume it). Emulators (AVD names): `sajda` for tests, `sajdastore` (1080x1920) for store pictures. The
-fullest release check, with the emulator, store pictures and widget evidence, is `release-1.7.0.sh` in git history (`git show 802d34c:docs/release-tools/release-1.7.0.sh`); copy what a release needs into the current `docs/release-tools/release-1.8.1.sh` (Claude runs it). `./gradlew :app:installRtl` installs a build that runs right to left (judge only the mirroring, not
+fullest release check, with the emulator, store pictures and widget evidence, is `release-1.7.0.sh` in git history (`git show 802d34c:docs/release-tools/release-1.7.0.sh`); copy what a release needs into the current `docs/release-tools/release-1.8.2.sh` (Claude runs it). `./gradlew :app:installRtl` installs a build that runs right to left (judge only the mirroring, not
 the English words).
 
 **Never install on Ali's real phone yourself.** If ever told to: `ANDROID_SERIAL=<serial> ./gradlew installSideload`,
