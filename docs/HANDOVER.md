@@ -6218,7 +6218,7 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 16 Dec 2026, afternoon: 1.8.2 (15) Today widget APPROVED by Ali from emulator pictures and made compact; release under way on the Mac (gate, signed bundle, Play draft); 1.8.1 is live
+### 📍 STATE OF PLAY, 16 Dec 2026, afternoon: 1.8.2 (15) compact Today widget APPROVED by Ali, gate and signed bundle PASS, Play draft ready; waiting for Ali's bundle drag, Submit and PR 27 Merge; 1.8.1 is live
 
 - **Live:** phone 1.8.1 (14) since the public page's "Updated on 2 Dec 2026"; watch 1003 / 1.7.0.
 - **PR 26 (option B band) was already merged into `main`** when this Mac session started (Ali). Version 15 / 1.8.2 is on `main`.
@@ -6242,7 +6242,14 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
   languages, nine text sizes, eight times; it first crashed in its own log line because the band form does not exist from 1.3x:
   a test error, fixed); `today_pictures` and `no_location_message_fits_every_slot` pass; widget, design token and design rule unit
   tests pass. Picture and fit heights raised for the later card (shots to 700 to 800dp, fit proof to 840dp: Opus review).
-  `every_slot_height_fits` (about an hour) was running when this was written: its result goes in the next block.
+  `every_slot_height_fits` on the final build: **OK** (every Today slot 240 to 840dp at 250, 320 and 380dp wide, six languages,
+  seven text sizes, four times, exact alarms on and off, and the Next card; 1,783 s).
+- **Release run, 16 Dec 2026 16:35:** `SAJDA_BRANCH=claude/1-8-2-compact-widget release-1.8.2.sh` on `8bd3323`: every line PASS.
+  Gate app 386, core 295, wear 27, 0 failed, lint 0 errors; phone bundle signed `CN=Ali Imran Khan`, 15 / 1.8.2, 8,962,319 bytes,
+  sha256 `5d30a1e1...4ddb`, in `~/Developer/SajdaTime/SajdaTime-1.8.2/`; six languages for an English-only phone; the same
+  permissions; watch 1003 built as a check only. PR 27 (`claude/1-8-2-compact-widget` into `main`) waits for Ali's Merge.
+- **Play Console (Claude in Chrome):** production draft "15 (1.8.2)" saved with What's new in six languages (6 of 6), no bundle;
+  Ali drags the bundle in and presses Submit.
 - **Release, in this order:** commit on `claude/1-8-2-compact-widget`, push, pull request into `main` (Ali presses Merge);
   `SAJDA_BRANCH=claude/1-8-2-compact-widget docs/release-tools/release-1.8.2.sh` (full gate, Ali's signed bundle, checks); Play
   Console by Claude in Chrome: Production, new release, What's new in six languages from `docs/store/LISTING.md` and
