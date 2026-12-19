@@ -280,7 +280,8 @@
     <string name="qibla_turn_left">Turn left %1$d°</string>
     <string name="qibla_turn_right">Turn right %1$d°</string>
     <string name="qibla_no_compass">Face %1$d° from true north</string>
-    <string name="qibla_calibrate">The compass needs calibrating. Hold your phone and move it in a figure of eight a few times.</string>
+    <string name="qibla_calibrate">The compass needs calibrating. Keep your phone away from magnets and metal, and move it in a figure of eight a few times.</string>
+    <string name="qibla_too_close">You are very close to the Kaaba. Your phone\'s position is too rough to point the way from here, so face the Kaaba itself.</string>
     <string name="qibla_sensor_missing">This phone has no compass, so we can give you the angle but cannot point the way.</string>
     <string name="qibla_accuracy_medium">Move your phone in a figure of eight for a steadier reading.</string>
 

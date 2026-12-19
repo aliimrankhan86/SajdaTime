@@ -2421,6 +2421,37 @@ Sunni or Shia, and the madhab).
 - iPhone effect: carries over (plain Kotlin in `:core`; iOS reports heading accuracy in degrees, which would feed the same
   window). Watch untouched: it keeps the 1.7.0 rule (watch release not planned).
 
+### 5.47 Qibla after a turn, and beside the Kaaba (Ali at the Kaaba, 19 Dec 2026: "calibration message all the time ... completely unacceptable"). UNRELEASED, branch `claude/qibla-steady-1-8-3`
+
+- **Cause found (code and simulation, not yet a phone).** From 1.7.0 the raw magnet field was smoothed in the phone's own
+  frame, once per reading, then turned into a heading with the phone's current orientation. The chip is read at 5 a second
+  (`SENSOR_DELAY_NORMAL`), so that smoothing trailed a turn by about three seconds. The fused heading had stopped, the
+  magnet heading had not, and `HeadingCrossCheck` read the gap as a fault. Replaying the shipped chain on a healthy compass
+  (19 Dec 2026): a false notice about 1.6 s after stopping from any turn of 45° or more at 5 readings a second, none at 10
+  a second or faster. The dip check had the same lag on a tilt. 1.5.0 and 1.6.0 had neither check, which fits "accurate up
+  to 1.5".
+- **Fix.** `core/MagnetWorldField.kt` rotates each reading into the world frame (east, north, up) and smooths it by elapsed
+  time (500 ms), so a turn or tilt leaves nothing to trail and the chip's rate no longer matters. `HeadingCrossCheck.updateGap`
+  and the dip check read it, only once it has had 1.5 s. The limits (20° in, 12° out; 20° and 12° for dip) and the
+  still gate are unchanged. The chip's own calibration report is untouched and never overridden (the rule in §5.46 holds,
+  and its "Rejected" list still stands). The magnet is read at `SENSOR_DELAY_UI` instead of NORMAL.
+- **Beside the Kaaba.** `core/NearKaaba.kt`: inside 5 km the screen shows a quiet notice ("too close to point the way, face
+  the Kaaba itself") instead of the dial, hand, "facing" claim and buzz, whatever the compass says. Why: the position is
+  coarse on purpose (`ACCESS_COARSE_LOCATION`, out by up to about 2 km), and a 2 km error turns the bearing to a place 5 km
+  away by up to 22° and to a place inside 2 km by any amount. A hand pointing the wrong way with full confidence breaks
+  "never show a wrong direction". Beyond 5 km the direction is shown and can still be several degrees out until the position
+  is better than coarse (worst case 11° at 10 km): a limit of the position. Between 5 km and about 29 km the hand is shown but "you are now facing the Kaaba" and its buzz are withheld (`NearKaaba.canConfirmFacing`). Inside 5 km the distance line is hidden too. **Watch not changed**: it still draws the hand at any distance and still smooths in the phone's frame (WearViewModel), so it can show the false notice and, inside the Haram, a confident wrong hand. Found by the independent review; a watch release is not planned, so it is Ali's call.
+- **Notice wording** now says keep the phone away from magnets and metal (six languages).
+- **Tested (19 Dec 2026, no phone):** `MagnetWorldFieldTest` (healthy compass, 5 to 100 readings a second, turns 20° to
+  270° and a fast 360°/s turn: no false notice; a chip 32° out, as the S23 was on 13 Nov, still raises it; 15° out passes;
+  dip survives a tilt), `NearKaabaTest`. Full `:core` (305) and `:app` (386) unit tests pass, `:app` and `:wear` compile.
+- **NOT tested, needs a phone:** whether the S23 Ultra reads at 5 a second (if it is faster, the cause above is smaller and
+  the Haram's steel and crowds are the likelier reason for any notice left); the real Haram field; `QiblaNearKaabaDeviceTest`
+  is written and compiles but was not run (no emulator in that session). Run it in light, dark, 2.0 text and right to left.
+- **Not done, decision for Ali:** Google's Fused Orientation Provider (Play services) as the primary heading with the current
+  path as fallback. Needs a Play services dependency in a privacy first app and changes what counts as the chip's report.
+  Revisit only if a recording on the S23 still shows false notices after this change.
+
 ## 6. Notification and alarm architecture
 
 ### Reliability — five independent reschedule triggers

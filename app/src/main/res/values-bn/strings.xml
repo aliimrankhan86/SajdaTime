@@ -152,7 +152,8 @@
     <string name="qibla_turn_left">বাঁয়ে %1$d° ঘুরুন</string>
     <string name="qibla_turn_right">ডানে %1$d° ঘুরুন</string>
     <string name="qibla_no_compass">প্রকৃত উত্তর থেকে %1$d° দিকে মুখ করুন</string>
-    <string name="qibla_calibrate">কম্পাস ঠিক করা দরকার। ফোনটি হাতে ধরে কয়েকবার 8 এর আকারে ঘোরান।</string>
+    <string name="qibla_calibrate">কম্পাস ঠিক করা দরকার। ফোনটি চুম্বক ও ধাতু থেকে দূরে রেখে কয়েকবার 8 এর আকারে ঘোরান।</string>
+    <string name="qibla_too_close">আপনি কাবার খুব কাছে আছেন। এখান থেকে দিক দেখানোর জন্য ফোনের অবস্থান যথেষ্ট নির্ভুল নয়, তাই সরাসরি কাবার দিকে মুখ করুন।</string>
     <string name="qibla_sensor_missing">এই ফোনে কম্পাস নেই, তাই আমরা কোণটি বলতে পারি কিন্তু দিক দেখাতে পারি না।</string>
     <string name="qibla_accuracy_medium">আরও স্থির ফল পেতে ফোনটি 8 সংখ্যার মতো করে নাড়ান।</string>
 

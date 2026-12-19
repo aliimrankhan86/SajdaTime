@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
@@ -58,6 +59,7 @@ import com.sajdatime.app.ui.components.buzz
 import com.sajdatime.app.ui.components.shrinkToFit
 import com.sajdatime.app.ui.components.LocationSheet
 import com.sajdatime.app.ui.components.Notice
+import com.sajdatime.app.ui.components.NoticeTone
 import com.sajdatime.app.ui.components.SetLocationPrompt
 import com.sajdatime.app.ui.theme.Motion
 import com.sajdatime.core.MeasurementSystem
@@ -92,6 +94,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sajdatime.app.R
+import com.sajdatime.core.NearKaaba
 import com.sajdatime.core.QiblaEngine
 import com.sajdatime.core.R as CoreR
 import com.sajdatime.core.CompassAccuracy
@@ -165,8 +168,11 @@ internal fun QiblaBody(
 @Composable
 private fun QiblaLocated(state: UiState, qibla: Double, context: android.content.Context) {
     val accuracy = state.compassAccuracy
-    val heading = state.compassHeading.takeIf { accuracy.allowsHeading }
-    val arrivalHeading = heading.takeIf { accuracy.allowsArrival }
+    // Too close for a coarse position to give a direction: no hand, no "facing" claim, no buzz (NearKaaba).
+    val nearKaaba = NearKaaba.isTooClose(state.qiblaDistanceKm)
+    val heading = state.compassHeading.takeIf { accuracy.allowsHeading && !nearKaaba }
+    // No "you are now facing the Kaaba" and no buzz where a coarse position can still turn the bearing past the dial's tolerance.
+    val arrivalHeading = heading.takeIf { accuracy.allowsArrival && NearKaaba.canConfirmFacing(state.qiblaDistanceKm) }
     var wasAligned by remember { mutableStateOf(false) }
     var buzzArmed by remember { mutableStateOf(false) }
     var lastBuzzAt by remember { mutableLongStateOf(0L) }
@@ -190,7 +196,15 @@ private fun QiblaLocated(state: UiState, qibla: Double, context: android.content
     }
 
     Spacer(Modifier.height(Space.Paragraph))
-    if (accuracy.needsCalibration) {
+    if (nearKaaba) {
+        // Said before the calibration notice: this is true whatever the compass is doing, and nothing a figure of
+        // eight does can fix it.
+        Notice(
+            brief = stringResource(R.string.qibla_too_close),
+            tone = NoticeTone.QUIET,
+            icon = Icons.Outlined.Info,
+        )
+    } else if (accuracy.needsCalibration) {
         Notice(brief = stringResource(R.string.qibla_calibrate))
     } else {
         val displayState = state.copy(compassHeading = heading)
@@ -215,11 +229,12 @@ private fun QiblaLocated(state: UiState, qibla: Double, context: android.content
     }
     val place = state.settings.placeName(context)
     if (place.isNotBlank()) {
-        if (heading != null || accuracy.needsCalibration) Spacer(Modifier.height(Space.Paragraph))
+        if (heading != null || accuracy.needsCalibration || nearKaaba) Spacer(Modifier.height(Space.Paragraph))
         PlaceRow(place)
     }
     Spacer(Modifier.height(Space.Group))
-    DetailsBlock(state = state, hasCompass = heading != null)
+    // Beside the Kaaba the distance is as rough as the position that gave it ("About 0 km"), so it is not shown.
+    if (!nearKaaba) DetailsBlock(state = state, hasCompass = heading != null)
 
 }
 

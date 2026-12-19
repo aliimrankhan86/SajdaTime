@@ -143,7 +143,8 @@
     <string name="qibla_turn_left">\u2066%1$d°\u2069 بائیں مڑیں</string>
     <string name="qibla_turn_right">\u2066%1$d°\u2069 دائیں مڑیں</string>
     <string name="qibla_no_compass">اصل شمال سے \u2066%1$d°\u2069 کی طرف رخ کریں</string>
-    <string name="qibla_calibrate">کمپاس کو کیلیبریٹ کرنا ضروری ہے۔ فون ہاتھ میں پکڑیں اور اسے چند بار 8 کی شکل میں گھمائیں۔</string>
+    <string name="qibla_calibrate">کمپاس کو کیلیبریٹ کرنا ضروری ہے۔ فون کو مقناطیس اور دھات سے دور رکھیں اور اسے چند بار 8 کی شکل میں گھمائیں۔</string>
+    <string name="qibla_too_close">آپ خانہ کعبہ کے بہت قریب ہیں۔ یہاں سے سمت بتانے کے لیے فون کا مقام کافی درست نہیں، اس لیے براہِ راست خانہ کعبہ کی طرف رخ کریں۔</string>
     <string name="qibla_sensor_missing">اس فون میں کمپاس نہیں ہے، اس لیے ہم آپ کو زاویہ تو بتا سکتے ہیں لیکن سمت کی طرف اشارہ نہیں کر سکتے۔</string>
     <string name="qibla_accuracy_medium">زیادہ مستحکم ریڈنگ کے لیے فون کو 8 کی شکل میں گھمائیں۔</string>
 
