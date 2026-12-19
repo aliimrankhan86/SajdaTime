@@ -6249,7 +6249,40 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 16 Dec 2026, 18:40: 1.8.2 (15) IS LIVE on Google Play; nothing pending; `main` is the only branch
+### 📍 STATE OF PLAY, 19 Dec 2026, 17:30: Qibla fix for 1.8.3 WRITTEN, NOT ON A PHONE, NOT RELEASED. Branch `claude/qibla-steady-1-8-3`
+
+**Why:** Ali stood at the Kaaba (19 Dec 2026, S23 Ultra, plain rubber case) and the Qibla screen kept saying "calibrating".
+His words: "completely unacceptable ... make it accurate ... make sure you test it". Full reasoning: §5.47. 1.8.2 is still live.
+
+**Done (cloud session, commit `acfcb86`, pushed to the branch only, `main` untouched):**
+- Cause found in code and simulation: from 1.7.0 the magnet field was smoothed in the phone's frame and lagged a turn by ~3 s
+  at 5 readings a second, so the cross check raised a false notice after every turn and stop. Fixed by `core/MagnetWorldField.kt`
+  (world frame, time based). Limits unchanged, the chip's own report never overridden.
+- `core/NearKaaba.kt`: inside 5 km no dial, hand or distance, a notice says face the Kaaba by sight. 5 to ~29 km: hand shown,
+  "facing the Kaaba" and buzz withheld. Calibration notice reworded (magnets and metal), six languages.
+- Tests: `:core` 306 and `:app` 386 unit tests pass, `:wear` and androidTest compile, debug APK builds. Independent Fable review:
+  no defect in the maths.
+
+**To do, in this order (the Mac session does all of it without asking Ali, except where marked):**
+1. [ ] `git fetch && git checkout claude/qibla-steady-1-8-3`. Rebase on `main` if `main` moved.
+2. [ ] Run the full unit tests and `QiblaNearKaabaDeviceTest` plus the existing `QiblaDial`, `QiblaSensor`, `QiblaArrivalBuzz`
+   and `LargeTextAndTalkBack` device tests on an emulator. Screenshots of the Qibla screen near the Kaaba (`NearKaaba` state)
+   and in London in light, dark, 2.0 text and Urdu right to left. Check against DESIGN_SYSTEM review questions.
+3. [ ] **Needs Ali to plug in the S23 Ultra by USB** (he is in Saudi until 29 Dec, so this may wait). Install the `.sideload`
+   build only. Record with the adb sensor probe: magnet readings per second, flag, strength, dip, cross check gap. Then 20 turns
+   of 90°, count calibration notices: old 1.8.2 against the branch. Compare the heading with Google Maps. Repeat on the Redmi
+   (`skkvt8auj74lbuqo`) if it is to hand. Write the numbers into §5.47.
+4. [ ] If notices still appear on the S23 with a healthy chip: then, and only then, propose Google's Fused Orientation Provider
+   (§5.47, "Not done") to Ali. It adds a Play services library: his decision.
+5. [ ] Bump to 1.8.3 (versionCode 16). What's new in six languages: one line, Qibla steadier and a note when very close to the Kaaba.
+6. [ ] Open the PR. **Ali presses Merge.** Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**
+7. [ ] After live (Play "Updated on" moves past 16 Dec 2026): standard clean up (CLAUDE.md), overwrite this block, PROJECT_BRIEF,
+   AI-START-HERE, and GBrain `projects/sajdatime` in place. Delete the branch.
+
+**Open, Ali's call (do not do unasked):** the watch still has the old lag and no near Kaaba rule (a watch release is not planned);
+Fused Orientation Provider (step 4); the 5 km and ~29 km distances.
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 16 Dec 2026, 18:40: 1.8.2 (15) IS LIVE on Google Play; `main` was the only branch
 
 - **Live proof (cloud session, signed out):** the public page says "Updated on 16 Dec 2026" and its What's new is the 1.8.2 widget
   line. It was submitted the same afternoon (PR 27 merged 17:59), so review took under a day. Phone 1.8.2 (15); watch 1003 / 1.7.0.
