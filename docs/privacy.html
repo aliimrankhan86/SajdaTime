@@ -59,7 +59,8 @@ Qibla, but close to the Kaaba it could turn the direction the wrong way. So when
 screen and the approximate position is too rough to point the way from where you are (with a current
 approximate position, that means within about 45 km of the Kaaba), the app offers to use your
 <strong>precise location</strong> (<code>ACCESS_FINE_LOCATION</code>). While the Qibla screen is open
-and the app is in front, it reads a fresh position every 20 seconds to point to the Kaaba, works it out
+and the app is in front, it reads a fresh position every 20 seconds to point to the Kaaba (the precise one only when the
+approximate one is not good enough), works it out
 on your phone, never saves it, never reads it in the background and never sends it to us. Once you have
 allowed precise location, Android may also give the app precise readings when it refreshes your
 location for prayer times; the app rounds those to about 2 km before it uses or saves them. Prayer times keep using your approximate location: the position the app saves stays
@@ -235,8 +236,10 @@ switch them on.</p>
 <h2>Permissions in full</h2>
 <ul>
   <li><code>ACCESS_COARSE_LOCATION</code> — to calculate prayer times and the Qibla. Foreground only.</li>
-  <li><code>ACCESS_FINE_LOCATION</code> — only on the Qibla screen, only when an approximate position is
-      too rough to point to the Kaaba (near Makkah), and only if you allow it. Foreground only, never saved.</li>
+  <li><code>ACCESS_FINE_LOCATION</code> — only if you allow it. The app asks for a precise reading itself only on
+      the Qibla screen, and only when an approximate one is too rough to point to the Kaaba (near Makkah). Once
+      allowed, Android may also give precise readings when the app refreshes your location for prayer times; the
+      app rounds those to about 2 km before using or saving them. Foreground only. Precise readings are never saved.</li>
   <li><code>POST_NOTIFICATIONS</code> — to tell you when a prayer time arrives.</li>
   <li><code>SCHEDULE_EXACT_ALARM</code> — so a prayer alert arrives at the right minute
       rather than whenever the system feels like it.</li>

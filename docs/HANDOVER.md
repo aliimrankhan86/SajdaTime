@@ -2516,6 +2516,20 @@ Sunni or Shia, and the madhab).
   "too close to Makkah" (rare, Pacific). Verified sound by the review: one loop at a time, correct cancellation, every withheld path
   removes hand, bearing, distance, facing text and buzz, remember keys complete, the measured bound always above the true maximum
   (200,000 points), rounding moves prayer times by under 3 seconds.
+- **Independent review round 3 (Fable, 20 Dec 2026): "ready for a phone test, not for release". Fixed the same day:**
+  1. A fix survived the app going to the background (taxi across Makkah, then unlock): on stop the fix, its status and any
+     "use saved place" choice are now cleared, so the screen finds the position afresh.
+  2. With no location permission the saved place was trusted although it may be an old reading from elsewhere: it now needs the
+     same one tap ("Use saved place") as after a failed fix. **UX cost, accepted for safety: people who search a city instead of
+     allowing location tap once per Qibla visit.**
+  3. GPS was tried first on every visit worldwide once precise was allowed: the ordinary reading comes first and the GPS is
+     asked only if that is not good enough (in practice near Makkah). The permission line in privacy.html now matches.
+  4. A "recent" reading could be older than 10 s when returned: re-checked after the waits, and every fix's age is checked by
+     its own time in the view model.
+  5. Settings fallback for the precise button: now decided by whether Android showed its prompt at all (an answer within 400 ms).
+  6. Blank town name: the coordinates are shown instead of "?".
+  7. "Not exact enough" now also says "If you can see the Kaaba, face it" (six languages), for the Haram with a poor fix.
+  **Round 3 fixes have not been re-reviewed.** A fourth independent review is step 4c of the to-do list, before release.
 - **Public text, done and to do:** privacy page updated (precise location paragraph and permission line, dated 20 Dec 2026).
   Store listing bullet drafted in six languages in `docs/store/LISTING.md` "1.8.3 draft": en, tr, id and bn go over 4000 and need
   wording tightened elsewhere (Ali's rule: keep every feature). Play Data safety: add "Location, Precise location", collected, not
@@ -6365,6 +6379,7 @@ see §5.47). **Ship the `NearKaaba` part first and fast**, even if the S23 senso
    location, walk every path (allow precise, approximate only, refuse once, refuse twice so Settings opens, no fix, indoors) in the
    Haram, by the Clock Towers, Aziziyah, Jeddah and London; screenshots of each notice in light, dark, 2.0 text and Urdu RTL. Finish
    the store bullet lengths (LISTING.md "1.8.3 draft") and the Data safety answer. Ali presses Submit on those.
+4c. [ ] Fourth independent review (a reviewer that has not seen the work) of the round 3 fixes, then fix anything it finds.
 5. [ ] Bump to 1.8.3 (versionCode 16). What's new in six languages: one line, Qibla steadier and a note when very close to the Kaaba.
 6. [ ] Open the PR. **Ali presses Merge.** Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**
 7. [ ] After live (Play "Updated on" moves past 16 Dec 2026): standard clean up (CLAUDE.md), overwrite this block, PROJECT_BRIEF,

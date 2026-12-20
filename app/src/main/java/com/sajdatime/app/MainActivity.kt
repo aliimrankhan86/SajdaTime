@@ -54,6 +54,10 @@ import com.sajdatime.app.ui.SajdaViewModel
 import com.sajdatime.app.ui.onboarding.OnboardingScreen
 import com.sajdatime.app.ui.theme.SajdaTimeTheme
 
+
+/** Faster than any person can answer a permission prompt: the prompt was not shown. */
+private const val NO_PROMPT_MS = 400L
+
 class MainActivity : ComponentActivity() {
 
     /**
@@ -82,34 +86,26 @@ class MainActivity : ComponentActivity() {
      * Precise location, asked only from the Qibla screen near Makkah (QiblaGuidance). Android 12+ needs the approximate
      * permission in the same request; the person can still choose approximate only. Either way the Qibla fix is retaken.
      */
+    private var preciseAskedAt = 0L
+
     private val preciseLocationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
-        // Count refusals of precise; after two, Android stops showing its prompt and the button opens Settings instead.
-        // A dismissal with Back may count too: Settings is then one tap early, which still works (review round 2).
-        val prefs = getSharedPreferences("qibla_precise", MODE_PRIVATE)
         val fine = androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
-        prefs.edit().putInt("refused", if (fine) 0 else prefs.getInt("refused", 0) + 1).apply()
-        viewModel.refreshQiblaFixIfNeeded(force = true)
-    }
-
-    /**
-     * After the person has been asked once and the system no longer shows its prompt (refused twice, or "don't ask
-     * again"), the button opens this app's settings page instead, so it is never a dead button (review, 20 Dec 2026).
-     */
-    private fun requestPreciseLocation() {
-        val prefs = getSharedPreferences("qibla_precise", MODE_PRIVATE)
-        val refusedTwice = prefs.getInt("refused", 0) >= 2
-        val granted = androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!granted && refusedTwice && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+        // An answer within a fraction of a second means Android did not show its prompt at all (refused before, or "don't
+        // ask again"): open this app's settings page so the button is never dead (review rounds 1 to 3, 20 Dec 2026).
+        if (!fine && android.os.SystemClock.elapsedRealtime() - preciseAskedAt < NO_PROMPT_MS) {
             startActivity(
                 android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(android.net.Uri.fromParts("package", packageName, null)),
             )
-            return
         }
+        viewModel.refreshQiblaFixIfNeeded(force = true)
+    }
+
+    private fun requestPreciseLocation() {
+        preciseAskedAt = android.os.SystemClock.elapsedRealtime()
         preciseLocationPermission.launch(
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
         )

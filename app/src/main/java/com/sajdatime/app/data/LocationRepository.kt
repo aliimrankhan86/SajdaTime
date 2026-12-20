@@ -163,7 +163,7 @@ class LocationRepository(private val context: Context) {
      * lives in the screen's state and goes when the Qibla screen closes.
      */
     @SuppressLint("MissingPermission")
-    suspend fun qiblaFix(timeoutMs: Long = 20_000): QiblaFix? {
+    suspend fun qiblaFix(timeoutMs: Long = 20_000, goodEnough: (QiblaFix) -> Boolean = { false }): QiblaFix? {
         if (!hasPermission()) return null
         val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
         val precise = hasPrecisePermission()
@@ -171,15 +171,20 @@ class LocationRepository(private val context: Context) {
             .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
             .filter { it.hasAccuracy() && ageMs(it) < QIBLA_RECENT_MS }
             .minByOrNull { it.accuracy }
-        val fresh = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            withTimeoutOrNull(timeoutMs) { requestSingleFix(manager, LocationManager.GPS_PROVIDER) }
+        fun Location.asFix() = QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L)
+        // The ordinary (network) reading first. The GPS is asked only when that is not good enough to point the way from
+        // here, which in practice means near Makkah (review round 3, 20 Dec 2026): far away nothing precise is read.
+        val ordinary = withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.asFix()
+        if (ordinary != null && goodEnough(ordinary)) return ordinary
+        val gps = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            withTimeoutOrNull(timeoutMs) { requestSingleFix(manager, LocationManager.GPS_PROVIDER) }?.takeIf { it.hasAccuracy() }?.asFix()
         } else {
             null
-        } ?: withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }
-        // A new reading wins; a recent one is used only when none came. Stamped with its own time, never "now", so an old
-        // reading is never passed off as fresh (review round 2, 20 Dec 2026).
-        val best = (fresh?.takeIf { it.hasAccuracy() } ?: recent) ?: return null
-        return QiblaFix(best.toCoordinates(), best.accuracy.toDouble(), precise, best.elapsedRealtimeNanos / 1_000_000L)
+        }
+        // A new reading wins; a recent one only when none came, and only if it is still recent now, after the waits.
+        // Every fix carries its own time, never "now" (review rounds 2 and 3).
+        return listOfNotNull(gps, ordinary).minByOrNull { it.accuracyM }
+            ?: recent?.takeIf { ageMs(it) < QIBLA_RECENT_MS }?.asFix()
     }
 
     private fun ageMs(location: Location): Long =

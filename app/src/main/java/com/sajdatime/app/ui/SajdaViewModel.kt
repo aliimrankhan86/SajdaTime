@@ -751,10 +751,13 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                         precisePermission = locationRepository.hasPrecisePermission(),
                     )
                 }
-                val fix = locationRepository.qiblaFix()
+                val fix = locationRepository.qiblaFix(goodEnough = { f ->
+                    QiblaGuidance.verdict(f.coordinates, f.accuracyM, f.precise, f.precise) == QiblaGuidance.Verdict.SHOW
+                })
                 val now = android.os.SystemClock.elapsedRealtime()
                 _state.update { s ->
-                    val kept = fix ?: s.qiblaFix?.takeIf { now - it.atElapsedMs < QIBLA_FIX_MAX_AGE_MS }
+                    // Age checked here, by each fix's own time, for new and kept fixes alike (review round 3).
+                    val kept = (fix ?: s.qiblaFix)?.takeIf { now - it.atElapsedMs < QIBLA_FIX_MAX_AGE_MS }
                     s.copy(qiblaFix = kept, qiblaFixStatus = if (kept != null) QiblaFixStatus.HAVE else QiblaFixStatus.FAILED)
                 }
                 kotlinx.coroutines.delay(QIBLA_REFIX_MS)
@@ -773,6 +776,11 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             compassJob?.cancel()
             qiblaFixJob?.cancel()
+            // Back in front the phone may be somewhere else entirely (a taxi across Makkah): nothing from before is kept,
+            // not the fix and not a "use saved place" choice (review round 3, 20 Dec 2026).
+            _state.update {
+                it.copy(compassHeading = null, qiblaFix = null, qiblaFixStatus = QiblaFixStatus.FINDING, qiblaUseSaved = false)
+            }
         }
     }
 

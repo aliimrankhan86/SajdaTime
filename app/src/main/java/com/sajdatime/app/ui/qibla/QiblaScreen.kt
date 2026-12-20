@@ -173,9 +173,12 @@ internal fun QiblaBody(
             // Until a fresh fix arrives the saved position may be from another city (review rounds 1 and 2, 20 Dec 2026):
             // say it is finding the position, or that it could not, rather than point from the old one. The saved place is
             // used only without location permission (nothing to read) or when the person chooses it.
+            // Without location permission the saved place may be a searched city or an old reading from elsewhere, and the
+            // app cannot tell which (review round 3), so it asks for the same one tap as after a failed fix.
             val blocker = when {
-                fix != null || state.qiblaFixStatus == QiblaFixStatus.NOT_ALLOWED || state.qiblaUseSaved -> null
-                state.qiblaFixStatus == QiblaFixStatus.FAILED -> Blocker.UNAVAILABLE
+                fix != null || state.qiblaUseSaved -> null
+                state.qiblaFixStatus == QiblaFixStatus.FAILED || state.qiblaFixStatus == QiblaFixStatus.NOT_ALLOWED ->
+                    Blocker.UNAVAILABLE
                 else -> Blocker.FINDING
             }
             QiblaLocated(
@@ -254,7 +257,12 @@ private fun QiblaLocated(
                 icon = Icons.Outlined.Info,
             )
             blocker == Blocker.UNAVAILABLE -> Notice(
-                brief = stringResource(R.string.qibla_fix_unavailable, state.settings.placeName(context).ifBlank { "?" }),
+                brief = stringResource(
+                    R.string.qibla_fix_unavailable,
+                    state.settings.placeName(context).ifBlank {
+                        state.settings.coordinates?.let { String.format(java.util.Locale.ROOT, "%.2f, %.2f", it.latitude, it.longitude) }.orEmpty()
+                    },
+                ),
                 tone = NoticeTone.QUIET,
                 icon = Icons.Outlined.Info,
                 actionLabel = stringResource(R.string.qibla_use_saved),

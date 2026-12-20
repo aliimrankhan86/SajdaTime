@@ -165,9 +165,11 @@ class QiblaGuidanceDeviceTest {
     }
 
     @Test
-    fun withoutLocationPermissionASearchedCityFarAwayStillPoints() {
+    fun withoutLocationPermissionTheSavedPlaceNeedsOneTap() {
+        // Review round 3: with no permission the saved place may be an old reading from elsewhere; one tap to use it.
         show(london, status = com.sajdatime.app.ui.QiblaFixStatus.NOT_ALLOWED)
-        assertEquals(1, dials())
+        noDirection()
+        compose.onNodeWithText(text(R.string.qibla_use_saved)).assertExists()
     }
 
     @Test

@@ -144,7 +144,7 @@
     <string name="qibla_need_precise">Konumunuz buradan Kâbe\'nin yönünü göstermek için yeterince hassas değil. Kıble için hassas konuma izin verin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>
     <string name="qibla_use_precise">Hassas konumu kullan</string>
     <string name="qibla_finding_fix">Tam konumunuz bulunuyor. Açık havada ya da pencere yanında daha iyi olur.</string>
-    <string name="qibla_fix_not_good">Konumunuz Kâbe\'nin yönünü göstermek için henüz yeterince hassas değil. Açık havaya ya da pencere yanına geçip yeniden deneyin.</string>
+    <string name="qibla_fix_not_good">Konumunuz Kâbe\'nin yönünü göstermek için henüz yeterince hassas değil. Açık havaya ya da pencere yanına geçip yeniden deneyin. Kâbe\'yi görebiliyorsanız ona dönün.</string>
     <string name="qibla_try_again">Yeniden dene</string>
     <string name="qibla_fix_unavailable">Şu anki konumunuz okunamadı. Konumu açın ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
     <string name="qibla_use_saved">Kayıtlı yeri kullan</string>
