@@ -169,6 +169,13 @@
     <string name="qibla_try_again">حاول مرة أخرى</string>
     <string name="qibla_fix_unavailable">تعذّرت قراءة موقعك الحالي. شغّل الموقع، أو استخدم مكانك المحفوظ، %1$s، إن كنت لا تزال فيه.</string>
     <string name="qibla_use_saved">استخدام المكان المحفوظ</string>
+    <string name="qibla_legend_sun">الشمس</string>
+    <string name="qibla_sun_check">يجب أن تطابق الشمس على القرص الشمس الحقيقية. إن لم تطابقها فالبوصلة غير دقيقة.</string>
+    <string name="qibla_sun_left">دون البوصلة: استقبل الشمس، ثم استدر نحو %1$d° إلى يسارك.</string>
+    <string name="qibla_sun_right">دون البوصلة: استقبل الشمس، ثم استدر نحو %1$d° إلى يمينك.</string>
+    <string name="qibla_sun_ahead">دون البوصلة: القبلة باتجاه الشمس. استقبل الشمس.</string>
+    <string name="qibla_sun_behind">دون البوصلة: القبلة في الاتجاه المعاكس للشمس. اجعل الشمس خلفك.</string>
+    <string name="qibla_rasd">في %1$s عند %2$s (بتوقيتك) تكون الشمس فوق الكعبة تمامًا. وحيثما كانت الشمس ظاهرة حينها، يتجه الظل عكس القبلة تمامًا: تحقّق لا يحتاج إلى هاتف.</string>
     <string name="qibla_at_haram">أنت في المسجد الحرام أو قريب منه. توجّه إلى الكعبة إن كنت تراها، أو اتبع صفوف الصلاة فهي متجهة إليها.</string>
     <string name="qibla_sensor_missing">لا يحتوي هذا الهاتف على بوصلة، لذا يمكننا أن نعطيك الزاوية لكن لا يمكننا أن نشير إلى الاتجاه.</string>
     <string name="qibla_accuracy_medium">حرّك هاتفك على شكل الرقم 8 للحصول على قراءة أكثر ثباتًا.</string>

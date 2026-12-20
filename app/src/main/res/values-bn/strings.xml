@@ -160,6 +160,13 @@
     <string name="qibla_try_again">আবার চেষ্টা করুন</string>
     <string name="qibla_fix_unavailable">আপনার বর্তমান অবস্থান পড়া যায়নি। লোকেশন চালু করুন, অথবা এখনও সেখানে থাকলে আপনার সংরক্ষিত স্থান, %1$s, ব্যবহার করুন।</string>
     <string name="qibla_use_saved">সংরক্ষিত স্থান ব্যবহার করুন</string>
+    <string name="qibla_legend_sun">সূর্য</string>
+    <string name="qibla_sun_check">ডায়ালের সূর্য আসল সূর্যের সাথে এক রেখায় থাকা উচিত। না থাকলে কম্পাস ভুল দেখাচ্ছে।</string>
+    <string name="qibla_sun_left">কম্পাস ছাড়া: সূর্যের দিকে মুখ করুন, তারপর প্রায় %1$d° বাঁয়ে ঘুরুন।</string>
+    <string name="qibla_sun_right">কম্পাস ছাড়া: সূর্যের দিকে মুখ করুন, তারপর প্রায় %1$d° ডানে ঘুরুন।</string>
+    <string name="qibla_sun_ahead">কম্পাস ছাড়া: কিবলা সূর্যের দিকে। সূর্যের দিকে মুখ করুন।</string>
+    <string name="qibla_sun_behind">কম্পাস ছাড়া: কিবলা সূর্যের ঠিক বিপরীত দিকে। সূর্যকে পেছনে রেখে দাঁড়ান।</string>
+    <string name="qibla_rasd">%1$s তারিখে %2$s-এ (আপনার সময়) সূর্য ঠিক কাবার ওপরে থাকে। তখন যেখানে সূর্য দেখা যায়, ছায়া কিবলার ঠিক বিপরীত দিকে পড়ে: ফোন ছাড়াই যাচাই করার উপায়।</string>
     <string name="qibla_at_haram">আপনি মসজিদুল হারামে বা তার কাছে আছেন। কাবা দেখতে পেলে সেদিকে মুখ করুন, অথবা নামাজের কাতার অনুসরণ করুন, যা কাবার দিকে মুখ করা।</string>
     <string name="qibla_sensor_missing">এই ফোনে কম্পাস নেই, তাই আমরা কোণটি বলতে পারি কিন্তু দিক দেখাতে পারি না।</string>
     <string name="qibla_accuracy_medium">আরও স্থির ফল পেতে ফোনটি 8 সংখ্যার মতো করে নাড়ান।</string>

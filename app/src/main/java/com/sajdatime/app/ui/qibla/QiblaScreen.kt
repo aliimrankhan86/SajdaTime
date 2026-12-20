@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sajdatime.app.R
 import com.sajdatime.core.QiblaGuidance
+import com.sajdatime.core.SunPosition
 import com.sajdatime.app.ui.QiblaFixStatus
 import com.sajdatime.core.QiblaEngine
 import com.sajdatime.core.R as CoreR
@@ -223,6 +224,10 @@ private fun QiblaLocated(
     // The position cannot be trusted to point the way from here (QiblaGuidance): no hand, no written bearing, no "facing"
     // claim, no buzz, no distance. Never a guessed direction (Ali, 20 Dec 2026: "any miscalculation is not affordable").
     val withheld = blocker != null || verdict != QiblaGuidance.Verdict.SHOW
+    // The sun, from the clock and the same position as the Qibla (SunPosition): a reference no magnet can move.
+    val sunFrom = state.qiblaFix?.coordinates ?: state.settings.coordinates
+    val sky = remember(state.now.epochSecond / 30, sunFrom) { sunFrom?.let { SunPosition.at(state.now, it) } }
+    val rasd = remember(state.now.epochSecond / 600) { SunPosition.upcomingRasd(state.now) }
     val heading = state.compassHeading.takeIf { accuracy.allowsHeading && !withheld }
     val arrivalHeading = heading.takeIf { accuracy.allowsArrival }
     var wasAligned by remember { mutableStateOf(false) }
@@ -290,12 +295,14 @@ private fun QiblaLocated(
         }
     } else if (accuracy.needsCalibration) {
         Notice(brief = stringResource(R.string.qibla_calibrate))
+        SunGuidance(sky, qibla)
     } else {
         val displayState = state.copy(compassHeading = heading)
         DirectionBlock(state = displayState, qiblaTrueBearing = qibla, aligned = aligned)
         if (accuracy == CompassAccuracy.UNAVAILABLE) {
             Spacer(Modifier.height(Space.Group))
             Notice(brief = stringResource(R.string.qibla_sensor_missing))
+            SunGuidance(sky, qibla)
         }
         if (accuracy == CompassAccuracy.MEDIUM) {
             Spacer(Modifier.height(Space.Group))
@@ -307,9 +314,21 @@ private fun QiblaLocated(
             )
         }
         Spacer(Modifier.height(Space.Section))
-        CompassDial(state = displayState, qiblaTrueBearing = qibla, aligned = aligned)
+        // The sun on the dial only with a working compass and the sun up: then it can be checked against the real sky.
+        val sunOnDial = sky?.takeIf { heading != null && it.elevation > 0 }?.azimuth
+        CompassDial(state = displayState, qiblaTrueBearing = qibla, aligned = aligned, sunAzimuth = sunOnDial)
         Spacer(Modifier.height(Space.Section))
-        if (heading != null) DialLegend()
+        if (heading != null) DialLegend(showSun = sunOnDial != null)
+        if (sunOnDial != null && sky.elevation >= SunPosition.MIN_ELEVATION) {
+            Spacer(Modifier.height(Space.Related))
+            Text(
+                text = stringResource(R.string.qibla_sun_check),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     val place = state.settings.placeName(context)
     if (place.isNotBlank()) {
@@ -317,6 +336,18 @@ private fun QiblaLocated(
         PlaceRow(place)
     }
     Spacer(Modifier.height(Space.Group))
+    if (rasd != null && verdict != QiblaGuidance.Verdict.AT_HARAM) {
+        Spacer(Modifier.height(Space.Group))
+        Notice(
+            brief = stringResource(
+                R.string.qibla_rasd,
+                com.sajdatime.app.notify.TimeFormat.date(context, rasd.atZone(java.time.ZoneId.systemDefault()).toLocalDate()),
+                com.sajdatime.app.notify.TimeFormat.clock(context, rasd),
+            ),
+            tone = NoticeTone.QUIET,
+            icon = Icons.Outlined.Info,
+        )
+    }
     // When the position cannot be trusted, neither can the distance it gives ("About 0 miles" on 20 Dec 2026).
     if (!withheld) DetailsBlock(state = state, hasCompass = heading != null)
 
@@ -423,7 +454,7 @@ private fun dialMaxWidth(): Dp =
     minOf(320.dp, (LocalConfiguration.current.screenHeightDp * 0.36f).dp)
 
 @Composable
-private fun CompassDial(state: UiState, qiblaTrueBearing: Double, aligned: Boolean) {
+private fun CompassDial(state: UiState, qiblaTrueBearing: Double, aligned: Boolean, sunAzimuth: Double? = null) {
     val heading = state.compassHeading
     val scheme = MaterialTheme.colorScheme
 
@@ -539,6 +570,10 @@ private fun CompassDial(state: UiState, qiblaTrueBearing: Double, aligned: Boole
             // "The top of your phone": fixed, quiet, and only with a compass (without one the top is north
             // and there is no "you" to mark). On the bezel, so it takes the bezel's opposite on arrival.
             if (heading != null) drawTopMark(centre, radius, if (aligned) scheme.onPrimary else scheme.onSurfaceVariant)
+
+            // The sun, on the bezel at its true bearing (SunPosition), riding the ring like the letters. If the real sun
+            // is not where this mark is, the compass is off: a check no magnet can fool (Ali, 20 Dec 2026).
+            if (sunAzimuth != null) drawSun(centre, radius, dialRotation + sunAzimuth.toFloat(), gold, scheme.onSurface)
 
             // The hand, at the Qibla. It shares the ring's animated turn, so hand, mark and letters move
             // as one piece.
@@ -936,7 +971,7 @@ private fun DirectionBlock(state: UiState, qiblaTrueBearing: Double, aligned: Bo
  * on the dial to explain.
  */
 @Composable
-private fun DialLegend() {
+private fun DialLegend(showSun: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
 
     // Marks sized from the text line, so they grow with it.
@@ -989,7 +1024,62 @@ private fun DialLegend() {
                 drawTopMark(Offset(size.width / 2f, size.height * 0.2f + TOP_MARK_BASE * r), r, ink)
             }
         }
+        if (showSun) {
+            Key(stringResource(R.string.qibla_legend_sun)) {
+                val gold = kiswahGold()
+                val ink = scheme.onSurface
+                Canvas(Modifier.size(box)) {
+                    drawCircle(color = gold, radius = size.minDimension * 0.3f)
+                    drawCircle(
+                        color = ink,
+                        radius = size.minDimension * 0.3f,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.06f),
+                    )
+                }
+            }
+        }
     }
+}
+
+/** A small sun on the bezel at [bearingDegrees] on screen (0 = top), gold with an ink rim so it reads in light and dark. */
+private fun DrawScope.drawSun(centre: Offset, radius: Float, bearingDegrees: Float, fill: Color, rim: Color) {
+    val radians = Math.toRadians(bearingDegrees.toDouble() - 90.0)
+    val at = Offset(centre.x + radius * SUN_RING * cos(radians).toFloat(), centre.y + radius * SUN_RING * sin(radians).toFloat())
+    drawCircle(color = fill, radius = radius * SUN_SIZE, center = at)
+    drawCircle(
+        color = rim,
+        radius = radius * SUN_SIZE,
+        center = at,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = radius * 0.008f),
+    )
+}
+
+/** In the bezel band (0.89 to 1.0 resting), clear of the ticks (to 0.877) and the Kaaba mark (0.72). */
+private const val SUN_RING = 0.945f
+private const val SUN_SIZE = 0.04f
+
+/**
+ * Without a usable compass: how to find the Qibla from the sun, in words. Shown only when the sun is high enough to see and
+ * low enough to judge (SunPosition.turnFromSun); the turn is rounded to 5 degrees and said to be "about", because a person
+ * turns by eye.
+ */
+@Composable
+private fun SunGuidance(sky: SunPosition.Sky?, qiblaTrueBearing: Double) {
+    val turn = sky?.let { SunPosition.turnFromSun(it, qiblaTrueBearing) } ?: return
+    val rounded = (kotlin.math.round(kotlin.math.abs(turn) / 5.0) * 5).toInt()
+    Spacer(Modifier.height(Space.Related))
+    Text(
+        text = when {
+            rounded == 0 -> stringResource(R.string.qibla_sun_ahead)
+            rounded >= 180 -> stringResource(R.string.qibla_sun_behind)
+            turn < 0 -> stringResource(R.string.qibla_sun_left, rounded)
+            else -> stringResource(R.string.qibla_sun_right, rounded)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Why the Qibla screen is not pointing yet, apart from the position's verdict. */
