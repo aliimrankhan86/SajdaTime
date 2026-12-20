@@ -2462,12 +2462,27 @@ Sunni or Shia, and the madhab).
   Now 21.4225, 39.826167. Effect: 0.001° at London, 0.02° at Madinah, 1.2° at 5 km, 6° at 1 km, 16° from where Ali stood.
   Also the default location and `QiblaSensorDeviceTest`. All unit tests still pass, including the Aladhan agreement to 0.01°
   across ten cities. Regression test: `NearKaabaTest` "the 20 Dec field case".
-- **Recommended, Ali's decision (privacy):** ask for **precise location on the Qibla screen only, once, on the phone**. Coarse
-  location is blurred by about 2 km, which is why the hand cannot be trusted within about 30 km of the Kaaba (hotels in Makkah,
-  Aziziyah, Mina). Precise GPS (Google Maps placed Ali correctly) would make the hand right from roughly 1 km out. Inside a few
-  hundred metres no phone position is good enough (GPS among tall buildings is tens of metres out), so "face the Kaaba by sight"
-  stays. Cost: a second permission prompt, and the store listing and privacy page say "approximate location only", so both
-  change. Times still use coarse.
+- **DECIDED 20 Dec 2026 (Ali delegated it: "make the best decision ... as precise as possible for people far away or near ...
+  any miscalculation is not affordable"). One rule for everyone, built from the position's own error, not fixed distances:**
+  - Worst case error of the hand = atan(position accuracy / distance to the Kaaba). Android reports the accuracy with every fix
+    (`Location.accuracy`, metres). **Show the hand only if that is 5° or less** (the dial's own "facing" window). Otherwise no hand,
+    and say why. This replaces the fixed 5 km and 29 km in `NearKaaba`, and also covers the stale fix problem below.
+  - **Far from Makkah (nearly every user): nothing changes and nothing new is asked.** A coarse fix (about 2 km) passes the 5° rule
+    from about 23 km out. At 100 km the worst case is 1.1°, at Madinah 0.3°, in the UK 0.02°.
+  - **Within about 23 km of the Kaaba only: the Qibla screen asks once for precise location**, explaining why in one line. Used
+    only for the Qibla, read fresh while the screen is open, never stored, never in the background, times still use coarse.
+    With precise GPS (typically 10 to 50 m) the hand passes the rule from about 120 to 570 m out.
+  - **If precise is refused, or the fix is not good enough:** no hand. The notice says the position is too rough here and to face
+    the Kaaba by sight or turn on precise location. Never a guessed hand.
+  - **Inside a few hundred metres (in the Haram): always "face the Kaaba by sight"**, because no phone position is good enough there.
+  - **On the Qibla screen near the Kaaba, never use a stored or last known fix**: ask for a fresh one (this is how yesterday's hotel
+    reached the Haram).
+  - Compass: no change needed. On 20 Dec the S23's heading agreed with Google Maps within a few degrees. Google's Fused Orientation
+    Provider is NOT adopted (it would add a Google library for no measured gain).
+  - **Cost, accepted:** `ACCESS_FINE_LOCATION` is added. The store listing ("approximate location only") and privacy page must be
+    updated in six languages to say: precise location is asked only near Makkah, only for the Qibla, on the phone, never stored.
+    Play's Data safety form must say precise location is collected (on device, not shared). Ali presses Submit on those.
+- Worked numbers (5° rule): accuracy 2000 m needs 22.9 km, 500 m 5.7 km, 100 m 1.1 km, 50 m 570 m, 20 m 230 m, 10 m 115 m.
 - **Also found (not fixed, Ali's call):** a last known fix up to 24 hours old is used without a fresh one. Harmless for prayer
   times and for the Qibla far away, but it is how a hotel position reached the Haram. Option: when the last known fix is older than
   a few minutes, ask for a fresh one first (still coarse, still on the phone).
@@ -6307,6 +6322,9 @@ see §5.47). **Ship the `NearKaaba` part first and fast**, even if the S23 senso
    (`skkvt8auj74lbuqo`) if it is to hand. Write the numbers into §5.47.
 4. [ ] If notices still appear on the S23 with a healthy chip: then, and only then, propose Google's Fused Orientation Provider
    (§5.47, "Not done") to Ali. It adds a Play services library: his decision.
+4b. [ ] Build the DECIDED location rule in §5.47 (accuracy based 5° rule, precise location asked only within about 23 km, fresh fix,
+   never stored). Unit tests for the rule at every worked number. Emulator: grant, refuse, "approximate only" and no fix paths, with a
+   mock location in the Haram, in Aziziyah (6 km), in Jeddah (70 km) and in London. Update LISTING, privacy page and Data safety.
 5. [ ] Bump to 1.8.3 (versionCode 16). What's new in six languages: one line, Qibla steadier and a note when very close to the Kaaba.
 6. [ ] Open the PR. **Ali presses Merge.** Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**
 7. [ ] After live (Play "Updated on" moves past 16 Dec 2026): standard clean up (CLAUDE.md), overwrite this block, PROJECT_BRIEF,
