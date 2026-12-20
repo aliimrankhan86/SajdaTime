@@ -116,8 +116,8 @@ class QiblaSensorDeviceTest {
     private fun bearingByVectors(latitude: Double, longitude: Double): Double {
         val la = Math.toRadians(latitude)
         val lo = Math.toRadians(longitude)
-        val kLa = Math.toRadians(21.4224779)
-        val kLo = Math.toRadians(39.8251832)
+        val kLa = Math.toRadians(21.4225)
+        val kLo = Math.toRadians(39.826167)
         val kaaba = doubleArrayOf(cos(kLa) * cos(kLo), cos(kLa) * sin(kLo), sin(kLa))
         val north = doubleArrayOf(-sin(la) * cos(lo), -sin(la) * sin(lo), cos(la))
         val east = doubleArrayOf(-sin(lo), cos(lo), 0.0)

@@ -187,7 +187,7 @@ Sunrise is displayed but is never returned as "the next prayer" and is never not
 ### 3.9 Qibla
 
 The Qibla is the initial great-circle bearing from the user to the Kaaba
-(21.4224779 N, 39.8251832 E), measured clockwise from **true** north.
+(21.4225 N, 39.826167 E, the Kaaba itself; 39.8251832 until 20 Dec 2026, about 105 m west), measured clockwise from **true** north.
 
 Two things are easy to get wrong here, and both are handled:
 

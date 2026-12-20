@@ -18,8 +18,15 @@ import kotlin.math.abs
  */
 object QiblaEngine {
 
-    /** The Kaaba, Masjid al-Haram, Makkah. */
-    val KAABA = Coordinates(latitude = 21.4224779, longitude = 39.8251832)
+    /**
+     * The Kaaba itself, Masjid al-Haram, Makkah: 21°25′21.0″N 39°49′34.2″E (Wikipedia; latlong.net and the
+     * Bar Hebraeus gazetteer agree to within about 5 m).
+     *
+     * Until 20 Dec 2026 this was 21.4224779, 39.8251832, the point Google's Qibla Finder publishes, which is about
+     * 105 m WEST of the Kaaba, inside the mosque's western side. Harmless far away (0.001° at London) but it turns the
+     * bearing by 1.2° at 5 km, 6° at 1 km and about 17° at 350 m, where Ali stood on 20 Dec 2026 (HANDOVER §5.47).
+     */
+    val KAABA = Coordinates(latitude = 21.4225, longitude = 39.826167)
 
     /**
      * Initial great-circle bearing from [from] to the Kaaba, in degrees clockwise from

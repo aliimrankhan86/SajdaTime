@@ -42,4 +42,24 @@ class NearKaabaTest {
         assertTrue(NearKaaba.canConfirmFacing(QiblaEngine.distanceToKaabaKm(Coordinates(51.5072, -0.1276)))) // London
         assertTrue(NearKaaba.canConfirmFacing(null))
     }
+
+    /**
+     * Ali, 20 Dec 2026, about 350 m south of the Kaaba by the Clock Towers (Google Maps screenshot, HANDOVER §5.47).
+     * True Qibla there is about 355°. Live 1.8.2 said 262° from a coarse fix east of the Kaaba. With the corrected
+     * Kaaba point the bearing from his real spot is right, and the app still withholds the hand because a coarse fix
+     * cannot be trusted this close.
+     */
+    @Test
+    fun `the 20 Dec field case, south of the Kaaba by the Clock Towers`() {
+        val ali = Coordinates(21.4194, 39.8265)
+        assertEquals(355.0, QiblaEngine.bearingToKaaba(ali), 2.0)
+        assertTrue(NearKaaba.isTooClose(QiblaEngine.distanceToKaabaKm(ali)))
+        // The old point, 105 m west of the Kaaba, would have been 16 degrees out from here.
+        val oldPointBearing = Math.toDegrees(kotlin.math.atan2(
+            kotlin.math.sin(Math.toRadians(39.8251832 - 39.8265)) * kotlin.math.cos(Math.toRadians(21.4224779)),
+            kotlin.math.cos(Math.toRadians(21.4194)) * kotlin.math.sin(Math.toRadians(21.4224779)) -
+                kotlin.math.sin(Math.toRadians(21.4194)) * kotlin.math.cos(Math.toRadians(21.4224779)) * kotlin.math.cos(Math.toRadians(39.8251832 - 39.8265)),
+        )).let { (it + 360) % 360 }
+        assertEquals(339.0, oldPointBearing, 2.0)
+    }
 }

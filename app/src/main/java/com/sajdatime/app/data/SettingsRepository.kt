@@ -660,8 +660,8 @@ class SettingsRepository(private val context: Context) {
 
     private companion object {
         /** The Kaaba. Used only when no real location can be established. */
-        const val DEFAULT_LATITUDE = 21.4224779
-        const val DEFAULT_LONGITUDE = 39.8251832
+        const val DEFAULT_LATITUDE = 21.4225
+        const val DEFAULT_LONGITUDE = 39.826167
         const val DEFAULT_CITY = "Makkah"
     }
 

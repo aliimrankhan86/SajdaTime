@@ -752,7 +752,7 @@ marker says "Now", never "you can pray this now", and that distinction is the wh
 the wording survives review.
 
 ### 5.9 Qibla
-Initial **great-circle bearing** to the Kaaba (21.4224779 N, 39.8251832 E), in degrees from
+Initial **great-circle bearing** to the Kaaba (21.4225 N, 39.826167 E since 20 Dec 2026, §5.47), in degrees from
 **true** north. Magnetic declination comes from `android.hardware.GeomagneticField` (the
 platform's World Magnetic Model). Heading from `TYPE_ROTATION_VECTOR` with circular
 low-pass smoothing (factor 0.18) on the unit vector — smoothing the raw angle would break
@@ -2452,6 +2452,22 @@ Sunni or Shia, and the madhab).
   couple of km, and can be yesterday's hotel. The compass was not the fault this time (assumed: the "Facing" figure was not
   checked against Google Maps). The `NearKaaba` rule is the fix: inside 5 km, no hand. **This is the most urgent part of 1.8.3:
   it misleads anyone using the app in central Makkah now.**
+- **Google Maps check, 20 Dec 2026 18:09 (`docs/research/2026-12-20-kaaba-google-maps.jpg`, measured off the screenshot with
+  its 200 m scale bar, north up):** Ali was about 350 m south of the Kaaba, just north of the Clock Towers. True Qibla from there
+  is about 355°. Google's beam pointed about 11°, the app said "Facing 7°" and "Facing 8°" (18 minutes earlier, he may have
+  moved): **the compass agreed with Google's to within a few degrees, so the compass was not the fault.** The app's 262° was
+  about 95° wrong, all from the position. (Pixel measurements are approximate, ±5° and ±30 m.)
+- **Kaaba point corrected (verified against Wikipedia, latlong.net and a scholarly gazetteer, which agree within about 5 m):**
+  `QiblaEngine.KAABA` was 21.4224779, 39.8251832 (the point Google's Qibla Finder publishes), which is **105 m west of the Kaaba**.
+  Now 21.4225, 39.826167. Effect: 0.001° at London, 0.02° at Madinah, 1.2° at 5 km, 6° at 1 km, 16° from where Ali stood.
+  Also the default location and `QiblaSensorDeviceTest`. All unit tests still pass, including the Aladhan agreement to 0.01°
+  across ten cities. Regression test: `NearKaabaTest` "the 20 Dec field case".
+- **Recommended, Ali's decision (privacy):** ask for **precise location on the Qibla screen only, once, on the phone**. Coarse
+  location is blurred by about 2 km, which is why the hand cannot be trusted within about 30 km of the Kaaba (hotels in Makkah,
+  Aziziyah, Mina). Precise GPS (Google Maps placed Ali correctly) would make the hand right from roughly 1 km out. Inside a few
+  hundred metres no phone position is good enough (GPS among tall buildings is tens of metres out), so "face the Kaaba by sight"
+  stays. Cost: a second permission prompt, and the store listing and privacy page say "approximate location only", so both
+  change. Times still use coarse.
 - **Also found (not fixed, Ali's call):** a last known fix up to 24 hours old is used without a fresh one. Harmless for prayer
   times and for the Qibla far away, but it is how a hotel position reached the Haram. Option: when the last known fix is older than
   a few minutes, ask for a fresh one first (still coarse, still on the phone).
