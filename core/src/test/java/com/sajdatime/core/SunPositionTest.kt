@@ -89,6 +89,12 @@ class SunPositionTest {
         for (place in listOf(london, Coordinates(30.0444, 31.2357), Coordinates(33.6844, 73.0479))) {
             assertTrue("$place", SunPosition.rasdUsableFrom(place, may))
         }
+        // Planted-bug check M10 (20 Dec 2026): at the true moment the 80 degree rule already excludes every place where the
+        // shadow is more than 1 degree off, so the 1 degree rule was never exercised. An hour late the sun has moved about
+        // 15 degrees: the sun is still well up in London and Cairo, and the shadow check must be refused there.
+        for (place in listOf(london, Coordinates(30.0444, 31.2357))) {
+            assertTrue("$place an hour late", !SunPosition.rasdUsableFrom(place, may.plusSeconds(3_600)))
+        }
     }
 
     @Test
