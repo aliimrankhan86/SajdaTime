@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.core.SteadyAccuracyTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:30.656Z" hostname="vm" time="0.098">
+  <properties/>
+  <testcase name="a chip low most of the time gets the notice, though a good reading comes every two seconds" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.013"/>
+  <testcase name="one good opening reading is not a good history" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.005"/>
+  <testcase name="after losing the compass, the next reading starts afresh" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.001"/>
+  <testcase name="a chip doubtful between a quarter and half the time gets the same steady dial whichever reading it opened on" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.018"/>
+  <testcase name="a calibrated chip shows the facing level throughout" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.003"/>
+  <testcase name="the facing claim comes back only when the window is three quarters good again" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.002"/>
+  <testcase name="after calibrating, the dial and the facing claim come back together after a second and a half" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.003"/>
+  <testcase name="a chip that stays uncalibrated shows the notice throughout (the Redmi, 1 Dec 2026)" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.003"/>
+  <testcase name="losing the compass shows at once" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.001"/>
+  <testcase name="a genuine loss of calibration shows the notice within a second, and the facing claim goes first" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.002"/>
+  <testcase name="an uneven random flicker swaps the screen far less often than it flickers" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.015"/>
+  <testcase name="the first reading shows at once, good or bad" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.0"/>
+  <testcase name="a medium report withdraws the facing claim at once" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.001"/>
+  <testcase name="after a magnet goes, the dial returns at once but the facing claim waits a second" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.001"/>
+  <testcase name="nothing heard yet counts as doubt" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.001"/>
+  <testcase name="physical evidence of a wrong field asks for calibration on the same reading" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.001"/>
+  <testcase name="a chip good most of the time gets the dial back, though it opened on a low reading" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.006"/>
+  <testcase name="an even flicker gives the same screen whichever reading came first" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.018"/>
+  <testcase name="brief dips in a good chip neither take the dial away nor blink the facing claim" classname="com.sajdatime.core.SteadyAccuracyTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

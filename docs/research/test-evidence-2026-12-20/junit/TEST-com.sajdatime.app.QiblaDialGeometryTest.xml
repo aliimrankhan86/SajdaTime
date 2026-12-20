@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.app.QiblaDialGeometryTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:57.435Z" hostname="vm" time="0.009">
+  <properties/>
+  <testcase name="the top mark is small, on the centre line, and clear of the kaaba when the hand is under it" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <testcase name="the needle is a fine point where it meets the mark" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.006"/>
+  <testcase name="the hand is right across north, either way round" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <testcase name="the point is on the centre line and the blade runs straight to it" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <testcase name="the blade narrows all the way to the tip and the tail is the short end" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <testcase name="the ring never spins a whole turn when the heading crosses north" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <testcase name="without a compass the hand stands at the bearing from north" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <testcase name="nothing about the needle is wider than the one people could read" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <testcase name="the hand stands at the bearing minus the heading" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.001"/>
+  <testcase name="the tip ends inside the kaaba mark and short of the letters" classname="com.sajdatime.app.QiblaDialGeometryTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.app.CompassAccuracyTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:56.271Z" hostname="vm" time="0.003">
+  <properties/>
+  <testcase name="a disturbed magnet chip is believed when the rotation vector is silent or content" classname="com.sajdatime.app.CompassAccuracyTest" time="0.001"/>
+  <testcase name="nothing reported is unknown, not high" classname="com.sajdatime.app.CompassAccuracyTest" time="0.0"/>
+  <testcase name="only trusted readings can give direction or confirm arrival" classname="com.sajdatime.app.CompassAccuracyTest" time="0.001"/>
+  <testcase name="a disturbed field is never called high, and never hides a call to calibrate" classname="com.sajdatime.app.CompassAccuracyTest" time="0.0"/>
+  <testcase name="a field of the wrong strength is disturbed, a building's worth of difference is not" classname="com.sajdatime.app.CompassAccuracyTest" time="0.0"/>
+  <testcase name="a field near the strength limit does not flicker (1 Dec 2026)" classname="com.sajdatime.app.CompassAccuracyTest" time="0.0"/>
+  <testcase name="the worse of the two wins, whichever it is" classname="com.sajdatime.app.CompassAccuracyTest" time="0.001"/>
+  <testcase name="the Redmi's field that pointed up instead of down is caught though its strength passed" classname="com.sajdatime.app.CompassAccuracyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

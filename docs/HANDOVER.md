@@ -6414,6 +6414,10 @@ see §5.47). **Ship the `NearKaaba` part first and fast**, even if the S23 senso
    location, walk every path (allow precise, approximate only, refuse once, refuse twice so Settings opens, no fix, indoors) in the
    Haram, by the Clock Towers, Aziziyah, Jeddah and London; screenshots of each notice in light, dark, 2.0 text and Urdu RTL. Finish
    the store bullet lengths (LISTING.md "1.8.3 draft") and the Data safety answer. Ali presses Submit on those.
+**Test evidence (20 Dec 2026, 21:30):** `docs/research/test-evidence-2026-12-20/README.md`: clean rerun (core 320, app 391, wear
+27, 0 failures), every one of the 87 Qibla, compass and sun tests listed with its result, raw JUnit files, and 15 planted bugs
+all caught (two gaps found and closed on the way). Device tests compile but were NOT run (no emulator in the cloud).
+
 4d. [ ] Sun checks (§5.48, branch `claude/qibla-sun-checks`, draft PR 30, stacked on this one): run `QiblaSunDeviceTest`,
    screenshots, and on the S23 outdoors check the sun on the dial against the real sun. If it passes, merge PR 30 into this branch so
    1.8.3 carries it; if anything is doubtful, ship 1.8.3 without it (the position fix in Makkah is the urgent part).
