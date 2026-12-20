@@ -1,0 +1,165 @@
+package com.sajdatime.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.sajdatime.app.data.AppSettings
+import com.sajdatime.app.data.QiblaFix
+import com.sajdatime.app.ui.UiState
+import com.sajdatime.app.ui.qibla.QiblaBody
+import com.sajdatime.app.ui.theme.SajdaTimeTheme
+import com.sajdatime.app.ui.theme.ThemeChoice
+import com.sajdatime.core.CompassAccuracy
+import com.sajdatime.core.Coordinates
+import com.sajdatime.core.QiblaEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The Qibla screen for every QiblaGuidance verdict (Ali at the Kaaba, 20 Dec 2026, HANDOVER 5.47): the hand only where the
+ * position can be trusted, a plain instruction everywhere else, never a guessed direction, never a distance or bearing figure
+ * from a position that cannot be trusted.
+ *
+ * NOT RUN when it was written (no emulator in the cloud session). Run it, and take screenshots of each state in light, dark,
+ * 2.0 text and Urdu right to left, before the release.
+ */
+@RunWith(AndroidJUnit4::class)
+class QiblaGuidanceDeviceTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private var askedForPrecise = 0
+    private var retried = 0
+
+    private fun show(
+        stored: Coordinates,
+        fix: QiblaFix? = null,
+        precisePermission: Boolean = false,
+        finding: Boolean = false,
+        theme: ThemeChoice = ThemeChoice.LIGHT,
+        fontScale: Float = 1f,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+    ) {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale = fontScale),
+                LocalLayoutDirection provides direction,
+            ) {
+                SajdaTimeTheme(choice = theme) {
+                    Box(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background)) {
+                        QiblaBody(
+                            state = UiState(
+                                loading = false,
+                                settings = AppSettings(onboardingComplete = true, coordinates = stored, cityName = "Here"),
+                                compassHeading = 40.0,
+                                compassAccuracy = CompassAccuracy.HIGH,
+                                qiblaBearing = QiblaEngine.bearingToKaaba(stored),
+                                qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(stored),
+                                qiblaFix = fix,
+                                precisePermission = precisePermission,
+                                findingQiblaFix = finding,
+                            ),
+                            onUseGps = {},
+                            onSearchCity = {},
+                            onRequestPrecise = { askedForPrecise++ },
+                            onRetryFix = { retried++ },
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun text(id: Int) = context.getString(id)
+    private fun count(id: Int) = compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().size
+    private fun dials() = compose.onAllNodesWithTag("qibla_dial", useUnmergedTree = true).fetchSemanticsNodes().size
+
+    private val clockTowers = Coordinates(21.4194, 39.8265) // where Ali stood, about 350 m south of the Kaaba
+    private val aziziyah = Coordinates(21.4100, 39.8840)
+    private val london = Coordinates(51.5074, -0.1278)
+
+    private fun noDirection() {
+        assertEquals(0, dials())
+        assertEquals(0, count(R.string.qibla_calibrate))
+    }
+
+    @Test
+    fun londonShowsTheDialWithNothingAsked() {
+        show(london)
+        assertEquals(1, dials())
+        assertEquals(0, count(R.string.qibla_need_precise))
+    }
+
+    @Test
+    fun makkahWithApproximateLocationAsksForPreciseAndShowsNoDirection() {
+        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false))
+        noDirection()
+        assertEquals(1, count(R.string.qibla_need_precise))
+        compose.onNodeWithText(text(R.string.qibla_use_precise)).performClick()
+        assertEquals(1, askedForPrecise)
+    }
+
+    @Test
+    fun aziziyahWithAGoodPreciseFixShowsTheDial() {
+        show(aziziyah, fix = QiblaFix(aziziyah, 15.0, precise = true), precisePermission = true)
+        assertEquals(1, dials())
+    }
+
+    @Test
+    fun byTheClockTowersWithBouncingGpsSaysFaceTheKaabaOrFollowTheRows() {
+        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true), precisePermission = true)
+        noDirection()
+        assertEquals(1, count(R.string.qibla_at_haram))
+    }
+
+    @Test
+    fun whileFindingAFixItSaysSoAndShowsNoDirection() {
+        show(aziziyah, precisePermission = true, finding = true)
+        noDirection()
+        assertEquals(1, count(R.string.qibla_finding_fix))
+    }
+
+    @Test
+    fun aPoorPreciseFixAwayFromTheHaramOffersTryAgain() {
+        show(aziziyah, fix = QiblaFix(aziziyah, 400.0, precise = true), precisePermission = true)
+        noDirection()
+        compose.onNodeWithText(text(R.string.qibla_try_again)).performClick()
+        assertEquals(1, retried)
+    }
+
+    @Test
+    fun noBearingOrDistanceFiguresWhenWithheld() {
+        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false))
+        assertTrue(compose.onAllNodesWithText("from north", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("from here", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun readsInDarkLargeTextAndRightToLeft() {
+        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true), precisePermission = true,
+            theme = ThemeChoice.DARK, fontScale = 2f, direction = LayoutDirection.Rtl)
+        assertEquals(1, count(R.string.qibla_at_haram))
+    }
+}

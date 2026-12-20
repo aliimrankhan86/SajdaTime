@@ -78,6 +78,29 @@ class MainActivity : ComponentActivity() {
         viewModel.refreshLocation()
     }
 
+    /**
+     * Precise location, asked only from the Qibla screen near Makkah (QiblaGuidance). Android 12+ needs the approximate
+     * permission in the same request; the person can still choose approximate only. Either way the Qibla fix is retaken.
+     */
+    private val preciseLocationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        if (results.values.none { it } && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            // Refused for good earlier: the system no longer shows the prompt, so open this app's settings page instead.
+            startActivity(
+                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.fromParts("package", packageName, null)),
+            )
+        }
+        viewModel.refreshQiblaFixIfNeeded(force = true)
+    }
+
+    private fun requestPreciseLocation() {
+        preciseLocationPermission.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+        )
+    }
+
     /** True between the end of setup and the system's answer to the notification prompt. */
     private var awaitingSetupNotificationResult = false
 
@@ -326,6 +349,8 @@ class MainActivity : ComponentActivity() {
                                 onRefreshLocation = ::requestLocation,
                                 onSearchCity = viewModel::searchCity,
                                 onQiblaVisible = viewModel::setQiblaVisible,
+                                onRequestPreciseLocation = ::requestPreciseLocation,
+                                onRetryQiblaFix = { viewModel.refreshQiblaFixIfNeeded(force = true) },
                                 onSetThemeChoice = viewModel::setThemeChoice,
                                 onDismissExactAlarmNotice = viewModel::dismissExactAlarmNotice,
                                 onDismissMethodNotice = viewModel::dismissMethodNotice,

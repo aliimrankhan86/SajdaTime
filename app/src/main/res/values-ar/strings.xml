@@ -162,7 +162,12 @@
     <string name="qibla_turn_right">استدر يمينًا \u2066%1$d°\u2069</string>
     <string name="qibla_no_compass">اتجه إلى \u2066%1$d°\u2069 من الشمال الحقيقي</string>
     <string name="qibla_calibrate">تحتاج البوصلة إلى معايرة. أبعد هاتفك عن المغناطيس والمعادن، وحرّكه على شكل الرقم ثمانية بضع مرات.</string>
-    <string name="qibla_too_close">أنت قريب جدًا من الكعبة. موقع هاتفك غير دقيق بما يكفي لتحديد الاتجاه من هنا، فتوجّه إلى الكعبة نفسها.</string>
+    <string name="qibla_need_precise">موقعك غير دقيق بما يكفي لتحديد اتجاه الكعبة من هنا. اسمح بالموقع الدقيق للقبلة، أو توجّه إلى الكعبة إن كنت تراها.</string>
+    <string name="qibla_use_precise">استخدام الموقع الدقيق</string>
+    <string name="qibla_finding_fix">جارٍ تحديد موقعك بدقة. يكون ذلك أفضل في الخارج أو قرب نافذة.</string>
+    <string name="qibla_fix_not_good">موقعك ليس دقيقًا بما يكفي بعد لتحديد اتجاه الكعبة. انتقل إلى الخارج أو قرب نافذة، ثم حاول مرة أخرى.</string>
+    <string name="qibla_try_again">حاول مرة أخرى</string>
+    <string name="qibla_at_haram">أنت في المسجد الحرام. توجّه إلى الكعبة، أو اتبع صفوف الصلاة فهي متجهة إليها.</string>
     <string name="qibla_sensor_missing">لا يحتوي هذا الهاتف على بوصلة، لذا يمكننا أن نعطيك الزاوية لكن لا يمكننا أن نشير إلى الاتجاه.</string>
     <string name="qibla_accuracy_medium">حرّك هاتفك على شكل الرقم 8 للحصول على قراءة أكثر ثباتًا.</string>
 

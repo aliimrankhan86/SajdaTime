@@ -18,8 +18,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
+/** A position for the Qibla screen only: where, Android's own 68% accuracy radius in metres, and whether it was precise. */
+data class QiblaFix(val coordinates: Coordinates, val accuracyM: Double, val precise: Boolean)
+
 /**
- * Approximate location, read on demand while the app is in the foreground.
+ * Approximate location, read on demand while the app is in the foreground. (Precise only for the Qibla near Makkah: [qiblaFix].)
  *
  * ponytail: platform LocationManager rather than Play Services FusedLocationProvider.
  * One fewer proprietary dependency, works on de-Googled devices, and coarse accuracy is
@@ -87,9 +90,9 @@ class LocationRepository(private val context: Context) {
             .maxByOrNull { it.time }
 
     @SuppressLint("MissingPermission")
-    private suspend fun requestSingleFix(manager: LocationManager): Location? =
+    private suspend fun requestSingleFix(manager: LocationManager, only: String? = null): Location? =
         suspendCancellableCoroutine { continuation ->
-            val provider = when {
+            val provider = only ?: when {
                 manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
                     LocationManager.NETWORK_PROVIDER
                 manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
@@ -129,7 +132,40 @@ class LocationRepository(private val context: Context) {
 
     private fun Location.toCoordinates() = Coordinates(latitude, longitude)
 
+    /** True if the person allowed precise location (Android 12+ lets them allow approximate only). */
+    fun hasPrecisePermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /**
+     * A fresh position for the Qibla only, with Android's own accuracy figure. Never the stored position and never a fix
+     * older than [QIBLA_FRESH_MS]: on 20 Dec 2026 a stale or blurred fix put Ali on the wrong side of the Kaaba. With precise
+     * permission it asks the GPS first (it sees the sky, the network guesses), then falls back. Nothing is kept: the result
+     * lives in the screen's state and goes when the Qibla screen closes.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun qiblaFix(timeoutMs: Long = 20_000): QiblaFix? {
+        if (!hasPermission()) return null
+        val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
+        val precise = hasPrecisePermission()
+        val recent = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .filter { it.hasAccuracy() && ageMs(it) < QIBLA_FRESH_MS }
+            .minByOrNull { it.accuracy }
+        val fresh = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            withTimeoutOrNull(timeoutMs) { requestSingleFix(manager, LocationManager.GPS_PROVIDER) }
+        } else {
+            null
+        } ?: withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }
+        val best = listOfNotNull(fresh, recent).filter { it.hasAccuracy() }.minByOrNull { it.accuracy } ?: return null
+        return QiblaFix(best.toCoordinates(), best.accuracy.toDouble(), precise)
+    }
+
+    private fun ageMs(location: Location): Long =
+        (android.os.SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000L
+
     private companion object {
         const val STALE_FIX_MS = 24L * 60 * 60 * 1000
+        const val QIBLA_FRESH_MS = 60_000L
     }
 }

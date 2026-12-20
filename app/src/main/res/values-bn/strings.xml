@@ -153,7 +153,12 @@
     <string name="qibla_turn_right">ডানে %1$d° ঘুরুন</string>
     <string name="qibla_no_compass">প্রকৃত উত্তর থেকে %1$d° দিকে মুখ করুন</string>
     <string name="qibla_calibrate">কম্পাস ঠিক করা দরকার। ফোনটি চুম্বক ও ধাতু থেকে দূরে রেখে কয়েকবার 8 এর আকারে ঘোরান।</string>
-    <string name="qibla_too_close">আপনি কাবার খুব কাছে আছেন। এখান থেকে দিক দেখানোর জন্য ফোনের অবস্থান যথেষ্ট নির্ভুল নয়, তাই সরাসরি কাবার দিকে মুখ করুন।</string>
+    <string name="qibla_need_precise">এখান থেকে কাবার দিক দেখানোর জন্য আপনার অবস্থান যথেষ্ট নির্ভুল নয়। কিবলার জন্য নির্ভুল অবস্থানের অনুমতি দিন, অথবা কাবা দেখতে পেলে সেদিকে মুখ করুন।</string>
+    <string name="qibla_use_precise">নির্ভুল অবস্থান ব্যবহার করুন</string>
+    <string name="qibla_finding_fix">আপনার সঠিক অবস্থান খোঁজা হচ্ছে। খোলা জায়গায় বা জানালার কাছে সবচেয়ে ভালো হয়।</string>
+    <string name="qibla_fix_not_good">কাবার দিক দেখানোর জন্য আপনার অবস্থান এখনও যথেষ্ট নির্ভুল নয়। খোলা জায়গায় বা জানালার কাছে গিয়ে আবার চেষ্টা করুন।</string>
+    <string name="qibla_try_again">আবার চেষ্টা করুন</string>
+    <string name="qibla_at_haram">আপনি মসজিদুল হারামে আছেন। কাবার দিকে মুখ করুন, অথবা নামাজের কাতার অনুসরণ করুন, যা কাবার দিকে মুখ করা।</string>
     <string name="qibla_sensor_missing">এই ফোনে কম্পাস নেই, তাই আমরা কোণটি বলতে পারি কিন্তু দিক দেখাতে পারি না।</string>
     <string name="qibla_accuracy_medium">আরও স্থির ফল পেতে ফোনটি 8 সংখ্যার মতো করে নাড়ান।</string>
 

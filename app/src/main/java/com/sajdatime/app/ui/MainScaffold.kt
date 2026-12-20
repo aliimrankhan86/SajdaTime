@@ -138,6 +138,8 @@ fun MainScaffold(
     onRefreshLocation: () -> Unit,
     onSearchCity: (String) -> Unit,
     onQiblaVisible: (Boolean) -> Unit,
+    onRequestPreciseLocation: () -> Unit = {},
+    onRetryQiblaFix: () -> Unit = {},
     onSetThemeChoice: (ThemeChoice) -> Unit,
     onDismissExactAlarmNotice: () -> Unit,
     onDismissMethodNotice: () -> Unit,
@@ -315,7 +317,13 @@ fun MainScaffold(
                     )
 
                     Destination.QIBLA -> ReadingFrame {
-                        QiblaScreen(state = state, onUseGps = onRefreshLocation, onSearchCity = onSearchCity)
+                        QiblaScreen(
+                            state = state,
+                            onUseGps = onRefreshLocation,
+                            onSearchCity = onSearchCity,
+                            onRequestPrecise = onRequestPreciseLocation,
+                            onRetryFix = onRetryQiblaFix,
+                        )
                     }
 
                     Destination.PRAYERS -> ReadingFrame {

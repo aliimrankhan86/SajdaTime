@@ -21,6 +21,7 @@ import com.sajdatime.core.PrayerEngine
 import com.sajdatime.core.PrayerSlot
 import com.sajdatime.core.currentForDisplay
 import com.sajdatime.core.QiblaEngine
+import com.sajdatime.core.QiblaGuidance
 import com.sajdatime.core.Sect
 import com.sajdatime.app.data.AlertStyle
 import com.sajdatime.app.data.BuiltInAdhan
@@ -195,6 +196,10 @@ data class UiState(
     /** Qibla bearing in degrees from true north. Null until a location is known. */
     val qiblaBearing: Double? = null,
     val qiblaDistanceKm: Double? = null,
+    /** A fresh fix taken for the Qibla screen only (LocationRepository.qiblaFix). Null until asked for; never stored. */
+    val qiblaFix: com.sajdatime.app.data.QiblaFix? = null,
+    val findingQiblaFix: Boolean = false,
+    val precisePermission: Boolean = false,
     /**
      * Present only while the user's own calendar is inside Ramadan or in the 3 days before it
      * ([com.sajdatime.core.RamadanInfo.showsNotice]). Null the rest of the year, so nothing
@@ -664,9 +669,13 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
 
         val coordinates = _state.value.settings.coordinates
         if (!visible || coordinates == null) {
-            _state.update { it.copy(compassHeading = null) }
+            qiblaFixJob?.cancel()
+            // The Qibla fix is for this visit only: dropped when the screen closes, never stored.
+            _state.update { it.copy(compassHeading = null, qiblaFix = null, findingQiblaFix = false) }
             return
         }
+        // Before the compass check: a phone with no compass still shows the written bearing, which needs a good position too.
+        refreshQiblaFixIfNeeded()
 
         if (!compassRepository.hasCompass()) {
             _state.update {
@@ -693,9 +702,36 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var qiblaFixJob: Job? = null
+
+    /**
+     * Takes a fresh fix for the Qibla when the stored position cannot be trusted to point the way (QiblaGuidance): in
+     * practice only near Makkah, or after a searched city. Far away nothing is read and nothing is asked.
+     */
+    fun refreshQiblaFixIfNeeded(force: Boolean = false) {
+        val coordinates = _state.value.settings.coordinates ?: return
+        val precise = locationRepository.hasPrecisePermission()
+        _state.update { it.copy(precisePermission = precise) }
+        val stored = QiblaGuidance.verdict(
+            distanceM = QiblaEngine.distanceToKaabaKm(coordinates) * 1000,
+            accuracyM = null,
+            preciseFix = false,
+            precisePermission = precise,
+        )
+        if (!force && stored == QiblaGuidance.Verdict.SHOW) return
+        if (!locationRepository.hasPermission()) return
+        qiblaFixJob?.cancel()
+        qiblaFixJob = viewModelScope.launch {
+            _state.update { it.copy(findingQiblaFix = true) }
+            val fix = locationRepository.qiblaFix()
+            _state.update { it.copy(qiblaFix = fix ?: it.qiblaFix, findingQiblaFix = false) }
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         compassJob?.cancel()
+        qiblaFixJob?.cancel()
     }
 
     // --- recalculation ---------------------------------------------------------------

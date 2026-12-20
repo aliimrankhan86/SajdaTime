@@ -165,6 +165,23 @@ and was only confirmed after saving.
 The current listing is the 1.8.0 block below. It went to Google with 1.8.1 on 2 Dec 2026 (1.8.1 replaced 1.8.0 in review).
 Every older listing was removed from this file on 2 Dec 2026 to keep it current; git history holds them.
 
+### 1.8.3 draft (20 Dec 2026, NOT FINAL): the privacy bullet changes because precise location is now asked near Makkah
+
+Replace the "Approximate location..." bullet in each full description with the line below. Measured by script: en 4027, tr 4037,
+id 4045, bn 4020 are OVER 4000, so tighten other wording by the overflow before pasting (Ali's rule, 26 Nov: keep every feature);
+ar 3638 and ur 3971 fit as they are. Re-measure after editing. Translations by Claude, checked by Claude, no native review.
+
+- en: • Approximate location while the app is open (precise only for the Qibla near Makkah, if you allow it), or type your town. Coordinates never go to the developer or usage counts
+- ar: • موقع تقريبي يُقرأ والتطبيق مفتوح (والدقيق للقبلة قرب مكة فقط إن سمحت)، أو اكتب بلدتك. لا تصل إحداثياتك إلى المطوّر ولا إلى إحصاءات الاستخدام
+- ur: • اندازاً مقام، صرف ایپ کھلی ہونے پر (مکہ کے قریب قبلہ کے لیے، آپ کی اجازت سے، درست مقام)، یا اپنے شہر کا نام لکھیں۔ کوآرڈینیٹس نہ ڈویلپر کو جاتے ہیں نہ استعمال کے اعداد میں
+- tr: • Uygulama açıkken yaklaşık konum (Mekke yakınında, izin verirseniz yalnızca kıble için hassas konum) ya da şehrinizi yazın. Koordinatlar geliştiriciye ya da sayımlara gitmez
+- id: • Perkiraan lokasi saat aplikasi terbuka (lokasi akurat hanya untuk kiblat dekat Makkah, bila Anda izinkan), atau ketik kota. Koordinat tak dikirim ke pengembang atau data penggunaan
+- bn: • অ্যাপ খোলা থাকলে আনুমানিক অবস্থান (মক্কার কাছে অনুমতি দিলে শুধু কিবলার জন্য নির্ভুল অবস্থান), অথবা শহরের নাম লিখুন। স্থানাঙ্ক কখনো ডেভেলপার বা ব্যবহার গণনায় যায় না
+
+What's new (en draft, translate on release day): "The Qibla is more accurate, especially near Makkah. Close to the Kaaba it now asks for precise location, or tells you to face the Kaaba, instead of guessing."
+
+Data safety: add Location → Precise location: collected, not shared, processed on the device, optional, App functionality.
+
 ### 1.8.2 What's new (16 Dec 2026, a design improvement only; the FULL DESCRIPTION IS NOT TOUCHED and stays the 1.8.0 text below)
 
 **What's new** `143 / 500`. Ali, 16 Dec 2026: the description stays about the app and its features, this release is only the

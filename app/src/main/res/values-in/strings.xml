@@ -141,7 +141,12 @@
     <string name="qibla_turn_right">Putar ke kanan %1$d°</string>
     <string name="qibla_no_compass">Hadap %1$d° dari utara sejati</string>
     <string name="qibla_calibrate">Kompas perlu dikalibrasi. Jauhkan ponsel Anda dari magnet dan logam, lalu gerakkan membentuk angka delapan beberapa kali.</string>
-    <string name="qibla_too_close">Anda sangat dekat dengan Ka\'bah. Lokasi ponsel Anda tidak cukup tepat untuk menunjukkan arah dari sini, jadi hadaplah langsung ke Ka\'bah.</string>
+    <string name="qibla_need_precise">Posisi Anda terlalu kasar untuk menunjukkan arah Ka\'bah dari sini. Izinkan lokasi akurat untuk kiblat, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>
+    <string name="qibla_use_precise">Gunakan lokasi akurat</string>
+    <string name="qibla_finding_fix">Mencari posisi tepat Anda. Paling baik di luar ruangan atau dekat jendela.</string>
+    <string name="qibla_fix_not_good">Posisi Anda belum cukup tepat untuk menunjukkan arah Ka\'bah. Pindahlah ke luar ruangan atau dekat jendela, lalu coba lagi.</string>
+    <string name="qibla_try_again">Coba lagi</string>
+    <string name="qibla_at_haram">Anda berada di Masjidil Haram. Hadaplah Ka\'bah, atau ikuti shaf salat yang menghadap ke sana.</string>
     <string name="qibla_sensor_missing">Ponsel ini tidak punya kompas, jadi kami bisa memberi sudutnya tetapi tidak bisa menunjukkan arahnya.</string>
     <string name="qibla_accuracy_medium">Gerakkan ponsel Anda membentuk angka delapan agar hasilnya lebih stabil.</string>
 
