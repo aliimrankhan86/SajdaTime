@@ -152,7 +152,7 @@
     <string name="qibla_fix_unavailable">آپ کا موجودہ مقام معلوم نہیں ہو سکا۔ لوکیشن آن کریں، یا اگر آپ ابھی بھی وہیں ہیں تو اپنا محفوظ مقام، %1$s، استعمال کریں۔</string>
     <string name="qibla_use_saved">محفوظ مقام استعمال کریں</string>
     <string name="qibla_legend_sun">سورج</string>
-    <string name="qibla_sun_check">ڈائل پر سورج اصل سورج کی سیدھ میں ہونا چاہیے۔ اگر نہیں ہے تو کمپاس درست نہیں۔</string>
+    <string name="qibla_sun_check">ڈائل پر سورج اصل سورج کی سیدھ میں ہونا چاہیے۔ اگر نہیں ہے تو کمپاس یا فون کی گھڑی درست نہیں۔</string>
     <string name="qibla_sun_left">کمپاس کے بغیر: سورج کی طرف رخ کریں، پھر تقریباً %1$d° بائیں مڑیں۔</string>
     <string name="qibla_sun_right">کمپاس کے بغیر: سورج کی طرف رخ کریں، پھر تقریباً %1$d° دائیں مڑیں۔</string>
     <string name="qibla_sun_ahead">کمپاس کے بغیر: قبلہ سورج کی سمت ہے۔ سورج کی طرف رخ کریں۔</string>

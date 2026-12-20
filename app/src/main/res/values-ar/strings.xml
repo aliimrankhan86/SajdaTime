@@ -170,7 +170,7 @@
     <string name="qibla_fix_unavailable">تعذّرت قراءة موقعك الحالي. شغّل الموقع، أو استخدم مكانك المحفوظ، %1$s، إن كنت لا تزال فيه.</string>
     <string name="qibla_use_saved">استخدام المكان المحفوظ</string>
     <string name="qibla_legend_sun">الشمس</string>
-    <string name="qibla_sun_check">يجب أن تطابق الشمس على القرص الشمس الحقيقية. إن لم تطابقها فالبوصلة غير دقيقة.</string>
+    <string name="qibla_sun_check">يجب أن تطابق الشمس على القرص الشمس الحقيقية. إن لم تطابقها فالبوصلة أو ساعة الهاتف غير دقيقة.</string>
     <string name="qibla_sun_left">دون البوصلة: استقبل الشمس، ثم استدر نحو %1$d° إلى يسارك.</string>
     <string name="qibla_sun_right">دون البوصلة: استقبل الشمس، ثم استدر نحو %1$d° إلى يمينك.</string>
     <string name="qibla_sun_ahead">دون البوصلة: القبلة باتجاه الشمس. استقبل الشمس.</string>

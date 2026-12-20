@@ -149,7 +149,7 @@
     <string name="qibla_fix_unavailable">Posisi Anda saat ini tidak dapat dibaca. Nyalakan lokasi, atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
     <string name="qibla_use_saved">Gunakan tempat tersimpan</string>
     <string name="qibla_legend_sun">Matahari</string>
-    <string name="qibla_sun_check">Matahari di piringan harus sejajar dengan matahari sebenarnya. Jika tidak, kompas meleset.</string>
+    <string name="qibla_sun_check">Matahari di piringan harus sejajar dengan matahari sebenarnya. Jika tidak, kompas atau jam ponsel meleset.</string>
     <string name="qibla_sun_left">Tanpa kompas: hadaplah matahari, lalu berputarlah sekitar %1$d° ke kiri.</string>
     <string name="qibla_sun_right">Tanpa kompas: hadaplah matahari, lalu berputarlah sekitar %1$d° ke kanan.</string>
     <string name="qibla_sun_ahead">Tanpa kompas: kiblat searah dengan matahari. Hadaplah matahari.</string>

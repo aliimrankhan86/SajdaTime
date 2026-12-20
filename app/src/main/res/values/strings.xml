@@ -289,7 +289,7 @@
     <string name="qibla_fix_unavailable">Could not read your current position. Turn on location, or use your saved place, %1$s, if you are still there.</string>
     <string name="qibla_use_saved">Use saved place</string>
     <string name="qibla_legend_sun">The sun</string>
-    <string name="qibla_sun_check">The sun on the dial should line up with the real sun. If it does not, the compass is off.</string>
+    <string name="qibla_sun_check">The sun on the dial should line up with the real sun. If it does not, the compass or the phone\'s clock is off.</string>
     <string name="qibla_sun_left">Without the compass: face the sun, then turn about %1$d° to your left.</string>
     <string name="qibla_sun_right">Without the compass: face the sun, then turn about %1$d° to your right.</string>
     <string name="qibla_sun_ahead">Without the compass: the Qibla is towards the sun. Face the sun.</string>

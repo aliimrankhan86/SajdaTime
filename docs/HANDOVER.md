@@ -2569,11 +2569,18 @@ else to go on). All three use one piece of maths, `core/SunPosition.kt` (NOAA / 
 - adhan-java's own sunrise and sunset (already checked against reference timetables) in Makkah, London, Jakarta and Oslo across four
   seasons: the sun is at -0.833° at those moments within adhan's one minute rounding.
 - Rasd al-Qibla computed: 28 May 2026 12:17:59 and 15 Jul 2026 12:26:42 Makkah time (2027: 28 May, 16 Jul; 2028: 27 May, 15 Jul),
-  matching the published 27/28 May 12:18 and 15/16 July 12:27. At that moment the sun's azimuth is within 0.6° of the reverse of
-  the Qibla bearing from Madinah, Cairo, Islamabad and London.
+  matching the published 27/28 May 12:18 and 15/16 July 12:27. At that moment the sun's azimuth equals the Qibla bearing (so shadows point
+  away from it) within 0.6° from Cairo, Islamabad and London.
 - `SunPositionTest` 7 tests, all core 319 and app 386 unit tests, lint 0 errors, androidTest compiles, debug APK builds.
 - **Not run:** `QiblaSunDeviceTest` (no emulator in the cloud). Screenshots of the dial with the sun in light, dark, 2.0 text and RTL.
 - Translations by Claude, checked by Claude (six languages), no native review.
+
+**Independent review (Fable, 20 Dec 2026): maths sound (own port and the ephem library, 20,000 cases 1960 to 2050, largest
+difference 0.017°). Fixed the same day:** (1) the Rasd notice was false near Makkah (the sun is only within about 0.09° of the
+Kaaba's zenith: Mina 43° off, Arafat 18°, Jeddah 6.6°) and useless where the sun is down or too high: now shown only where the
+shadow at that moment is within 1° of the true direction and the sun is 3° to 80° up (`SunPosition.rasdUsableFrom`, tested);
+(2) the "compass is off" line now stops above 65° elevation, as the guidance does; (3) Turkish reworded with no suffix after the
+time; (4) the time is rounded to the minute (12:18, not 12:17); the check line also names the phone's clock as a possible cause.
 
 Not done: no notification for Rasd al-Qibla (would need a new channel, Ali's call). Store listing does not mention the sun checks
 yet (the full descriptions have no room: see LISTING.md 1.8.3 draft).

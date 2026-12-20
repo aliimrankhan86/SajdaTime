@@ -161,7 +161,7 @@
     <string name="qibla_fix_unavailable">আপনার বর্তমান অবস্থান পড়া যায়নি। লোকেশন চালু করুন, অথবা এখনও সেখানে থাকলে আপনার সংরক্ষিত স্থান, %1$s, ব্যবহার করুন।</string>
     <string name="qibla_use_saved">সংরক্ষিত স্থান ব্যবহার করুন</string>
     <string name="qibla_legend_sun">সূর্য</string>
-    <string name="qibla_sun_check">ডায়ালের সূর্য আসল সূর্যের সাথে এক রেখায় থাকা উচিত। না থাকলে কম্পাস ভুল দেখাচ্ছে।</string>
+    <string name="qibla_sun_check">ডায়ালের সূর্য আসল সূর্যের সাথে এক রেখায় থাকা উচিত। না থাকলে কম্পাস বা ফোনের ঘড়ি ভুল।</string>
     <string name="qibla_sun_left">কম্পাস ছাড়া: সূর্যের দিকে মুখ করুন, তারপর প্রায় %1$d° বাঁয়ে ঘুরুন।</string>
     <string name="qibla_sun_right">কম্পাস ছাড়া: সূর্যের দিকে মুখ করুন, তারপর প্রায় %1$d° ডানে ঘুরুন।</string>
     <string name="qibla_sun_ahead">কম্পাস ছাড়া: কিবলা সূর্যের দিকে। সূর্যের দিকে মুখ করুন।</string>

@@ -124,6 +124,19 @@ object SunPosition {
             !it.isBefore(now.minusSeconds(3_600)) && abs(it.epochSecond - now.epochSecond) <= daysAhead * 86_400
         }
 
+    /**
+     * Whether the Rasd al-Qibla shadow check is true and usable from [where] at [moment] (independent review, 20 Dec 2026):
+     * the sun is only within about 0.09° of the Kaaba's zenith, so near Makkah the shadow can point tens of degrees off,
+     * and with a high sun the shadow is too short to read, or with the sun down there is none. Mentioned only where the
+     * shadow is within [RASD_MAX_ERROR_DEGREES] of the true direction and the sun is between 3° and 80° up.
+     */
+    fun rasdUsableFrom(where: Coordinates, moment: Instant): Boolean {
+        val sky = at(moment, where)
+        if (sky.elevation < 3.0 || sky.elevation > 80.0) return false
+        return kotlin.math.abs(QiblaEngine.relativeTurn(sky.azimuth, QiblaEngine.bearingToKaaba(where))) <= RASD_MAX_ERROR_DEGREES
+    }
+
+    const val RASD_MAX_ERROR_DEGREES = 1.0
     const val MIN_ELEVATION = 5.0
     const val MAX_ELEVATION = 65.0
 

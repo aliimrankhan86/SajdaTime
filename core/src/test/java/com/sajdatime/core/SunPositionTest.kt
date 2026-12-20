@@ -67,13 +67,27 @@ class SunPositionTest {
     }
 
     @Test
-    fun `at Rasd al-Qibla the sun stands exactly opposite the Qibla, wherever it is up`() {
+    fun `at Rasd al-Qibla the sun's bearing is the Qibla bearing, so shadows point away from it, far from Makkah`() {
         val may = SunPosition.rasdAlQibla(2026)[0]
         for (place in listOf(Coordinates(24.4672, 39.6111), Coordinates(30.0444, 31.2357), Coordinates(33.6844, 73.0479), london)) {
             val sky = SunPosition.at(may, place)
             if (sky.elevation < 0) continue
             val qibla = QiblaEngine.bearingToKaaba(place)
             assertEquals("$place", 0.0, QiblaEngine.relativeTurn(sky.azimuth, qibla), 0.6)
+        }
+    }
+
+    @Test
+    fun `the Rasd shadow check is offered only where it is true and readable`() {
+        val may = SunPosition.rasdAlQibla(2026)[0]
+        // Review figures: Mina 43 degrees off, Arafat 18, Jeddah 6.6, Taif 6.4. Sun too high within about 550 km.
+        for (place in listOf(Coordinates(21.4131, 39.8730), Coordinates(21.3549, 39.9841), Coordinates(21.5433, 39.1728),
+            Coordinates(21.2703, 40.4158), Coordinates(24.4672, 39.6111))) {
+            assertTrue("$place", !SunPosition.rasdUsableFrom(place, may))
+        }
+        assertTrue("New York: sun below 3 degrees", !SunPosition.rasdUsableFrom(Coordinates(40.7128, -74.0060), may))
+        for (place in listOf(london, Coordinates(30.0444, 31.2357), Coordinates(33.6844, 73.0479))) {
+            assertTrue("$place", SunPosition.rasdUsableFrom(place, may))
         }
     }
 

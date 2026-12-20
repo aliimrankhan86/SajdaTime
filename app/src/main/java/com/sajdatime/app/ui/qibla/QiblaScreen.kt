@@ -227,7 +227,10 @@ private fun QiblaLocated(
     // The sun, from the clock and the same position as the Qibla (SunPosition): a reference no magnet can move.
     val sunFrom = state.qiblaFix?.coordinates ?: state.settings.coordinates
     val sky = remember(state.now.epochSecond / 30, sunFrom) { sunFrom?.let { SunPosition.at(state.now, it) } }
-    val rasd = remember(state.now.epochSecond / 600) { SunPosition.upcomingRasd(state.now) }
+    // Only where the shadow at that moment is true to within 1° and long enough to read (review, 20 Dec 2026).
+    val rasd = remember(state.now.epochSecond / 600, sunFrom) {
+        SunPosition.upcomingRasd(state.now)?.takeIf { moment -> sunFrom != null && SunPosition.rasdUsableFrom(sunFrom, moment) }
+    }
     val heading = state.compassHeading.takeIf { accuracy.allowsHeading && !withheld }
     val arrivalHeading = heading.takeIf { accuracy.allowsArrival }
     var wasAligned by remember { mutableStateOf(false) }
@@ -319,7 +322,8 @@ private fun QiblaLocated(
         CompassDial(state = displayState, qiblaTrueBearing = qibla, aligned = aligned, sunAzimuth = sunOnDial)
         Spacer(Modifier.height(Space.Section))
         if (heading != null) DialLegend(showSun = sunOnDial != null)
-        if (sunOnDial != null && sky.elevation >= SunPosition.MIN_ELEVATION) {
+        // Not with a high sun: its bearing then swings too fast to judge by eye, and a good compass would be blamed.
+        if (sunOnDial != null && sky.elevation in SunPosition.MIN_ELEVATION..SunPosition.MAX_ELEVATION) {
             Spacer(Modifier.height(Space.Related))
             Text(
                 text = stringResource(R.string.qibla_sun_check),
@@ -342,7 +346,8 @@ private fun QiblaLocated(
             brief = stringResource(
                 R.string.qibla_rasd,
                 com.sajdatime.app.notify.TimeFormat.date(context, rasd.atZone(java.time.ZoneId.systemDefault()).toLocalDate()),
-                com.sajdatime.app.notify.TimeFormat.clock(context, rasd),
+                // Rounded to the minute, as the moment is published (12:17:59 shows as 12:18, not 12:17).
+                com.sajdatime.app.notify.TimeFormat.clock(context, rasd.plusSeconds(30)),
             ),
             tone = NoticeTone.QUIET,
             icon = Icons.Outlined.Info,
