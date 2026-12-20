@@ -286,6 +286,8 @@
     <string name="qibla_finding_fix">Finding your exact position. Outdoors or near a window works best.</string>
     <string name="qibla_fix_not_good">Your position is not exact enough yet to point to the Kaaba. Move outdoors or near a window, then try again.</string>
     <string name="qibla_try_again">Try again</string>
+    <string name="qibla_fix_unavailable">Could not read your current position. Turn on location, or use your saved place, %1$s, if you are still there.</string>
+    <string name="qibla_use_saved">Use saved place</string>
     <string name="qibla_at_haram">You are at or near Masjid al-Haram. Face the Kaaba if you can see it, or follow the prayer rows, which face it.</string>
     <string name="qibla_sensor_missing">This phone has no compass, so we can give you the angle but cannot point the way.</string>
     <string name="qibla_accuracy_medium">Move your phone in a figure of eight for a steadier reading.</string>

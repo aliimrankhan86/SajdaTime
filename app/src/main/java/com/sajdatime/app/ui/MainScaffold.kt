@@ -140,6 +140,7 @@ fun MainScaffold(
     onQiblaVisible: (Boolean) -> Unit,
     onRequestPreciseLocation: () -> Unit = {},
     onRetryQiblaFix: () -> Unit = {},
+    onUseSavedQiblaPlace: () -> Unit = {},
     onSetThemeChoice: (ThemeChoice) -> Unit,
     onDismissExactAlarmNotice: () -> Unit,
     onDismissMethodNotice: () -> Unit,
@@ -323,6 +324,7 @@ fun MainScaffold(
                             onSearchCity = onSearchCity,
                             onRequestPrecise = onRequestPreciseLocation,
                             onRetryFix = onRetryQiblaFix,
+                            onUseSaved = onUseSavedQiblaPlace,
                         )
                     }
 

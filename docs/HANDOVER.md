@@ -2502,6 +2502,20 @@ Sunni or Shia, and the madhab).
   7. Arabic "في الخارج" read as "abroad": now "في مكان مفتوح". The Haram message says "at or near".
   Also adopted from the review: **never a hand inside 600 m of the Kaaba**, whatever accuracy the phone claims (GPS reflects off
   the towers), and no crash on Android 11 and below when only approximate is allowed and the network provider is off.
+- **Independent review round 2 (Fable, 20 Dec 2026): "safe to test on a phone, not safe to release". Fixed the same day:**
+  1. After a failed fix the saved place (maybe another city) was still judged and could point: now the screen says it could not
+     read the current position and points from the saved place only if the person taps "Use saved place" (`QiblaFixStatus`).
+  2. A last known fix up to 60 s old was stamped "now": recent readings are now used only if under 10 s old, a new reading wins,
+     and every fix carries its own time.
+  3. The fix loop kept running with the app in the background: `MainActivity.onStop` now stops the compass and the fix loop,
+     `onStart` restarts them if the Qibla screen is showing.
+  4. Privacy wording corrected: the 20 s refresh, "in front", and that precise readings at other times are rounded to about 2 km.
+  5. The precise button now opens Settings only after two counted refusals.
+  6. A rough fix that only might be at the Haram no longer says "You are at Masjid al-Haram"; it says the fix is not good enough.
+  Not changed, recorded: the watch judges its saved position (no fresh fix on the watch); near the antipode the watch's wording says
+  "too close to Makkah" (rare, Pacific). Verified sound by the review: one loop at a time, correct cancellation, every withheld path
+  removes hand, bearing, distance, facing text and buzz, remember keys complete, the measured bound always above the true maximum
+  (200,000 points), rounding moves prayer times by under 3 seconds.
 - **Public text, done and to do:** privacy page updated (precise location paragraph and permission line, dated 20 Dec 2026).
   Store listing bullet drafted in six languages in `docs/store/LISTING.md` "1.8.3 draft": en, tr, id and bn go over 4000 and need
   wording tightened elsewhere (Ali's rule: keep every feature). Play Data safety: add "Location, Precise location", collected, not

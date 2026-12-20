@@ -91,7 +91,8 @@ object QiblaGuidance {
         val margin = CONFIDENCE_FACTOR * (accuracyM ?: UNKNOWN_ACCURACY_M)
         if (preciseFix && d + margin <= HARAM_RADIUS_M) return Verdict.AT_HARAM
         if (d - margin > HARAM_RADIUS_M && worstCaseErrorDegrees(from, accuracyM) <= MAX_ERROR_DEGREES) return Verdict.SHOW
-        if (preciseFix && d - margin <= HARAM_RADIUS_M) return Verdict.AT_HARAM
+        // Not shown, and not certainly at the Haram either (a rough fix that might or might not be): no claim about where
+        // the person is, only that the position is not good enough (review round 2, 20 Dec 2026).
         return if (precisePermission) Verdict.IMPROVE_FIX else Verdict.NEED_PRECISE
     }
 

@@ -158,7 +158,7 @@ class LocationRepository(private val context: Context) {
 
     /**
      * A fresh position for the Qibla only, with Android's own accuracy figure. Never the stored position and never a fix
-     * older than [QIBLA_FRESH_MS]: on 20 Dec 2026 a stale or blurred fix put Ali on the wrong side of the Kaaba. With precise
+     * older than [QIBLA_RECENT_MS] unless no new reading comes: on 20 Dec 2026 a stale or blurred fix put Ali on the wrong side of the Kaaba. With precise
      * permission it asks the GPS first (it sees the sky, the network guesses), then falls back. Nothing is kept: the result
      * lives in the screen's state and goes when the Qibla screen closes.
      */
@@ -169,15 +169,17 @@ class LocationRepository(private val context: Context) {
         val precise = hasPrecisePermission()
         val recent = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-            .filter { it.hasAccuracy() && ageMs(it) < QIBLA_FRESH_MS }
+            .filter { it.hasAccuracy() && ageMs(it) < QIBLA_RECENT_MS }
             .minByOrNull { it.accuracy }
         val fresh = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             withTimeoutOrNull(timeoutMs) { requestSingleFix(manager, LocationManager.GPS_PROVIDER) }
         } else {
             null
         } ?: withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }
-        val best = listOfNotNull(fresh, recent).filter { it.hasAccuracy() }.minByOrNull { it.accuracy } ?: return null
-        return QiblaFix(best.toCoordinates(), best.accuracy.toDouble(), precise, android.os.SystemClock.elapsedRealtime())
+        // A new reading wins; a recent one is used only when none came. Stamped with its own time, never "now", so an old
+        // reading is never passed off as fresh (review round 2, 20 Dec 2026).
+        val best = (fresh?.takeIf { it.hasAccuracy() } ?: recent) ?: return null
+        return QiblaFix(best.toCoordinates(), best.accuracy.toDouble(), precise, best.elapsedRealtimeNanos / 1_000_000L)
     }
 
     private fun ageMs(location: Location): Long =
@@ -185,7 +187,7 @@ class LocationRepository(private val context: Context) {
 
     private companion object {
         const val STALE_FIX_MS = 24L * 60 * 60 * 1000
-        const val QIBLA_FRESH_MS = 60_000L
+        const val QIBLA_RECENT_MS = 10_000L
         const val SAVED_GRID_DEGREES = 0.02
     }
 }

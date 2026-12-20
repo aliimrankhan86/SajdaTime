@@ -146,6 +146,8 @@
     <string name="qibla_finding_fix">Mencari posisi tepat Anda. Paling baik di luar ruangan atau dekat jendela.</string>
     <string name="qibla_fix_not_good">Posisi Anda belum cukup tepat untuk menunjukkan arah Ka\'bah. Pindahlah ke luar ruangan atau dekat jendela, lalu coba lagi.</string>
     <string name="qibla_try_again">Coba lagi</string>
+    <string name="qibla_fix_unavailable">Posisi Anda saat ini tidak dapat dibaca. Nyalakan lokasi, atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
+    <string name="qibla_use_saved">Gunakan tempat tersimpan</string>
     <string name="qibla_at_haram">Anda berada di atau dekat Masjidil Haram. Hadaplah Ka\'bah jika Anda dapat melihatnya, atau ikuti shaf salat yang menghadap ke sana.</string>
     <string name="qibla_sensor_missing">Ponsel ini tidak punya kompas, jadi kami bisa memberi sudutnya tetapi tidak bisa menunjukkan arahnya.</string>
     <string name="qibla_accuracy_medium">Gerakkan ponsel Anda membentuk angka delapan agar hasilnya lebih stabil.</string>

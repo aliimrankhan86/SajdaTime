@@ -68,6 +68,13 @@ class QiblaGuidanceTest {
     }
 
     @Test
+    fun `a rough fix that only might be at the Haram claims nothing about where you are`() {
+        // 1700 m accuracy at 4 km (review round 2): not "you are at Masjid al-Haram", just not good enough yet.
+        val fourKm = Coordinates(21.4225 - 4.0 / 111.32, 39.826167)
+        assertEquals(IMPROVE_FIX, verdict(fourKm, 1700.0, precise = true))
+    }
+
+    @Test
     fun `by the Kaaba, or with GPS bouncing off the towers, it says face the Kaaba or follow the rows`() {
         assertEquals(AT_HARAM, verdict(mataf, 10.0, precise = true))
         assertEquals(AT_HARAM, verdict(ali20Dec, 40.0, precise = true))

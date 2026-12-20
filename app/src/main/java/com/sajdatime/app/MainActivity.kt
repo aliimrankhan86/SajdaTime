@@ -84,7 +84,15 @@ class MainActivity : ComponentActivity() {
      */
     private val preciseLocationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { viewModel.refreshQiblaFixIfNeeded(force = true) }
+    ) {
+        // Count refusals of precise; after two, Android stops showing its prompt and the button opens Settings instead.
+        // A dismissal with Back may count too: Settings is then one tap early, which still works (review round 2).
+        val prefs = getSharedPreferences("qibla_precise", MODE_PRIVATE)
+        val fine = androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        prefs.edit().putInt("refused", if (fine) 0 else prefs.getInt("refused", 0) + 1).apply()
+        viewModel.refreshQiblaFixIfNeeded(force = true)
+    }
 
     /**
      * After the person has been asked once and the system no longer shows its prompt (refused twice, or "don't ask
@@ -92,17 +100,16 @@ class MainActivity : ComponentActivity() {
      */
     private fun requestPreciseLocation() {
         val prefs = getSharedPreferences("qibla_precise", MODE_PRIVATE)
-        val askedBefore = prefs.getBoolean("asked", false)
+        val refusedTwice = prefs.getInt("refused", 0) >= 2
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!granted && askedBefore && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+        if (!granted && refusedTwice && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
             startActivity(
                 android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(android.net.Uri.fromParts("package", packageName, null)),
             )
             return
         }
-        prefs.edit().putBoolean("asked", true).apply()
         preciseLocationPermission.launch(
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
         )
@@ -358,6 +365,7 @@ class MainActivity : ComponentActivity() {
                                 onQiblaVisible = viewModel::setQiblaVisible,
                                 onRequestPreciseLocation = ::requestPreciseLocation,
                                 onRetryQiblaFix = { viewModel.refreshQiblaFixIfNeeded(force = true) },
+                                onUseSavedQiblaPlace = viewModel::useSavedQiblaPlace,
                                 onSetThemeChoice = viewModel::setThemeChoice,
                                 onDismissExactAlarmNotice = viewModel::dismissExactAlarmNotice,
                                 onDismissMethodNotice = viewModel::dismissMethodNotice,
@@ -388,6 +396,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.setAppInForeground(true)
+    }
+
+    override fun onStop() {
+        // The compass and the Qibla fix never run with the app in the background (review round 2, 20 Dec 2026).
+        viewModel.setAppInForeground(false)
+        super.onStop()
     }
 
     override fun onResume() {

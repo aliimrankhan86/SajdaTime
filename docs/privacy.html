@@ -56,11 +56,13 @@ never in the background.</p>
 <p><strong>Precise location, for the Qibla near Makkah only (from version 1.8.3).</strong> An approximate
 position can be a couple of kilometres out. Far from Makkah that makes no real difference to the
 Qibla, but close to the Kaaba it could turn the direction the wrong way. So when you open the Qibla
-screen and the approximate position is too rough to point the way from where you are (in practice,
-within about 45 km of the Kaaba), the app offers to use your <strong>precise location</strong>
-(<code>ACCESS_FINE_LOCATION</code>). It is read fresh while the Qibla screen is open, used only to
-point to the Kaaba, worked out on your phone, never saved, never read in the background and never
-sent to us. Prayer times keep using your approximate location: the position the app saves stays
+screen and the approximate position is too rough to point the way from where you are (with a current
+approximate position, that means within about 45 km of the Kaaba), the app offers to use your
+<strong>precise location</strong> (<code>ACCESS_FINE_LOCATION</code>). While the Qibla screen is open
+and the app is in front, it reads a fresh position every 20 seconds to point to the Kaaba, works it out
+on your phone, never saves it, never reads it in the background and never sends it to us. Once you have
+allowed precise location, Android may also give the app precise readings when it refreshes your
+location for prayer times; the app rounds those to about 2 km before it uses or saves them. Prayer times keep using your approximate location: the position the app saves stays
 approximate (rounded to about 2 km) even after you allow precise location. Close to Masjid al-Haram the
 app never points the way at all, because no phone position is good enough there; it asks you to face the
 Kaaba, or to follow the prayer rows, which face it. You can say no: the app then shows no

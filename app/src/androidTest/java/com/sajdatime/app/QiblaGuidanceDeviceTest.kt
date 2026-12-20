@@ -55,7 +55,7 @@ class QiblaGuidanceDeviceTest {
         stored: Coordinates,
         fix: QiblaFix? = null,
         precisePermission: Boolean = false,
-        finding: Boolean = false,
+        status: com.sajdatime.app.ui.QiblaFixStatus = com.sajdatime.app.ui.QiblaFixStatus.HAVE,
         theme: ThemeChoice = ThemeChoice.LIGHT,
         fontScale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr,
@@ -78,7 +78,7 @@ class QiblaGuidanceDeviceTest {
                                 qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(stored),
                                 qiblaFix = fix,
                                 precisePermission = precisePermission,
-                                findingQiblaFix = finding,
+                                qiblaFixStatus = status,
                             ),
                             onUseGps = {},
                             onSearchCity = {},
@@ -107,7 +107,7 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun londonShowsTheDialWithNothingAsked() {
-        show(london)
+        show(london, fix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = 0L))
         assertEquals(1, dials())
         assertEquals(0, count(R.string.qibla_need_precise))
     }
@@ -136,7 +136,7 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun whileFindingAFixItSaysSoAndShowsNoDirection() {
-        show(aziziyah, precisePermission = true, finding = true)
+        show(aziziyah, precisePermission = true, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING)
         noDirection()
         assertEquals(1, count(R.string.qibla_finding_fix))
     }
@@ -154,6 +154,20 @@ class QiblaGuidanceDeviceTest {
         show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = 0L))
         assertTrue(compose.onAllNodesWithText("from north", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("from here", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun aFailedFixDoesNotPointFromTheSavedPlaceUnlessChosen() {
+        // Saved position Madinah, no fresh fix in Makkah (review round 2): no hand until the person picks the saved place.
+        show(Coordinates(24.4672, 39.6111), status = com.sajdatime.app.ui.QiblaFixStatus.FAILED)
+        noDirection()
+        assertEquals(1, compose.onAllNodesWithText(text(R.string.qibla_use_saved)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun withoutLocationPermissionASearchedCityFarAwayStillPoints() {
+        show(london, status = com.sajdatime.app.ui.QiblaFixStatus.NOT_ALLOWED)
+        assertEquals(1, dials())
     }
 
     @Test
