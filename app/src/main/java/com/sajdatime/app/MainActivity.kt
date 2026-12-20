@@ -84,18 +84,25 @@ class MainActivity : ComponentActivity() {
      */
     private val preciseLocationPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { results ->
-        if (results.values.none { it } && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
-            // Refused for good earlier: the system no longer shows the prompt, so open this app's settings page instead.
+    ) { viewModel.refreshQiblaFixIfNeeded(force = true) }
+
+    /**
+     * After the person has been asked once and the system no longer shows its prompt (refused twice, or "don't ask
+     * again"), the button opens this app's settings page instead, so it is never a dead button (review, 20 Dec 2026).
+     */
+    private fun requestPreciseLocation() {
+        val prefs = getSharedPreferences("qibla_precise", MODE_PRIVATE)
+        val askedBefore = prefs.getBoolean("asked", false)
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted && askedBefore && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
             startActivity(
                 android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(android.net.Uri.fromParts("package", packageName, null)),
             )
+            return
         }
-        viewModel.refreshQiblaFixIfNeeded(force = true)
-    }
-
-    private fun requestPreciseLocation() {
+        prefs.edit().putBoolean("asked", true).apply()
         preciseLocationPermission.launch(
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
         )

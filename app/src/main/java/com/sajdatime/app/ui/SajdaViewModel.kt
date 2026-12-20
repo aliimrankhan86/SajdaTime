@@ -199,6 +199,8 @@ data class UiState(
     /** A fresh fix taken for the Qibla screen only (LocationRepository.qiblaFix). Null until asked for; never stored. */
     val qiblaFix: com.sajdatime.app.data.QiblaFix? = null,
     val findingQiblaFix: Boolean = false,
+    /** Location is allowed but no fresh fix could be read: the saved position is then judged with an unknown accuracy. */
+    val qiblaFixFailed: Boolean = false,
     val precisePermission: Boolean = false,
     /**
      * Present only while the user's own calendar is inside Ramadan or in the 3 days before it
@@ -234,6 +236,10 @@ data class UiState(
     val trackerLoaded: Boolean = false,
     val trackerEvent: TrackerEvent? = null,
 )
+
+/** How often the Qibla screen retakes its fix, and how old a fix may be before it is dropped (review, 20 Dec 2026). */
+private const val QIBLA_REFIX_MS = 20_000L
+private const val QIBLA_FIX_MAX_AGE_MS = 60_000L
 
 class SajdaViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -671,11 +677,11 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         if (!visible || coordinates == null) {
             qiblaFixJob?.cancel()
             // The Qibla fix is for this visit only: dropped when the screen closes, never stored.
-            _state.update { it.copy(compassHeading = null, qiblaFix = null, findingQiblaFix = false) }
+            _state.update { it.copy(compassHeading = null, qiblaFix = null, findingQiblaFix = false, qiblaFixFailed = false) }
             return
         }
         // Before the compass check: a phone with no compass still shows the written bearing, which needs a good position too.
-        refreshQiblaFixIfNeeded()
+        refreshQiblaFixIfNeeded(force = true)
 
         if (!compassRepository.hasCompass()) {
             _state.update {
@@ -705,26 +711,34 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
     private var qiblaFixJob: Job? = null
 
     /**
-     * Takes a fresh fix for the Qibla when the stored position cannot be trusted to point the way (QiblaGuidance): in
-     * practice only near Makkah, or after a searched city. Far away nothing is read and nothing is asked.
+     * Keeps a fresh position for the Qibla while its screen is open (independent review, 20 Dec 2026):
+     * - Always, when location is allowed: the saved position can be hours old and from another city (a train from Madinah),
+     *   so until the first fresh fix arrives the screen says it is finding the position instead of pointing from the old one.
+     * - Retaken every [QIBLA_REFIX_MS], so walking round the Haram does not leave an old fix behind. A fix older than
+     *   [QIBLA_FIX_MAX_AGE_MS] is dropped rather than kept after a failed retry.
+     * Nothing is saved: the fix lives in the screen's state and goes when the screen closes. Without location permission
+     * (a searched city) there is nothing to read, and the saved position is judged with an unknown accuracy.
      */
     fun refreshQiblaFixIfNeeded(force: Boolean = false) {
-        val coordinates = _state.value.settings.coordinates ?: return
-        val precise = locationRepository.hasPrecisePermission()
-        _state.update { it.copy(precisePermission = precise) }
-        val stored = QiblaGuidance.verdict(
-            distanceM = QiblaEngine.distanceToKaabaKm(coordinates) * 1000,
-            accuracyM = null,
-            preciseFix = false,
-            precisePermission = precise,
-        )
-        if (!force && stored == QiblaGuidance.Verdict.SHOW) return
-        if (!locationRepository.hasPermission()) return
+        _state.value.settings.coordinates ?: return
+        _state.update { it.copy(precisePermission = locationRepository.hasPrecisePermission()) }
+        if (!locationRepository.hasPermission()) {
+            _state.update { it.copy(findingQiblaFix = false) }
+            return
+        }
+        if (!force && qiblaFixJob?.isActive == true) return
         qiblaFixJob?.cancel()
         qiblaFixJob = viewModelScope.launch {
-            _state.update { it.copy(findingQiblaFix = true) }
-            val fix = locationRepository.qiblaFix()
-            _state.update { it.copy(qiblaFix = fix ?: it.qiblaFix, findingQiblaFix = false) }
+            while (true) {
+                _state.update { it.copy(findingQiblaFix = it.qiblaFix == null, precisePermission = locationRepository.hasPrecisePermission()) }
+                val fix = locationRepository.qiblaFix()
+                val now = android.os.SystemClock.elapsedRealtime()
+                _state.update { s ->
+                    val kept = fix ?: s.qiblaFix?.takeIf { now - it.atElapsedMs < QIBLA_FIX_MAX_AGE_MS }
+                    s.copy(qiblaFix = kept, findingQiblaFix = false, qiblaFixFailed = kept == null)
+                }
+                kotlinx.coroutines.delay(QIBLA_REFIX_MS)
+            }
         }
     }
 

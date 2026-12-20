@@ -19,7 +19,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /** A position for the Qibla screen only: where, Android's own 68% accuracy radius in metres, and whether it was precise. */
-data class QiblaFix(val coordinates: Coordinates, val accuracyM: Double, val precise: Boolean)
+data class QiblaFix(val coordinates: Coordinates, val accuracyM: Double, val precise: Boolean, val atElapsedMs: Long)
 
 /**
  * Approximate location, read on demand while the app is in the foreground. (Precise only for the Qibla near Makkah: [qiblaFix].)
@@ -44,12 +44,23 @@ class LocationRepository(private val context: Context) {
         val manager = ContextCompat.getSystemService(context, LocationManager::class.java)
             ?: return null
 
-        lastKnown(manager)?.let { return it.toCoordinates() }
+        lastKnown(manager)?.let { return it.toCoordinates().keptApproximate() }
 
         // No cached fix, so ask for a single one. Never a continuous subscription.
         val fresh = withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }
-        return fresh?.toCoordinates()
+        return fresh?.toCoordinates()?.keptApproximate()
     }
+
+    /**
+     * The saved position stays approximate even after precise location is allowed for the Qibla: with that permission
+     * Android hands this method precise fixes too, and they would be saved, used for prayer times and sent to the town name
+     * lookup (independent review, 20 Dec 2026). Rounded to a 0.02° grid, about 2 km, the size of Android's own approximate
+     * blur. Prayer times move by well under a minute across that.
+     */
+    private fun Coordinates.keptApproximate(): Coordinates =
+        if (!hasPrecisePermission()) this else Coordinates(roundToGrid(latitude), roundToGrid(longitude))
+
+    private fun roundToGrid(degrees: Double) = Math.round(degrees / SAVED_GRID_DEGREES) * SAVED_GRID_DEGREES
 
     /**
      * Best-effort city name for display. Purely cosmetic — an empty result never blocks
@@ -99,11 +110,15 @@ class LocationRepository(private val context: Context) {
                     LocationManager.GPS_PROVIDER
                 else -> null
             }
-            if (provider == null) {
+            if (provider == null || (provider == LocationManager.GPS_PROVIDER && !hasPrecisePermission() &&
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
+            ) {
+                // Before Android 12 the GPS provider needs precise permission and throws without it (review, 20 Dec 2026).
                 continuation.resume(null)
                 return@suspendCancellableCoroutine
             }
 
+            try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val signal = CancellationSignal()
                 continuation.invokeOnCancellation { signal.cancel() }
@@ -127,6 +142,10 @@ class LocationRepository(private val context: Context) {
                 continuation.invokeOnCancellation { manager.removeUpdates(listener) }
                 @Suppress("DEPRECATION")
                 manager.requestSingleUpdate(provider, listener, context.mainLooper)
+            }
+            } catch (_: SecurityException) {
+                // A provider the granted permission does not cover: no fix, never a crash.
+                if (continuation.isActive) continuation.resume(null)
             }
         }
 
@@ -158,7 +177,7 @@ class LocationRepository(private val context: Context) {
             null
         } ?: withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }
         val best = listOfNotNull(fresh, recent).filter { it.hasAccuracy() }.minByOrNull { it.accuracy } ?: return null
-        return QiblaFix(best.toCoordinates(), best.accuracy.toDouble(), precise)
+        return QiblaFix(best.toCoordinates(), best.accuracy.toDouble(), precise, android.os.SystemClock.elapsedRealtime())
     }
 
     private fun ageMs(location: Location): Long =
@@ -167,5 +186,6 @@ class LocationRepository(private val context: Context) {
     private companion object {
         const val STALE_FIX_MS = 24L * 60 * 60 * 1000
         const val QIBLA_FRESH_MS = 60_000L
+        const val SAVED_GRID_DEGREES = 0.02
     }
 }

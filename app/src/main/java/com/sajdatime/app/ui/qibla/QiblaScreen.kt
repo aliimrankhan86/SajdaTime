@@ -158,13 +158,26 @@ internal fun QiblaBody(
                 qiblaBearing = QiblaEngine.bearingToKaaba(fix.coordinates),
                 qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(fix.coordinates),
             )
-            val verdict = QiblaGuidance.verdict(
-                distanceM = (located.qiblaDistanceKm ?: 0.0) * 1000,
-                accuracyM = fix?.accuracyM,
-                preciseFix = fix?.precise == true,
-                precisePermission = state.precisePermission,
+            // Judged from the fresh fix when there is one, otherwise from the saved position with an unknown accuracy.
+            val from = fix?.coordinates ?: state.settings.coordinates
+            val verdict = remember(from, fix?.accuracyM, fix?.precise, state.precisePermission) {
+                if (from == null) {
+                    QiblaGuidance.Verdict.NEED_PRECISE
+                } else {
+                    QiblaGuidance.verdict(from, fix?.accuracyM, fix?.precise == true, state.precisePermission)
+                }
+            }
+            // Until the first fresh fix arrives the saved position may be from another city: say it is finding the
+            // position rather than point from the old one (review, 20 Dec 2026).
+            val waiting = fix == null && state.findingQiblaFix
+            QiblaLocated(
+                located,
+                located.qiblaBearing ?: qibla,
+                context,
+                if (waiting) QiblaGuidance.Verdict.IMPROVE_FIX else verdict,
+                onRequestPrecise,
+                onRetryFix,
             )
-            QiblaLocated(located, located.qiblaBearing ?: qibla, context, verdict, onRequestPrecise, onRetryFix)
         }
 
         if (locationSheet) {

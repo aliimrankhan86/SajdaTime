@@ -20,7 +20,7 @@ class QiblaGuidanceTest {
     private fun m(at: Coordinates) = QiblaEngine.distanceToKaabaKm(at) * 1000
 
     private fun verdict(at: Coordinates, accuracy: Double?, precise: Boolean, allowed: Boolean = precise) =
-        QiblaGuidance.verdict(m(at), accuracy, precise, allowed)
+        QiblaGuidance.verdict(at, accuracy, precise, allowed)
 
     // Places, decimal degrees.
     private val ali20Dec = Coordinates(21.4194, 39.8265) // by the Clock Towers, about 350 m south (Google Maps)
@@ -57,13 +57,20 @@ class QiblaGuidanceTest {
         for (place in listOf(ajyadHotel, aziziyah, mina, arafat)) {
             assertEquals("$place", SHOW, verdict(place, 15.0, precise = true))
         }
-        assertEquals(SHOW, verdict(ali20Dec, 15.0, precise = true)) // 2 x 15 m at 350 m is 4.9 degrees
+    }
+
+    @Test
+    fun `inside the Haram radius the hand is never shown, however good the fix claims to be`() {
+        assertEquals(AT_HARAM, verdict(ali20Dec, 15.0, precise = true))
+        assertEquals(AT_HARAM, verdict(ali20Dec, 3.0, precise = true))
+        assertEquals(AT_HARAM, verdict(mataf, 3.0, precise = true))
+        assertEquals(NEED_PRECISE, verdict(mataf, 3.0, precise = false, allowed = false))
     }
 
     @Test
     fun `by the Kaaba, or with GPS bouncing off the towers, it says face the Kaaba or follow the rows`() {
         assertEquals(AT_HARAM, verdict(mataf, 10.0, precise = true))
-        assertEquals(AT_HARAM, verdict(ali20Dec, 40.0, precise = true)) // 2 x 40 m at 350 m is 12.9 degrees
+        assertEquals(AT_HARAM, verdict(ali20Dec, 40.0, precise = true))
     }
 
     @Test
@@ -74,42 +81,52 @@ class QiblaGuidanceTest {
 
     @Test
     fun `near the Kaaba's antipode the same rule applies, because every direction converges there too`() {
-        val d = m(nearAntipode)
-        assertTrue("about 60 km from the antipode", QiblaGuidance.worstCaseErrorDegrees(d, 2000.0) > 3.5)
+        assertTrue("about 60 km from the antipode", QiblaGuidance.worstCaseErrorDegrees(nearAntipode, 2000.0) > 3.5)
         assertEquals(SHOW, verdict(nearAntipode, 15.0, precise = true))
     }
 
     @Test
     fun `the worked numbers in HANDOVER 5_47`() {
-        assertEquals(45_720.0, QiblaGuidance.trustedFromM(2000.0), 10.0)
-        assertEquals(1_143.0, QiblaGuidance.trustedFromM(50.0), 1.0)
-        assertEquals(343.0, QiblaGuidance.trustedFromM(15.0), 1.0)
-        assertEquals(229.0, QiblaGuidance.trustedFromM(10.0), 1.0)
-        assertEquals(180.0, QiblaGuidance.worstCaseErrorDegrees(100.0, 2000.0), 0.0)
-        assertEquals(0.05, QiblaGuidance.worstCaseErrorDegrees(m(london), 2000.0), 0.01)
+        assertEquals(45_895.0, QiblaGuidance.trustedFromM(2000.0), 10.0)
+        assertEquals(1_147.0, QiblaGuidance.trustedFromM(50.0), 1.0)
+        assertEquals(180.0, QiblaGuidance.worstCaseErrorDegrees(mataf, 2000.0), 0.0)
+        assertTrue(QiblaGuidance.worstCaseErrorDegrees(london, 2000.0) < 0.2)
     }
 
     /**
-     * The claim behind the rule, checked by brute force: from every point a 2 x accuracy error away, the bearing differs by
-     * no more than the worst case says. 3600 points around each test position.
+     * The claim behind the rule, checked by brute force on the same sphere as the engine: from 7200 points on the error
+     * circle and 7200 more at half its radius, the bearing never moves more than the rule returns. Includes the cases the
+     * independent review found the old textbook bound too small for (343 m, 230 km, London).
      */
     @Test
     fun `the worst case is never exceeded, checked point by point`() {
-        for ((place, accuracy) in listOf(ali20Dec to 15.0, aziziyah to 50.0, jeddah to 2000.0, london to 2000.0)) {
+        val cases = listOf(
+            ali20Dec to 15.0, Coordinates(21.4194 - 0.0, 39.8265) to 15.0, aziziyah to 50.0, jeddah to 2000.0,
+            london to 2000.0, madinah to null, jakarta to 2000.0, nearAntipode to 15.0,
+            Coordinates(19.36, 39.83) to null, // about 230 km south, unknown accuracy
+        )
+        for ((place, accuracy) in cases) {
             val bearing = QiblaEngine.bearingToKaaba(place)
-            val limit = QiblaGuidance.worstCaseErrorDegrees(m(place), accuracy)
-            val r = QiblaGuidance.CONFIDENCE_FACTOR * accuracy
+            val limit = QiblaGuidance.worstCaseErrorDegrees(place, accuracy)
+            if (limit >= 180.0) continue
+            val r = QiblaGuidance.CONFIDENCE_FACTOR * (accuracy ?: QiblaGuidance.UNKNOWN_ACCURACY_M)
             var worst = 0.0
-            for (i in 0 until 3600) {
-                val a = Math.toRadians(i / 10.0)
-                val lat = place.latitude + r * cos(a) / 111_320.0
-                val lon = place.longitude + r * sin(a) / (111_320.0 * cos(Math.toRadians(place.latitude)))
-                val b = QiblaEngine.bearingToKaaba(Coordinates(lat, lon))
-                val diff = Math.toDegrees(atan2(sin(Math.toRadians(b - bearing)), cos(Math.toRadians(b - bearing))))
-                worst = maxOf(worst, kotlin.math.abs(diff))
+            for (radius in listOf(r, r / 2)) for (i in 0 until 7200) {
+                val b = QiblaEngine.bearingToKaaba(destination(place, i / 20.0, radius))
+                worst = maxOf(worst, kotlin.math.abs(QiblaEngine.relativeTurn(bearing, b)))
             }
-            assertTrue("$place: worst $worst, limit $limit", worst <= limit + 0.05)
+            assertTrue("$place: worst $worst, limit $limit", worst <= limit)
         }
+    }
+
+    private fun destination(from: Coordinates, bearingDegrees: Double, metres: Double): Coordinates {
+        val a = metres / 6_371_008.8
+        val b = Math.toRadians(bearingDegrees)
+        val p1 = Math.toRadians(from.latitude)
+        val l1 = Math.toRadians(from.longitude)
+        val p2 = kotlin.math.asin(sin(p1) * cos(a) + cos(p1) * sin(a) * cos(b))
+        val l2 = l1 + atan2(sin(b) * sin(a) * cos(p1), cos(a) - sin(p1) * sin(p2))
+        return Coordinates(Math.toDegrees(p2), Math.toDegrees(l2))
     }
 
     /** Ali, 20 Dec 2026: the corrected Kaaba point gives about 355 degrees from where he stood (HANDOVER 5.47). */

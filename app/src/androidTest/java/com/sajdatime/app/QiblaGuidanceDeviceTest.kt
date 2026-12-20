@@ -114,7 +114,7 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun makkahWithApproximateLocationAsksForPreciseAndShowsNoDirection() {
-        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false))
+        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = 0L))
         noDirection()
         assertEquals(1, count(R.string.qibla_need_precise))
         compose.onNodeWithText(text(R.string.qibla_use_precise)).performClick()
@@ -123,13 +123,13 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun aziziyahWithAGoodPreciseFixShowsTheDial() {
-        show(aziziyah, fix = QiblaFix(aziziyah, 15.0, precise = true), precisePermission = true)
+        show(aziziyah, fix = QiblaFix(aziziyah, 15.0, precise = true, atElapsedMs = 0L), precisePermission = true)
         assertEquals(1, dials())
     }
 
     @Test
     fun byTheClockTowersWithBouncingGpsSaysFaceTheKaabaOrFollowTheRows() {
-        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true), precisePermission = true)
+        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true, atElapsedMs = 0L), precisePermission = true)
         noDirection()
         assertEquals(1, count(R.string.qibla_at_haram))
     }
@@ -143,7 +143,7 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun aPoorPreciseFixAwayFromTheHaramOffersTryAgain() {
-        show(aziziyah, fix = QiblaFix(aziziyah, 400.0, precise = true), precisePermission = true)
+        show(aziziyah, fix = QiblaFix(aziziyah, 400.0, precise = true, atElapsedMs = 0L), precisePermission = true)
         noDirection()
         compose.onNodeWithText(text(R.string.qibla_try_again)).performClick()
         assertEquals(1, retried)
@@ -151,14 +151,14 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun noBearingOrDistanceFiguresWhenWithheld() {
-        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false))
+        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = 0L))
         assertTrue(compose.onAllNodesWithText("from north", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("from here", substring = true).fetchSemanticsNodes().isEmpty())
     }
 
     @Test
     fun readsInDarkLargeTextAndRightToLeft() {
-        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true), precisePermission = true,
+        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true, atElapsedMs = 0L), precisePermission = true,
             theme = ThemeChoice.DARK, fontScale = 2f, direction = LayoutDirection.Rtl)
         assertEquals(1, count(R.string.qibla_at_haram))
     }

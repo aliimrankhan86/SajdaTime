@@ -2477,7 +2477,7 @@ Sunni or Shia, and the madhab).
   - **Nearer:** opening the Qibla screen takes a fresh fix (never older than 60 s, never the stored one, never saved, dropped
     when the screen closes). If approximate is not enough, it offers **"Use precise location"** (`ACCESS_FINE_LOCATION`, GPS first).
     Precise GPS at 15 m passes from about 340 m out, at 50 m from about 1.1 km.
-  - **At or beside Masjid al-Haram** (within 600 m, good fix): "You are at Masjid al-Haram. Face the Kaaba, or follow the prayer
+  - **At or beside Masjid al-Haram** (within 600 m, any fix): "You are at or near Masjid al-Haram. Face the Kaaba, or follow the prayer
     rows, which face it." The rows are the mosque's own guidance and work on every floor, even out of sight of the Kaaba.
   - Precise allowed but fix poor (indoors): "not exact enough yet, move outdoors or near a window, then try again" + Try again.
   - Precise refused twice (Android stops asking): the button opens the app's settings page instead.
@@ -2487,6 +2487,21 @@ Sunni or Shia, and the madhab).
   - **Tested (cloud, 20 Dec):** `QiblaGuidanceTest` (9 tests: Mataf, Clock Towers, Ajyad, Aziziyah, Mina, Arafat, Jeddah, Taif,
     Madinah, London, Jakarta, near the antipode, brute force, worked numbers), core 310 and app 386 unit tests, lint 0 errors,
     androidTest and wear compile. **Not run:** `QiblaGuidanceDeviceTest` (every screen state) and the real permission flow.
+- **Independent review round 1 (Fable, 20 Dec 2026, read only) found seven faults. All fixed the same day:**
+  1. Watch had no gate: `WearApp.kt` now applies `QiblaGuidance` with unknown accuracy, so within about 230 km it says "too close
+     to Makkah for the watch, use the phone or face the Kaaba" (new string, six languages). Covers the watch's Makkah choice too.
+  2. A stale saved position (Madinah, then Makkah) passed as trusted: the Qibla screen now ALWAYS takes a fresh fix when location
+     is allowed, and says it is finding the position until it arrives, instead of pointing from the old one.
+  3. The fix never expired: retaken every 20 s while the screen is open; a fix older than 60 s is dropped after a failed retry.
+  4. With precise allowed, `currentLocation()` would have saved precise positions (prayer times, town lookup), contradicting
+     the privacy text: saved positions are now rounded to a 0.02° grid (about 2 km) whenever precise is allowed.
+  5. The precise button could be dead after two refusals: it now opens the app's settings page once the system stops asking.
+  6. The textbook atan bound was not a true upper bound (0.02° short at 343 m, 0.09° at 230 km): the rule now MEASURES the worst
+     case by working the bearing out at 720 points round the error circle, plus 0.05°. The brute force test (14,400 points per
+     place, both radii) passes with no allowance of its own.
+  7. Arabic "في الخارج" read as "abroad": now "في مكان مفتوح". The Haram message says "at or near".
+  Also adopted from the review: **never a hand inside 600 m of the Kaaba**, whatever accuracy the phone claims (GPS reflects off
+  the towers), and no crash on Android 11 and below when only approximate is allowed and the network provider is off.
 - **Public text, done and to do:** privacy page updated (precise location paragraph and permission line, dated 20 Dec 2026).
   Store listing bullet drafted in six languages in `docs/store/LISTING.md` "1.8.3 draft": en, tr, id and bn go over 4000 and need
   wording tightened elsewhere (Ali's rule: keep every feature). Play Data safety: add "Location, Precise location", collected, not

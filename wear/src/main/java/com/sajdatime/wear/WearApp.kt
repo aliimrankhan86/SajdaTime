@@ -65,6 +65,7 @@ import androidx.wear.compose.material3.Text
 import com.sajdatime.core.AppLocale
 import com.sajdatime.core.Coordinates
 import com.sajdatime.core.Madhab
+import com.sajdatime.core.QiblaGuidance
 import com.sajdatime.core.PrayerSlot
 import com.sajdatime.core.Sect
 import com.sajdatime.core.labelRes
@@ -714,6 +715,23 @@ private fun QiblaPage(state: WearUiState) {
             if (qibla == null) {
                 Text(
                     text = stringResource(R.string.wear_qibla_needs_location),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                return@Box
+            }
+
+            // The watch has no accuracy figure for its position, so it is judged as unknown (QiblaGuidance): far from Makkah
+            // the arrow is unaffected; nearer, it says so instead of pointing from a position that could be on the wrong side
+            // of the Kaaba (Ali at the Kaaba on 20 Dec 2026; independent review the same day). Also covers the "Makkah"
+            // choice, whose bearing to the Kaaba is meaningless.
+            val from = state.settings.coordinates
+            if (from == null || QiblaGuidance.verdict(from, null, preciseFix = false, precisePermission = false) !=
+                QiblaGuidance.Verdict.SHOW
+            ) {
+                Text(
+                    text = stringResource(R.string.wear_qibla_near_makkah),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 20.dp),
