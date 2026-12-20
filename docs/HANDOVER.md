@@ -2442,6 +2442,20 @@ Sunni or Shia, and the madhab).
   "never show a wrong direction". Beyond 5 km the direction is shown and can still be several degrees out until the position
   is better than coarse (worst case 11° at 10 km): a limit of the position. Between 5 km and about 29 km the hand is shown but "you are now facing the Kaaba" and its buzz are withheld (`NearKaaba.canConfirmFacing`). Inside 5 km the distance line is hidden too. **Watch not changed**: it still draws the hand at any distance and still smooths in the phone's frame (WearViewModel), so it can show the false notice and, inside the Haram, a confident wrong hand. Found by the independent review; a watch release is not planned, so it is Ali's call.
 - **Notice wording** now says keep the phone away from magnets and metal (six languages).
+- **Field evidence, 20 Dec 2026 17:48 (Ali at the Kaaba, S23 Ultra, live 1.8.2, screenshot in PR 29):** the Kaaba was in
+  front of him. No calibration notice, compass settled, "Facing 7°", "Turn left 105°", place "Makkah, Saudi Arabia". So the app's
+  Qibla bearing was 262°, about 105° wrong. Arithmetic (19 Dec cloud session): a bearing of 262° to the Kaaba means the app held a
+  position due east of the Kaaba (azimuth 82°), at ANY distance from 0.3 km to 3 km out, while Ali stood south of it (true bearing
+  about 7°). **Verified in code why the position can be that far out:** `LocationRepository.currentLocation()` takes the newest
+  last known fix up to 24 hours old (`STALE_FIX_MS`) before asking for a fresh one, and the app holds `ACCESS_COARSE_LOCATION`
+  only, which Android deliberately blurs (to roughly 2 km). So beside the Kaaba the position is effectively random within a
+  couple of km, and can be yesterday's hotel. The compass was not the fault this time (assumed: the "Facing" figure was not
+  checked against Google Maps). The `NearKaaba` rule is the fix: inside 5 km, no hand. **This is the most urgent part of 1.8.3:
+  it misleads anyone using the app in central Makkah now.**
+- **Also found (not fixed, Ali's call):** a last known fix up to 24 hours old is used without a fresh one. Harmless for prayer
+  times and for the Qibla far away, but it is how a hotel position reached the Haram. Option: when the last known fix is older than
+  a few minutes, ask for a fresh one first (still coarse, still on the phone).
+
 - **Tested (19 Dec 2026, no phone):** `MagnetWorldFieldTest` (healthy compass, 5 to 100 readings a second, turns 20° to
   270° and a fast 360°/s turn: no false notice; a chip 32° out, as the S23 was on 13 Nov, still raises it; 15° out passes;
   dip survives a tilt), `NearKaabaTest`. Full `:core` (305) and `:app` (386) unit tests pass, `:app` and `:wear` compile.
@@ -6262,6 +6276,9 @@ His words: "completely unacceptable ... make it accurate ... make sure you test 
   "facing the Kaaba" and buzz withheld. Calibration notice reworded (magnets and metal), six languages.
 - Tests: `:core` 306 and `:app` 386 unit tests pass, `:wear` and androidTest compile, debug APK builds. Independent Fable review:
   no defect in the maths.
+
+**Field evidence 20 Dec 2026:** at the Kaaba, live 1.8.2 showed a settled compass and a hand about 105° wrong (position error,
+see §5.47). **Ship the `NearKaaba` part first and fast**, even if the S23 sensor recording (step 3) has to wait.
 
 **To do, in this order (the Mac session does all of it without asking Ali, except where marked):**
 1. [ ] `git fetch && git checkout claude/qibla-steady-1-8-3`. Rebase on `main` if `main` moved.
