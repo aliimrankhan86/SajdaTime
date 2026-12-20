@@ -176,12 +176,7 @@ internal fun QiblaBody(
             // used only without location permission (nothing to read) or when the person chooses it.
             // Without location permission the saved place may be a searched city or an old reading from elsewhere, and the
             // app cannot tell which (review round 3), so it asks for the same one tap as after a failed fix.
-            val blocker = when {
-                fix != null || state.qiblaUseSaved -> null
-                state.qiblaFixStatus == QiblaFixStatus.FAILED || state.qiblaFixStatus == QiblaFixStatus.NOT_ALLOWED ->
-                    Blocker.UNAVAILABLE
-                else -> Blocker.FINDING
-            }
+            val blocker = QiblaRules.blocker(fix != null, state.qiblaUseSaved, state.qiblaFixStatus)
             QiblaLocated(
                 located,
                 located.qiblaBearing ?: qibla,
@@ -223,7 +218,7 @@ private fun QiblaLocated(
     val accuracy = state.compassAccuracy
     // The position cannot be trusted to point the way from here (QiblaGuidance): no hand, no written bearing, no "facing"
     // claim, no buzz, no distance. Never a guessed direction (Ali, 20 Dec 2026: "any miscalculation is not affordable").
-    val withheld = blocker != null || verdict != QiblaGuidance.Verdict.SHOW
+    val withheld = QiblaRules.withheld(blocker, verdict)
     // The sun, from the clock and the same position as the Qibla (SunPosition): a reference no magnet can move.
     val sunFrom = state.qiblaFix?.coordinates ?: state.settings.coordinates
     val sky = remember(state.now.epochSecond / 30, sunFrom) { sunFrom?.let { SunPosition.at(state.now, it) } }
