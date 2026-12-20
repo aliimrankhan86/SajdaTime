@@ -757,7 +757,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                 val now = android.os.SystemClock.elapsedRealtime()
                 _state.update { s ->
                     // Age checked here, by each fix's own time, for new and kept fixes alike (review round 3).
-                    val kept = (fix ?: s.qiblaFix)?.takeIf { now - it.atElapsedMs < QIBLA_FIX_MAX_AGE_MS }
+                    val kept = com.sajdatime.app.ui.qibla.QiblaRules.keptFix(fix, s.qiblaFix, now, QIBLA_FIX_MAX_AGE_MS)
                     s.copy(qiblaFix = kept, qiblaFixStatus = if (kept != null) QiblaFixStatus.HAVE else QiblaFixStatus.FAILED)
                 }
                 kotlinx.coroutines.delay(QIBLA_REFIX_MS)

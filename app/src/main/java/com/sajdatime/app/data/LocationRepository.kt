@@ -58,9 +58,7 @@ class LocationRepository(private val context: Context) {
      * blur. Prayer times move by well under a minute across that.
      */
     private fun Coordinates.keptApproximate(): Coordinates =
-        if (!hasPrecisePermission()) this else Coordinates(roundToGrid(latitude), roundToGrid(longitude))
-
-    private fun roundToGrid(degrees: Double) = Math.round(degrees / SAVED_GRID_DEGREES) * SAVED_GRID_DEGREES
+        if (!hasPrecisePermission()) this else com.sajdatime.app.ui.qibla.QiblaRules.approximate(this, SAVED_GRID_DEGREES)
 
     /**
      * Best-effort city name for display. Purely cosmetic — an empty result never blocks
