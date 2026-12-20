@@ -145,7 +145,6 @@ Passing tests prove little on their own. `planted-bugs.py` plants one deliberate
 - **On a real phone or an emulator: nothing.** No emulator can run in this cloud workspace. `QiblaGuidanceDeviceTest` (9 tests) and `QiblaSunDeviceTest` (4 tests) are written and compile, not run.
 - The precise location permission flow (allow, approximate only, refuse, Settings fallback), the 20 s refresh loop and the stop on background: Android behaviour, needs a device.
 - The real compass and sun on the S23 outdoors, and screenshots in light, dark, 2x text and right to left.
-- Translations: checked by Claude, no native speaker.
 - The watch: compiles and its 27 tests pass; the new watch message was not seen on a watch (watch testing is finished, by Ali's rule).
 
 ## 6. Reproduce

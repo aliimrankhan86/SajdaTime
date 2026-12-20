@@ -2573,7 +2573,7 @@ else to go on). All three use one piece of maths, `core/SunPosition.kt` (NOAA / 
   away from it) within 0.6° from Cairo, Islamabad and London.
 - `SunPositionTest` 7 tests, all core 319 and app 386 unit tests, lint 0 errors, androidTest compiles, debug APK builds.
 - **Not run:** `QiblaSunDeviceTest` (no emulator in the cloud). Screenshots of the dial with the sun in light, dark, 2.0 text and RTL.
-- Translations by Claude, checked by Claude (six languages), no native review.
+- Translations by Claude in six languages, ledger stamped (Ali, 21 Dec 2026: no further translation review).
 
 **Independent review (Fable, 20 Dec 2026): maths sound (own port and the ephem library, 20,000 cases 1960 to 2050, largest
 difference 0.017°). Fixed the same day:** (1) the Rasd notice was false near Makkah (the sun is only within about 0.09° of the
@@ -6414,6 +6414,10 @@ see §5.47). **Ship the `NearKaaba` part first and fast**, even if the S23 senso
    location, walk every path (allow precise, approximate only, refuse once, refuse twice so Settings opens, no fix, indoors) in the
    Haram, by the Clock Towers, Aziziyah, Jeddah and London; screenshots of each notice in light, dark, 2.0 text and Urdu RTL. Finish
    the store bullet lengths (LISTING.md "1.8.3 draft") and the Data safety answer. Ali presses Submit on those.
+**Translations (Ali, 21 Dec 2026, standing):** do not spend time reviewing translations. He has checked the six languages
+himself. When a new message is needed, Claude adds it in all six languages to the best of its knowledge, stamps the ledger
+(`python3 tools/translation-ledger.py stamp`) and moves on. No review rounds, no "not natively reviewed" items on to-do lists.
+
 **Test evidence (20 Dec 2026, 21:30):** `docs/research/test-evidence-2026-12-20/README.md`: clean rerun (core 320, app 391, wear
 27, 0 failures), every one of the 87 Qibla, compass and sun tests listed with its result, raw JUnit files, and 15 planted bugs
 all caught (two gaps found and closed on the way). Device tests compile but were NOT run (no emulator in the cloud).
