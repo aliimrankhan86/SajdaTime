@@ -6433,10 +6433,11 @@ fails on the emulator, ship PR 29 alone as 1.8.3 and keep PR 30 for later.
 **To do on the Mac, in this order. Do it all without asking Ali except where marked:**
 1. [ ] `git fetch`, check out `claude/qibla-sun-checks`. If `main` moved, rebase PR 29's branch on `main`, then PR 30's on it.
 2. [ ] Full unit tests, lint, `:wear` compile. Then on an emulator: `QiblaGuidanceDeviceTest`, `QiblaSunDeviceTest` (both written,
-   never run) and the existing `QiblaDial`, `QiblaSensor`, `QiblaArrivalBuzz`, `LargeTextAndTalkBack` device tests.
+   never run) and the existing `QiblaDial`, `QiblaSensor`, `QiblaArrivalBuzz`, `LargeTextAndTalkBack` device tests. A failure
+   that shows only at 2.0 text is not a blocker: note it and move on (Ali, 24 Dec 2026).
 3. [ ] Emulator with a mock location, walk every path: allow precise, approximate only, refuse once, refuse twice (Settings
    opens), no fix, indoors. Places: inside the Haram, the Clock Towers, Ajyad hotel (21.4155, 39.8320, as in QiblaRulesTest), Aziziyah, Mina, Arafat,
-   Jeddah, London. Screenshots of every notice in light, dark, 2.0 text and Urdu right to left. Check against DESIGN_SYSTEM.md.
+   Jeddah, London. Screenshots of every notice in light, dark and Urdu right to left, plus one quick look at 1.3 text. No 2.0 text sweep. Check against DESIGN_SYSTEM.md.
    Fix anything ugly or untrue. Put the screenshots in `docs/research/` and show Ali the near-Kaaba ones.
 4. [ ] **Needs Ali:** plug the S23 Ultra in by USB. Install the debug build. Record magnet readings per second and 20 turns of 90°,
    count "calibrating" notices, old 1.8.2 against the branch. Compare the hand with Google Maps in London. Numbers into §5.47.
