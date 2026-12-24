@@ -2480,6 +2480,11 @@ Sunni or Shia, and the madhab).
   notice that withholds the hand near Makkah now has a title ("You are close to the Kaaba", or at the Haram "You are at or near
   Masjid al-Haram"), a one sentence instruction, the Kaaba as its mark, and folded details saying why there is no arrow. "Close" is
   said only from a fresh fix that is certainly within 50 km (`QiblaRules.nearKaaba`), never from a saved place. Six languages.
+- **Field check far from the Kaaba, Madinah, 24 Dec 2026 18:09 (live 1.8.2, S23 Ultra, Ali at Masjid an-Nabawi, west side):**
+  the app said "You are now facing the Kaaba", facing 178°. True Qibla there is 176.2° (great circle to 21.4225, 39.826167),
+  so 2° off, inside the facing tolerance. Google Maps' beam pointed the same way (about due south). A town level position is
+  enough here: 5 km of error moves the Qibla by 0.1°. Confirms the far case was never the fault; the fault was near the Kaaba.
+  Screenshots: `docs/research/2026-12-24-madinah-*.jpg`.
 - **Near the Kaaba messages reviewed by Fable (24 Dec 2026): "partly" useful as first written. Fixed the same day:** the Haram
   reason now says a phone's location is not reliable enough there (the "few metres" claim was only true within about 50 m), "surest
   guide" instead of "true guide", and adds "In a hotel room, look for the Qibla sign or ask the staff"; rows "or carpet lines" (rows
