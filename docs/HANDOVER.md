@@ -2457,6 +2457,14 @@ Sunni or Shia, and the madhab).
   is about 355°. Google's beam pointed about 11°, the app said "Facing 7°" and "Facing 8°" (18 minutes earlier, he may have
   moved): **the compass agreed with Google's to within a few degrees, so the compass was not the fault.** The app's 262° was
   about 95° wrong, all from the position. (Pixel measurements are approximate, ±5° and ±30 m.)
+- **Hotel check, 24 Dec 2026 05:19 (`docs/research/2026-12-24-ajyad-hotel-google-maps.jpg`, Ali indoors at the Noor Al Sukun hotel,
+  Ajyad):** measured off the screenshot (scale taken from the 20 Dec one, so about ±10%): about 970 m south east of the Masjid
+  al-Haram pin, Qibla from there about 326°. Google's accuracy circle is at most about 38 m, indoors. With the 5° rule (2 x accuracy)
+  that is a worst case of 4.7° at 38 m, 2.4° at 20 m: **the hand would show from this hotel room with precise location.** This is the
+  only data from inside a hotel near the Haram; Ali left Makkah after it, so no more field data is coming.
+- **GPS settling, 24 Dec 2026:** with precise location the GPS is now listened to for up to 20 s while it settles, keeping its most
+  accurate reading (never a worse later one, no averaging) and stopping as soon as that is good enough to point (`QiblaRules.Settler`,
+  tested, and a planted bug in it is caught). "Finding your exact position" now also says hold the phone still for up to 20 seconds.
 - **Kaaba point corrected (verified against Wikipedia, latlong.net and a scholarly gazetteer, which agree within about 5 m):**
   `QiblaEngine.KAABA` was 21.4224779, 39.8251832 (the point Google's Qibla Finder publishes), which is **105 m west of the Kaaba**.
   Now 21.4225, 39.826167. Effect: 0.001° at London, 0.02° at Madinah, 1.2° at 5 km, 6° at 1 km, 16° from where Ali stood.

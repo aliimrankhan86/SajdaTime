@@ -27,6 +27,24 @@ internal object QiblaRules {
     fun keptFix(new: QiblaFix?, old: QiblaFix?, nowElapsedMs: Long, maxAgeMs: Long): QiblaFix? =
         (new ?: old)?.takeIf { nowElapsedMs - it.atElapsedMs < maxAgeMs }
 
+    /**
+     * Collects GPS readings while the phone settles (Ali, 24 Dec 2026: "as precise as possible ... near the Kaaba"). A first
+     * GPS reading is often 30 to 50 m out and improves over 10 to 20 s, especially indoors near a window. Keeps the single most
+     * accurate reading, never a worse later one, and says stop as soon as that one is good enough to point the way. No
+     * averaging: errors among tall buildings are not independent, so an average would claim more accuracy than it has.
+     */
+    class Settler(private val goodEnough: (QiblaFix) -> Boolean) {
+        var best: QiblaFix? = null
+            private set
+
+        /** Adds a reading; true when the best so far is good enough and listening can stop. */
+        fun offer(fix: QiblaFix): Boolean {
+            val current = best
+            if (current == null || fix.accuracyM < current.accuracyM) best = fix
+            return best?.let(goodEnough) == true
+        }
+    }
+
     /** The saved position once precise location is allowed: rounded to a [gridDegrees] grid, about 2 km at 0.02. */
     fun approximate(at: Coordinates, gridDegrees: Double = 0.02): Coordinates =
         Coordinates(Math.round(at.latitude / gridDegrees) * gridDegrees, Math.round(at.longitude / gridDegrees) * gridDegrees)
