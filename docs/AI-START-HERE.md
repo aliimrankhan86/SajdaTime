@@ -39,7 +39,16 @@ when a release publishes.
 | `claude/qibla-steady-1-8-3` (PR 29), `claude/qibla-sun-checks` (PR 30, on top of 29) | Qibla 1.8.3, built and unit tested 19 to 24 Dec 2026, not released | Finish per HANDOVER §11 first block, on `claude/qibla-sun-checks` |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
-Besides `main`, only the two Qibla 1.8.3 branches exist (24 Dec 2026); delete them after 1.8.3 is live. The 1.8.1 branch `claude/qibla-steady` was merged at Ali's word on 1 Dec and deleted. On 2 Dec 2026 old release scripts, finished one-off briefs and superseded store text were removed (git history keeps them; `802d34c` is the last commit that has them).
+Besides `main`, only the two Qibla 1.8.3 branches exist (24 Dec 2026); delete them after 1.8.3 is live.
+
+**Nothing depends on Ali's Mac (Ali, 24 Dec 2026: "even if I've lost this laptop, an AI can understand the current situation").**
+Everything an AI needs lives on GitHub: the code, every branch and pull request, `docs/HANDOVER.md` §11 (state and to-do),
+`docs/PROJECT_BRIEF.md`, this file, `DESIGN_SYSTEM.md`, store text, test evidence and field screenshots in `docs/research/`.
+Any machine can pick up with a fresh clone of `aliimrankhan86/SajdaTime`. GBrain (on the Mac) and the claude.ai project docs
+are copies for convenience; if they disagree with GitHub, GitHub wins. The one thing that is not on GitHub, on purpose, is the
+upload key (never read, copy or commit it). The app is signed by Google (Play App Signing), so a lost upload key is not fatal:
+Ali asks Play Console support for an upload key reset and a new one is made on the new machine. Every session that moves the
+project pushes its notes before it ends, so a lost Mac loses nothing but uncommitted work. The 1.8.1 branch `claude/qibla-steady` was merged at Ali's word on 1 Dec and deleted. On 2 Dec 2026 old release scripts, finished one-off briefs and superseded store text were removed (git history keeps them; `802d34c` is the last commit that has them).
 
 Every other branch was deleted on 30 Oct 2026 at Ali's word ("delete the old branches ... which could cause confusion"):
 all of them were already wholly inside `claude/1-6-0`, except two dropped on purpose, kept as tags
