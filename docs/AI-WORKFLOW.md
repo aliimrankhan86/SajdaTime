@@ -15,7 +15,7 @@ Written 24 Nov 2026 after release 1.7.0 and the 1.7.1 widget redesign; release d
 
 ## A normal release or change, in order
 1. Design shown first as a private artifact page (light, dark, large text, Urdu), Ali says yes.
-2. Brief written to build/. Claude Code builds on a branch, full gate and lint, device tests, pictures in light, dark, 2x text, Urdu, Arabic, smallest size. Fable (`ux-lead`) judges the pictures and an independent reviewer (Opus) checks the diff before commit. A widget change also means measuring its heights again on the emulator (`WidgetRenderEvidenceTest#today_needs`, then the fit tests).
+2. Brief written to build/. Claude Code builds on a branch, full gate and lint, device tests, pictures in light, dark, Urdu, Arabic, smallest size (large text: a quick look at 1.3 only, Ali 24 Dec 2026). Fable (`ux-lead`) judges the pictures and an independent reviewer (Opus) checks the diff before commit. A widget change also means measuring its heights again on the emulator (`WidgetRenderEvidenceTest#today_needs`, then the fit tests).
 3. Project session reads the pictures and the diff, then merges on GitHub when Ali has said so for that job (as for 1.7.1), and deletes the branch. Without that word Ali presses Merge himself (CLAUDE.md).
 4. Store: What's new in the six languages (en-GB, ar, bn-BD, id, tr-TR, ur); the full description gains a line for each new feature (CLAUDE.md listing rule), everything else untouched unless Ali says. Release day steps below; Ali presses Submit.
 5. Prove it is live from the public Play page "Updated on" date, signed out. Then clean up (CLAUDE.md "After every release") and update HANDOVER §11, PROJECT_BRIEF and GBrain together.
