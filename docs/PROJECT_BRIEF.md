@@ -1,6 +1,24 @@
-# SajdaTime: project brief (snapshot 16 Dec 2026; 1.8.2 (the compact Today widget) is LIVE since 16 Dec 2026)
+# SajdaTime: project brief (snapshot 24 Dec 2026; 1.8.2 is LIVE; Qibla 1.8.3 built on two draft PRs, not released)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
+
+## In progress: Qibla 1.8.3 (24 Dec 2026). Built and unit tested, NOT released, NOT on a phone yet
+- **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
+  arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,
+  and a Kaaba point 105 m off. Ali: "any miscalculation is not affordable". He delegated the decisions.
+- **Where:** two draft pull requests. PR 29 `claude/qibla-steady-1-8-3` (the fix) into `main`. PR 30 `claude/qibla-sun-checks`
+  (the fix plus the sun on the dial, sun directions without a compass, Rasd al-Qibla days) into PR 29's branch. `main` does not
+  contain any of it until Ali presses Merge.
+- **What it does:** an arrow only when the position is good enough for 5° or better, never within 600 m of the Kaaba (there:
+  "face the Kaaba, or follow the prayer rows or carpet lines"); precise location asked for the Qibla only; titled messages near
+  the Kaaba (within 25 km) that say why there is no arrow; no false "calibrating" after a turn.
+- **Checked:** unit tests (core 312/320, app 399, 0 failures), lint, debug build, six Fable reviews, 20 planted bugs all caught.
+  **Not checked:** device tests on an emulator or phone (written, never run).
+- **Next, and decided:** the Mac session follows HANDOVER §11 steps 1 to 8 on `claude/qibla-sun-checks`: emulator tests and
+  screenshots, a hands-off run on Ali's S23 (he only plugs it in; the test copy is removed once everything passes), store text,
+  versionCode 16, then Ali presses Merge, uploads and Submits. Ship both PRs as 1.8.3; if only the sun part fails, ship PR 29 alone.
+- **Paste on the Mac:** "Read docs/HANDOVER.md on the branch claude/qibla-sun-checks, not main, and do steps 1 to 8 of the first
+  STATE OF PLAY block in §11."
 
 ## Where it stands (16 Dec 2026)
 - **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget
@@ -13,7 +31,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **For Ali: open the unread 15 Dec 2026 Play policy notice in Play Console** (a review replies session flagged it; it may carry a deadline). Nothing else is pending for him. No scheduled check runs.
 - **After-release clean up done 16 Dec 2026** (a cloud session: records, branches; GBrain and Drive are not reachable from
   the cloud, so the first session that has them compares GBrain with HANDOVER §11 and updates it).
-- **Git:** only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
+- **Git (24 Dec 2026):** `main` plus the two 1.8.3 branches above (PR 29, PR 30). Before that only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
 
 ## What 1.8.1 contains
 - **From 1.8.0:** optional morning and evening adhkar reminders after Fajr and Asr (tap opens the Tasbeeh); an optional Friday
@@ -38,12 +56,16 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - New features live inside existing tabs. Tasbeeh stays in My prayers.
 - Qibla: accuracy outranks looks. Keep the 1.7.0 dial (hand points at the Kaaba) and the confidence gate. The chip's own
   calibration report is judged over 2 s and never overridden (HANDOVER 5.46).
+- Qibla from 1.8.3 (Ali delegated, 20 to 24 Dec 2026): no arrow unless the position's worst case error is 5° or less, never
+  within 600 m of the Kaaba; precise location for the Qibla only, on the phone, the exact position never saved (HANDOVER 5.47).
+- Large text (24 Dec 2026): text scales with the phone setting; a quick look at 1.3 is enough, 2.0 is not checked or a blocker.
+- Phone tests are hands off: Ali only plugs the phone in; only the `.sideload` copy is used and it is removed once all passes.
 - The religious disclaimer is never removed, softened or buried. Its dua request is the app's only ask.
 - The only rating prompt is Google's in-app review card at a calm moment (at most 3 times, 120 days apart). Review replies
   never ask for stars.
 - Translations are Claude's own, with no native review. Only new or changed strings are re-checked
   (`docs/translation/reviewed.json`).
-- Design: Quiet Glass only (`docs/DESIGN_SYSTEM.md`), checked in light, dark, 2x text and right to left.
+- Design: Quiet Glass only (`docs/DESIGN_SYSTEM.md`), checked in light, dark and right to left. Large text: a quick look at 1.3 only, 2.0 is not checked (Ali, 24 Dec 2026).
 - Android 7 to 13 are supported but not tested; emulator testing is enough. Ali never tests the watch.
 - Ali presses every Merge, Submit and Publish button unless he says otherwise for that job.
 - Play Console trader status: Non-trader (already declared; checked 2 Dec 2026).
