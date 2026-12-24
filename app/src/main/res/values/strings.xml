@@ -295,7 +295,14 @@
     <string name="qibla_sun_ahead">Without the compass: the Qibla is towards the sun. Face the sun.</string>
     <string name="qibla_sun_behind">Without the compass: the Qibla is directly away from the sun. Stand with the sun behind you.</string>
     <string name="qibla_rasd">On %1$s at %2$s (your time) the sun is straight above the Kaaba. Wherever the sun is up then, shadows point directly away from the Qibla: a check that needs no phone.</string>
-    <string name="qibla_at_haram">You are at or near Masjid al-Haram. Face the Kaaba if you can see it, or follow the prayer rows, which face it.</string>
+    <string name="qibla_at_haram">Face the Kaaba, or follow the prayer rows or carpet lines, which face it.</string>
+    <string name="qibla_near_why">Close to the Kaaba, a rough position can point the wrong way, so no arrow is shown until your position is exact enough. Precise location is used only for the Qibla, on your phone, and your exact position is never saved.</string>
+    <string name="qibla_fix_not_good_near">Move outdoors or near a window and try again, or face the Kaaba if you can see it.</string>
+    <string name="qibla_finding_fix_near">Hold the phone still for up to 30 seconds while the app finds your exact position.</string>
+    <string name="qibla_need_precise_near">Allow precise location for an exact direction, or face the Kaaba if you can see it.</string>
+    <string name="qibla_near_title">You are close to the Kaaba</string>
+    <string name="qibla_haram_why">This close to the Kaaba, a phone\'s location is not reliable enough to point the way, so no arrow is shown. The Kaaba and the prayer rows are the surest guide here, on every floor. In a hotel room, look for the Qibla sign or ask the staff.</string>
+    <string name="qibla_haram_title">You are at or near Masjid al-Haram</string>
     <string name="qibla_sensor_missing">This phone has no compass, so we can give you the angle but cannot point the way.</string>
     <string name="qibla_accuracy_medium">Move your phone in a figure of eight for a steadier reading.</string>
 
