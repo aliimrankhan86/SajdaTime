@@ -2,7 +2,11 @@
 
 Self-contained. Read all of it before you change anything or ask Ali a question. It tells you what the app
 is, what is live, which branch to use, how the design system works, the rules that cause the most mistakes,
-and how to finish. Kept current by every session that moves the project (last updated 3 Nov 2026).
+and how to finish. Kept current by every session that moves the project (last updated 24 Dec 2026).
+
+> **Work in progress (24 Dec 2026): Qibla 1.8.3 is on draft PRs 29 and 30, not on `main`.** Check out
+> `claude/qibla-sun-checks` and read the first STATE OF PLAY block in `docs/HANDOVER.md` §11 on that branch. It has what was
+> done, the decisions Ali made or delegated, and steps 1 to 8 to finish. Do them without asking him except where marked.
 
 `AGENTS.md` (loaded by Codex, Cursor and similar tools) and `CLAUDE.md` (loaded by Claude) both point here.
 
@@ -32,9 +36,19 @@ when a release publishes.
 | Branch | What it is | What you do with it |
 |---|---|---|
 | `main` | **1.8.2** (phone 15, watch 1003 / 1.7.0): the Today widget only (slim countdown band in a taller widget, rows at their own height, the card ends under its last row; DESIGN_SYSTEM §9, 16 Dec 2026), **LIVE since 16 Dec 2026** (public page "Updated on 16 Dec 2026"). 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, steady Qibla; HANDOVER 5.43 to 5.46) was live before it (public page "Updated on 2 Dec 2026") until the page moves again | Never push to it or merge into it yourself. Cut new work from it |
+| `claude/qibla-steady-1-8-3` (PR 29), `claude/qibla-sun-checks` (PR 30, on top of 29) | Qibla 1.8.3, built and unit tested 19 to 24 Dec 2026, not released | Finish per HANDOVER §11 first block, on `claude/qibla-sun-checks` |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
-`main` is the only branch, on GitHub and on the Mac (checked 2 Dec 2026). The 1.8.1 branch `claude/qibla-steady` was merged at Ali's word on 1 Dec and deleted. On 2 Dec 2026 old release scripts, finished one-off briefs and superseded store text were removed (git history keeps them; `802d34c` is the last commit that has them).
+Besides `main`, only the two Qibla 1.8.3 branches exist (24 Dec 2026); delete them after 1.8.3 is live.
+
+**Nothing depends on Ali's Mac (Ali, 24 Dec 2026: "even if I've lost this laptop, an AI can understand the current situation").**
+Everything an AI needs lives on GitHub: the code, every branch and pull request, `docs/HANDOVER.md` §11 (state and to-do),
+`docs/PROJECT_BRIEF.md`, this file, `DESIGN_SYSTEM.md`, store text, test evidence and field screenshots in `docs/research/`.
+Any machine can pick up with a fresh clone of `aliimrankhan86/SajdaTime`. GBrain (on the Mac) and the claude.ai project docs
+are copies for convenience; if they disagree with GitHub, GitHub wins. The one thing that is not on GitHub, on purpose, is the
+upload key (never read, copy or commit it). The app is signed by Google (Play App Signing), so a lost upload key is not fatal:
+Ali asks Play Console support for an upload key reset and a new one is made on the new machine. Every session that moves the
+project pushes its notes before it ends, so a lost Mac loses nothing but uncommitted work. The 1.8.1 branch `claude/qibla-steady` was merged at Ali's word on 1 Dec and deleted. On 2 Dec 2026 old release scripts, finished one-off briefs and superseded store text were removed (git history keeps them; `802d34c` is the last commit that has them).
 
 Every other branch was deleted on 30 Oct 2026 at Ali's word ("delete the old branches ... which could cause confusion"):
 all of them were already wholly inside `claude/1-6-0`, except two dropped on purpose, kept as tags
@@ -171,7 +185,7 @@ Platform:
   `EXPECTED_COUNTS` in `docs/release-tools/release-1.8.2.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.
-- Any visual change: screenshots in light, dark, 2x text and Urdu, shown to Ali with the install command and
+- Any visual change: screenshots in light, dark and Urdu (one quick look at 1.3 text; 2.0 text is not checked, Ali 24 Dec 2026), shown to Ali with the install command and
   the commit he should see. He decides.
 - Get an independent review of the diff before committing (the `reviewer` agent, or ask Ali).
 - Commit messages explain why, what was rejected and what was not tested. Update the first block of

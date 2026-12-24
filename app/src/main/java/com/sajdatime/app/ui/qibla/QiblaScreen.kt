@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
@@ -58,6 +59,7 @@ import com.sajdatime.app.ui.components.buzz
 import com.sajdatime.app.ui.components.shrinkToFit
 import com.sajdatime.app.ui.components.LocationSheet
 import com.sajdatime.app.ui.components.Notice
+import com.sajdatime.app.ui.components.NoticeTone
 import com.sajdatime.app.ui.components.SetLocationPrompt
 import com.sajdatime.app.ui.theme.Motion
 import com.sajdatime.core.MeasurementSystem
@@ -75,6 +77,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -92,6 +95,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sajdatime.app.R
+import com.sajdatime.core.QiblaGuidance
+import com.sajdatime.app.ui.QiblaFixStatus
 import com.sajdatime.core.QiblaEngine
 import com.sajdatime.core.R as CoreR
 import com.sajdatime.core.CompassAccuracy
@@ -107,13 +112,16 @@ fun QiblaScreen(
     state: UiState,
     onUseGps: () -> Unit,
     onSearchCity: (String) -> Unit,
+    onRequestPrecise: () -> Unit = {},
+    onRetryFix: () -> Unit = {},
+    onUseSaved: () -> Unit = {},
 ) {
     // Reserve the measured bar below the scroll area. On short screens, a button
     // partially in view must stay clear of the floating tabs before it is scrolled.
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             ScreenTitle(stringResource(R.string.qibla_title))
-            QiblaBody(state, onUseGps, onSearchCity)
+            QiblaBody(state, onUseGps, onSearchCity, onRequestPrecise, onRetryFix, onUseSaved)
             Spacer(Modifier.height(Space.Section))
         }
         BottomBarClearance()
@@ -125,6 +133,9 @@ internal fun QiblaBody(
     state: UiState,
     onUseGps: () -> Unit,
     onSearchCity: (String) -> Unit,
+    onRequestPrecise: () -> Unit = {},
+    onRetryFix: () -> Unit = {},
+    onUseSaved: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var locationSheet by rememberSaveable { mutableStateOf(false) }
@@ -144,7 +155,40 @@ internal fun QiblaBody(
             Spacer(Modifier.height(Space.Section))
             SetLocationPrompt(stringResource(R.string.qibla_needs_location), onClick = { locationSheet = true })
         } else {
-            QiblaLocated(state, qibla, context)
+            // A fresh Qibla fix, when one was taken, replaces the stored position for the bearing, the distance and the
+            // trust verdict (QiblaGuidance). The stored position is only ever as good as its last approximate reading.
+            // Also aged here, on every recomposition, not only when the search loop ends (review round 4): a fix older than a
+            // minute by its own clock is not used, even if no new reading has come.
+            val fix = state.qiblaFix?.takeIf { android.os.SystemClock.elapsedRealtime() - it.atElapsedMs < QIBLA_FIX_SHOWN_MAX_MS }
+            val located = if (fix == null) state else state.copy(
+                qiblaBearing = QiblaEngine.bearingToKaaba(fix.coordinates),
+                qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(fix.coordinates),
+            )
+            // Judged from the fresh fix when there is one, otherwise from the saved position with an unknown accuracy.
+            val from = fix?.coordinates ?: state.settings.coordinates
+            val verdict = remember(from, fix?.accuracyM, fix?.precise, state.precisePermission) {
+                if (from == null) {
+                    QiblaGuidance.Verdict.NEED_PRECISE
+                } else {
+                    QiblaGuidance.verdict(from, fix?.accuracyM, fix?.precise == true, state.precisePermission)
+                }
+            }
+            // Until a fresh fix arrives the saved position may be from another city (review rounds 1 and 2, 20 Dec 2026):
+            // say it is finding the position, or that it could not, rather than point from the old one. The saved place is
+            // used only without location permission (nothing to read) or when the person chooses it.
+            // Without location permission the saved place may be a searched city or an old reading from elsewhere, and the
+            // app cannot tell which (review round 3), so it asks for the same one tap as after a failed fix.
+            val blocker = QiblaRules.blocker(fix != null, state.qiblaUseSaved, state.qiblaFixStatus)
+            QiblaLocated(
+                located,
+                located.qiblaBearing ?: qibla,
+                context,
+                verdict,
+                blocker,
+                onRequestPrecise,
+                onRetryFix,
+                onUseSaved,
+            )
         }
 
         if (locationSheet) {
@@ -163,9 +207,21 @@ internal fun QiblaBody(
 }
 
 @Composable
-private fun QiblaLocated(state: UiState, qibla: Double, context: android.content.Context) {
+private fun QiblaLocated(
+    state: UiState,
+    qibla: Double,
+    context: android.content.Context,
+    verdict: QiblaGuidance.Verdict,
+    blocker: Blocker?,
+    onRequestPrecise: () -> Unit,
+    onRetryFix: () -> Unit,
+    onUseSaved: () -> Unit,
+) {
     val accuracy = state.compassAccuracy
-    val heading = state.compassHeading.takeIf { accuracy.allowsHeading }
+    // The position cannot be trusted to point the way from here (QiblaGuidance): no hand, no written bearing, no "facing"
+    // claim, no buzz, no distance. Never a guessed direction (Ali, 20 Dec 2026: "any miscalculation is not affordable").
+    val withheld = QiblaRules.withheld(blocker, verdict)
+    val heading = state.compassHeading.takeIf { accuracy.allowsHeading && !withheld }
     val arrivalHeading = heading.takeIf { accuracy.allowsArrival }
     var wasAligned by remember { mutableStateOf(false) }
     var buzzArmed by remember { mutableStateOf(false) }
@@ -190,7 +246,61 @@ private fun QiblaLocated(state: UiState, qibla: Double, context: android.content
     }
 
     Spacer(Modifier.height(Space.Paragraph))
-    if (accuracy.needsCalibration) {
+    if (withheld) {
+        // Said before the calibration notice: it is about the position, and nothing a figure of eight does can fix it.
+        // Near the Kaaba each notice says so in its title and why there is no arrow in its details (Ali, 24 Dec 2026), with
+        // the Kaaba as its mark. "Close" is said only from a fresh fix (QiblaRules.nearKaaba), never from a saved place.
+        val near = QiblaRules.nearKaaba(state.qiblaFix)
+        val nearTitle = if (near) stringResource(R.string.qibla_near_title) else null
+        // One colour with the band and door cut out (ic_kaaba_notice.xml): the dial's plain silhouette reads as a box at this size.
+        val kaabaMark = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_kaaba_notice)
+        when {
+            blocker == Blocker.FINDING -> Notice(
+                title = nearTitle,
+                brief = stringResource(if (near) R.string.qibla_finding_fix_near else R.string.qibla_finding_fix),
+                details = if (near) stringResource(R.string.qibla_near_why) else null,
+                tone = NoticeTone.QUIET,
+                icon = if (near) kaabaMark else Icons.Outlined.Info,
+            )
+            blocker == Blocker.UNAVAILABLE -> Notice(
+                brief = stringResource(
+                    R.string.qibla_fix_unavailable,
+                    state.settings.placeName(context).ifBlank {
+                        state.settings.coordinates?.let { String.format(java.util.Locale.ROOT, "%.2f, %.2f", it.latitude, it.longitude) }.orEmpty()
+                    },
+                ),
+                tone = NoticeTone.QUIET,
+                icon = Icons.Outlined.Info,
+                actionLabel = stringResource(R.string.qibla_use_saved),
+                onAction = onUseSaved,
+            )
+            verdict == QiblaGuidance.Verdict.AT_HARAM -> Notice(
+                title = stringResource(R.string.qibla_haram_title),
+                brief = stringResource(R.string.qibla_at_haram),
+                details = stringResource(R.string.qibla_haram_why),
+                tone = NoticeTone.QUIET,
+                icon = kaabaMark,
+            )
+            verdict == QiblaGuidance.Verdict.NEED_PRECISE -> Notice(
+                title = nearTitle,
+                brief = stringResource(if (near) R.string.qibla_need_precise_near else R.string.qibla_need_precise),
+                details = if (near) stringResource(R.string.qibla_near_why) else null,
+                tone = NoticeTone.QUIET,
+                icon = if (near) kaabaMark else Icons.Outlined.Info,
+                actionLabel = stringResource(R.string.qibla_use_precise),
+                onAction = onRequestPrecise,
+            )
+            else -> Notice(
+                title = nearTitle,
+                brief = stringResource(if (near) R.string.qibla_fix_not_good_near else R.string.qibla_fix_not_good),
+                details = if (near) stringResource(R.string.qibla_near_why) else null,
+                tone = NoticeTone.QUIET,
+                icon = if (near) kaabaMark else Icons.Outlined.Info,
+                actionLabel = stringResource(R.string.qibla_try_again),
+                onAction = onRetryFix,
+            )
+        }
+    } else if (accuracy.needsCalibration) {
         Notice(brief = stringResource(R.string.qibla_calibrate))
     } else {
         val displayState = state.copy(compassHeading = heading)
@@ -215,11 +325,12 @@ private fun QiblaLocated(state: UiState, qibla: Double, context: android.content
     }
     val place = state.settings.placeName(context)
     if (place.isNotBlank()) {
-        if (heading != null || accuracy.needsCalibration) Spacer(Modifier.height(Space.Paragraph))
+        if (heading != null || accuracy.needsCalibration || withheld) Spacer(Modifier.height(Space.Paragraph))
         PlaceRow(place)
     }
     Spacer(Modifier.height(Space.Group))
-    DetailsBlock(state = state, hasCompass = heading != null)
+    // When the position cannot be trusted, neither can the distance it gives ("About 0 miles" on 20 Dec 2026).
+    if (!withheld) DetailsBlock(state = state, hasCompass = heading != null)
 
 }
 
@@ -892,3 +1003,9 @@ private fun DialLegend() {
         }
     }
 }
+
+/** Why the Qibla screen is not pointing yet, apart from the position's verdict. */
+internal enum class Blocker { FINDING, UNAVAILABLE }
+
+/** The longest a Qibla fix is used for, by its own clock (matches the view model's QIBLA_FIX_MAX_AGE_MS). */
+private const val QIBLA_FIX_SHOWN_MAX_MS = 60_000L

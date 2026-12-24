@@ -38,7 +38,7 @@
 <body>
 
 <h1>Privacy Policy for SajdaTime</h1>
-<p class="updated">Last updated: 26 November 2026 · <a href="#disclaimer">Disclaimer</a></p>
+<p class="updated">Last updated: 20 December 2026 · <a href="#disclaimer">Disclaimer</a></p>
 
 <p class="lede">SajdaTime has no accounts, shows no advertising and runs no server. Your prayer
 times are worked out on your phone and your location is never sent to us. To show the name of
@@ -53,6 +53,21 @@ other prayer settings.</p>
 location. To do that it asks for the <strong>approximate location</strong> permission
 (<code>ACCESS_COARSE_LOCATION</code>). It reads your location only while the app is open,
 never in the background.</p>
+<p><strong>Precise location, for the Qibla near Makkah only (from version 1.8.3).</strong> An approximate
+position can be a couple of kilometres out. Far from Makkah that makes no real difference to the
+Qibla, but close to the Kaaba it could turn the direction the wrong way. So when you open the Qibla
+screen and the approximate position is too rough to point the way from where you are (with a current
+approximate position, that means within about 45 km of the Kaaba), the app offers to use your
+<strong>precise location</strong> (<code>ACCESS_FINE_LOCATION</code>). While the Qibla screen is open
+and the app is in front, it reads a fresh position every 20 seconds to point to the Kaaba (the precise one only when the
+approximate one is not good enough), works it out
+on your phone, never saves it, never reads it in the background and never sends it to us. Once you have
+allowed precise location, Android may also give the app precise readings when it refreshes your
+location for prayer times; the app rounds those to about 2 km before it uses or saves them. Prayer times keep using your approximate location: the position the app saves stays
+approximate (rounded to about 2 km) even after you allow precise location. Close to Masjid al-Haram the
+app never points the way at all, because no phone position is good enough there; it asks you to face the
+Kaaba, or to follow the prayer rows, which face it. You can say no: the app then shows no
+direction from that position rather than a guessed one, and tells you to face the Kaaba if you can see it.</p>
 <p>Your coordinates are saved on your own device so the app still works with no signal, and the
 prayer times and the Qibla are worked out there. <strong>SajdaTime never sends your coordinates to
 us.</strong> It runs no server of its own, and your coordinates are never part of the optional
@@ -221,6 +236,10 @@ switch them on.</p>
 <h2>Permissions in full</h2>
 <ul>
   <li><code>ACCESS_COARSE_LOCATION</code> — to calculate prayer times and the Qibla. Foreground only.</li>
+  <li><code>ACCESS_FINE_LOCATION</code> — only if you allow it. The app asks for a precise reading itself only on
+      the Qibla screen, and only when an approximate one is too rough to point to the Kaaba (near Makkah). Once
+      allowed, Android may also give precise readings when the app refreshes your location for prayer times; the
+      app rounds those to about 2 km before using or saving them. Foreground only. Precise readings are never saved.</li>
   <li><code>POST_NOTIFICATIONS</code> — to tell you when a prayer time arrives.</li>
   <li><code>SCHEDULE_EXACT_ALARM</code> — so a prayer alert arrives at the right minute
       rather than whenever the system feels like it.</li>

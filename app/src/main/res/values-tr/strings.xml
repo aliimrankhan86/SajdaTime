@@ -140,7 +140,22 @@
     <string name="qibla_turn_left">Sola dönün: %1$d°</string>
     <string name="qibla_turn_right">Sağa dönün: %1$d°</string>
     <string name="qibla_no_compass">Gerçek kuzeyden %1$d° yöne dönün</string>
-    <string name="qibla_calibrate">Pusulanın ayarlanması gerekiyor. Telefonunuzu tutun ve birkaç kez havada 8 rakamı çizer gibi hareket ettirin.</string>
+    <string name="qibla_calibrate">Pusulanın ayarlanması gerekiyor. Telefonunuzu mıknatıslardan ve metalden uzak tutun ve birkaç kez havada 8 rakamı çizer gibi hareket ettirin.</string>
+    <string name="qibla_need_precise">Konumunuz buradan Kâbe\'nin yönünü göstermek için yeterince hassas değil. Kıble için hassas konuma izin verin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_use_precise">Hassas konumu kullan</string>
+    <string name="qibla_finding_fix">Tam konumunuz bulunuyor. Telefonu 30 saniyeye kadar sabit tutun. Açık havada ya da pencere yanında daha iyi olur.</string>
+    <string name="qibla_fix_not_good">Konumunuz Kâbe\'nin yönünü göstermek için henüz yeterince hassas değil. Açık havaya ya da pencere yanına geçip yeniden deneyin. Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_try_again">Yeniden dene</string>
+    <string name="qibla_fix_unavailable">Şu anki konumunuz okunamadı. Konumu açın ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
+    <string name="qibla_use_saved">Kayıtlı yeri kullan</string>
+    <string name="qibla_at_haram">Kâbe\'ye dönün ya da Kâbe\'ye dönük olan namaz saflarına veya halı çizgilerine uyun.</string>
+    <string name="qibla_near_why">Kâbe\'ye yakınken kaba bir konum yanlış yönü gösterebilir, bu yüzden konumunuz yeterince kesinleşene kadar ok gösterilmez. Hassas konum yalnızca kıble için, telefonunuzda kullanılır ve tam konumunuz asla kaydedilmez.</string>
+    <string name="qibla_fix_not_good_near">Açık havaya ya da pencere yanına geçip yeniden deneyin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_finding_fix_near">Uygulama tam konumunuzu bulurken telefonu 30 saniyeye kadar sabit tutun.</string>
+    <string name="qibla_need_precise_near">Tam yön için hassas konuma izin verin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_near_title">Kâbe\'ye yakınsınız</string>
+    <string name="qibla_haram_why">Kâbe\'ye bu kadar yakınken telefonun konumu yönü göstermek için yeterince güvenilir değildir, bu yüzden ok gösterilmez. Burada her katta en sağlam rehber Kâbe ve namaz saflarıdır. Otel odasında kıble işaretine bakın ya da görevlilere sorun.</string>
+    <string name="qibla_haram_title">Mescid-i Haram\'dasınız ya da ona yakınsınız</string>
     <string name="qibla_sensor_missing">Bu telefonda pusula yok. Bu yüzden size açıyı verebiliriz ama yönü gösteremeyiz.</string>
     <string name="qibla_accuracy_medium">Daha sabit bir sonuç için telefonunuzu 8 çizer gibi hareket ettirin.</string>
 

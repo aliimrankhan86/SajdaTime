@@ -21,6 +21,7 @@ import com.sajdatime.core.PrayerEngine
 import com.sajdatime.core.PrayerSlot
 import com.sajdatime.core.currentForDisplay
 import com.sajdatime.core.QiblaEngine
+import com.sajdatime.core.QiblaGuidance
 import com.sajdatime.core.Sect
 import com.sajdatime.app.data.AlertStyle
 import com.sajdatime.app.data.BuiltInAdhan
@@ -195,6 +196,12 @@ data class UiState(
     /** Qibla bearing in degrees from true north. Null until a location is known. */
     val qiblaBearing: Double? = null,
     val qiblaDistanceKm: Double? = null,
+    /** A fresh fix taken for the Qibla screen only (LocationRepository.qiblaFix). Null until asked for; never stored. */
+    val qiblaFix: com.sajdatime.app.data.QiblaFix? = null,
+    val qiblaFixStatus: QiblaFixStatus = QiblaFixStatus.FINDING,
+    /** The person chose to point from the saved place after a fresh fix could not be read. This visit only. */
+    val qiblaUseSaved: Boolean = false,
+    val precisePermission: Boolean = false,
     /**
      * Present only while the user's own calendar is inside Ramadan or in the 3 days before it
      * ([com.sajdatime.core.RamadanInfo.showsNotice]). Null the rest of the year, so nothing
@@ -229,6 +236,13 @@ data class UiState(
     val trackerLoaded: Boolean = false,
     val trackerEvent: TrackerEvent? = null,
 )
+
+/** Where the Qibla screen's fresh position stands. FINDING is the default so nothing points before the first answer. */
+enum class QiblaFixStatus { FINDING, HAVE, FAILED, NOT_ALLOWED }
+
+/** How often the Qibla screen retakes its fix, and how old a fix may be before it is dropped (review, 20 Dec 2026). */
+private const val QIBLA_REFIX_MS = 20_000L
+private const val QIBLA_FIX_MAX_AGE_MS = 60_000L
 
 class SajdaViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -659,14 +673,21 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
      * magnetometer is not free, so it is never left running behind other screens.
      */
     fun setQiblaVisible(visible: Boolean) {
+        qiblaVisible = visible
         compassJob?.cancel()
         compassJob = null
 
         val coordinates = _state.value.settings.coordinates
         if (!visible || coordinates == null) {
-            _state.update { it.copy(compassHeading = null) }
+            qiblaFixJob?.cancel()
+            // The Qibla fix is for this visit only: dropped when the screen closes, never stored.
+            _state.update {
+                it.copy(compassHeading = null, qiblaFix = null, qiblaFixStatus = QiblaFixStatus.FINDING, qiblaUseSaved = false)
+            }
             return
         }
+        // Before the compass check: a phone with no compass still shows the written bearing, which needs a good position too.
+        refreshQiblaFixIfNeeded(force = true)
 
         if (!compassRepository.hasCompass()) {
             _state.update {
@@ -693,9 +714,85 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var qiblaFixJob: Job? = null
+    private var qiblaVisible = false
+
+    /**
+     * Keeps a fresh position for the Qibla while its screen is open and the app is in front (independent reviews,
+     * 20 Dec 2026):
+     * - Always, when location is allowed: the saved position can be hours old and from another city (a train from Madinah),
+     *   so until the first fresh fix arrives the screen says it is finding the position instead of pointing from the old one.
+     *   If none can be read it says so, and points from the saved place only if the person chooses it.
+     * - Retaken every [QIBLA_REFIX_MS], so walking round the Haram does not leave an old fix behind. A fix older than
+     *   [QIBLA_FIX_MAX_AGE_MS] by its own time is dropped after a failed retry.
+     * - Stopped when the app goes to the background ([setAppInForeground]), so nothing is read in the background.
+     * Nothing is saved: the fix lives in the screen's state and goes when the screen closes. Without location permission
+     * (a searched city) there is nothing to read, and the saved position is judged with an unknown accuracy.
+     */
+    fun refreshQiblaFixIfNeeded(force: Boolean = false) {
+        _state.value.settings.coordinates ?: return
+        _state.update { it.copy(precisePermission = locationRepository.hasPrecisePermission()) }
+        if (!locationRepository.hasPermission()) {
+            qiblaFixJob?.cancel()
+            _state.update { it.copy(qiblaFixStatus = QiblaFixStatus.NOT_ALLOWED) }
+            return
+        }
+        if (!force && qiblaFixJob?.isActive == true) return
+        qiblaFixJob?.cancel()
+        qiblaFixJob = viewModelScope.launch {
+            while (true) {
+                _state.update {
+                    it.copy(
+                        qiblaFixStatus = if (it.qiblaFix == null && it.qiblaFixStatus != QiblaFixStatus.FAILED) {
+                            QiblaFixStatus.FINDING
+                        } else {
+                            it.qiblaFixStatus
+                        },
+                        precisePermission = locationRepository.hasPrecisePermission(),
+                    )
+                }
+                // "Good enough" also stops the search at the Haram, where nothing will ever be good enough for a hand, so the
+                // GPS is not kept running there (review round 4). Only SHOW keeps a fix through a wobble (keptFix).
+                fun verdictOf(f: com.sajdatime.app.data.QiblaFix) = QiblaGuidance.verdict(f.coordinates, f.accuracyM, f.precise, f.precise)
+                val fix = locationRepository.qiblaFix(goodEnough = { f ->
+                    verdictOf(f).let { it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM }
+                })
+                val now = android.os.SystemClock.elapsedRealtime()
+                _state.update { s ->
+                    // Age checked here, by each fix's own time, for new and kept fixes alike (review round 3).
+                    val kept = com.sajdatime.app.ui.qibla.QiblaRules.keptFix(fix, s.qiblaFix, now, QIBLA_FIX_MAX_AGE_MS) {
+                        verdictOf(it) == QiblaGuidance.Verdict.SHOW
+                    }
+                    s.copy(qiblaFix = kept, qiblaFixStatus = if (kept != null) QiblaFixStatus.HAVE else QiblaFixStatus.FAILED)
+                }
+                kotlinx.coroutines.delay(QIBLA_REFIX_MS)
+            }
+        }
+    }
+
+    /** "Use saved place" on the Qibla screen after a fresh fix could not be read. */
+    fun useSavedQiblaPlace() = _state.update { it.copy(qiblaUseSaved = true) }
+
+    /** From MainActivity's onStart and onStop: the compass and the Qibla fix run only while the app is in front. */
+    fun setAppInForeground(inFront: Boolean) {
+        if (!qiblaVisible) return
+        if (inFront) {
+            setQiblaVisible(true)
+        } else {
+            compassJob?.cancel()
+            qiblaFixJob?.cancel()
+            // Back in front the phone may be somewhere else entirely (a taxi across Makkah): nothing from before is kept,
+            // not the fix and not a "use saved place" choice (review round 3, 20 Dec 2026).
+            _state.update {
+                it.copy(compassHeading = null, qiblaFix = null, qiblaFixStatus = QiblaFixStatus.FINDING, qiblaUseSaved = false)
+            }
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         compassJob?.cancel()
+        qiblaFixJob?.cancel()
     }
 
     // --- recalculation ---------------------------------------------------------------

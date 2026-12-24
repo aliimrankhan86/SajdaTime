@@ -14,7 +14,9 @@ import kotlin.math.atan2
  *
  * Judged only when the fused heading has not moved for [STILL_MS], so turning to find the Qibla never trips
  * it (the smoothed magnet heading lags a fast turn). The verdict is kept until the next still moment.
- * Enters at [ENTER_DEGREES], leaves at [EXIT_DEGREES]. Plain Kotlin, no Android types, for an iPhone version.
+ * Enters at [ENTER_DEGREES], leaves at [EXIT_DEGREES]. The app feeds it [updateGap] with a gap smoothed in the world frame
+ * ([MagnetWorldField]); [update] smooths in the phone's frame and trails a turn, which is why it is no longer used
+ * there (19 Dec 2026). Plain Kotlin, no Android types, for an iPhone version.
  */
 class HeadingCrossCheck {
     private var rawSmoothed: Double? = null
@@ -26,14 +28,25 @@ class HeadingCrossCheck {
     /** Both headings are degrees clockwise from the same north (magnetic), and unmapped for screen rotation. */
     fun update(fused: Double, rawMagnet: Double, nowMs: Long): Boolean {
         rawSmoothed = rawSmoothed?.let { QiblaEngine.smoothHeading(it, rawMagnet, RAW_SMOOTHING) } ?: rawMagnet
+        return judge(fused, abs(QiblaEngine.relativeTurn(fused, rawSmoothed ?: rawMagnet)), nowMs)
+    }
+
+    /**
+     * The same judgement from a gap that is already smoothed in the world frame ([MagnetWorldField.gapDegrees]),
+     * so a turn leaves nothing behind to be mistaken for a fault. [fusedHeading] is only used to tell when the
+     * phone is still. The app uses this one.
+     */
+    fun updateGap(fusedHeading: Double, gapDegrees: Double, settled: Boolean, nowMs: Long): Boolean =
+        judge(fusedHeading, abs(gapDegrees), nowMs, canJudge = settled)
+
+    private fun judge(fused: Double, gap: Double, nowMs: Long, canJudge: Boolean = true): Boolean {
         val held = anchor
         if (held == null || abs(QiblaEngine.relativeTurn(held, fused)) > STILL_DEGREES) {
             anchor = fused
             anchorMs = nowMs
             return disagrees
         }
-        if (nowMs - anchorMs >= STILL_MS) {
-            val gap = abs(QiblaEngine.relativeTurn(fused, rawSmoothed ?: rawMagnet))
+        if (canJudge && nowMs - anchorMs >= STILL_MS) {
             disagrees = gap > if (disagrees) EXIT_DEGREES else ENTER_DEGREES
         }
         return disagrees

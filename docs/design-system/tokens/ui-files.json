@@ -200,6 +200,12 @@
       "spec": "05 §5.3, 03 §3.3"
     },
     {
+      "folder": "qibla/",
+      "file": "QiblaRules.kt",
+      "holds": "Qibla safety decisions (no drawing): when the hand is withheld, fix age, saved position rounding",
+      "spec": "HANDOVER §5.47"
+    },
+    {
       "folder": "settings/",
       "file": "SettingsScreen.kt",
       "holds": "Settings content, every chooser",

@@ -54,6 +54,10 @@ import com.sajdatime.app.ui.SajdaViewModel
 import com.sajdatime.app.ui.onboarding.OnboardingScreen
 import com.sajdatime.app.ui.theme.SajdaTimeTheme
 
+
+/** Faster than any person can answer a permission prompt: the prompt was not shown. */
+private const val NO_PROMPT_MS = 400L
+
 class MainActivity : ComponentActivity() {
 
     /**
@@ -76,6 +80,35 @@ class MainActivity : ComponentActivity() {
             viewModel.recordPermission(Permission.LOCATION, results.values.any { it })
         }
         viewModel.refreshLocation()
+    }
+
+    /**
+     * Precise location, asked only from the Qibla screen near Makkah (QiblaGuidance). Android 12+ needs the approximate
+     * permission in the same request; the person can still choose approximate only. Either way the Qibla fix is retaken.
+     */
+    private var preciseAskedAt = 0L
+
+    private val preciseLocationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        val fine = androidx.core.content.ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        // An answer within a fraction of a second means Android did not show its prompt at all (refused before, or "don't
+        // ask again"): open this app's settings page so the button is never dead (review rounds 1 to 3, 20 Dec 2026).
+        if (!fine && android.os.SystemClock.elapsedRealtime() - preciseAskedAt < NO_PROMPT_MS) {
+            startActivity(
+                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.fromParts("package", packageName, null)),
+            )
+        }
+        viewModel.refreshQiblaFixIfNeeded(force = true)
+    }
+
+    private fun requestPreciseLocation() {
+        preciseAskedAt = android.os.SystemClock.elapsedRealtime()
+        preciseLocationPermission.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+        )
     }
 
     /** True between the end of setup and the system's answer to the notification prompt. */
@@ -326,6 +359,9 @@ class MainActivity : ComponentActivity() {
                                 onRefreshLocation = ::requestLocation,
                                 onSearchCity = viewModel::searchCity,
                                 onQiblaVisible = viewModel::setQiblaVisible,
+                                onRequestPreciseLocation = ::requestPreciseLocation,
+                                onRetryQiblaFix = { viewModel.refreshQiblaFixIfNeeded(force = true) },
+                                onUseSavedQiblaPlace = viewModel::useSavedQiblaPlace,
                                 onSetThemeChoice = viewModel::setThemeChoice,
                                 onDismissExactAlarmNotice = viewModel::dismissExactAlarmNotice,
                                 onDismissMethodNotice = viewModel::dismissMethodNotice,
@@ -356,6 +392,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.setAppInForeground(true)
+    }
+
+    override fun onStop() {
+        // The compass and the Qibla fix never run with the app in the background (review round 2, 20 Dec 2026).
+        viewModel.setAppInForeground(false)
+        super.onStop()
     }
 
     override fun onResume() {

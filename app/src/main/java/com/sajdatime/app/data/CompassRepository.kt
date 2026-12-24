@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.sajdatime.core.CompassAccuracy
 import com.sajdatime.core.Coordinates
 import com.sajdatime.core.HeadingCrossCheck
+import com.sajdatime.core.MagnetWorldField
 import com.sajdatime.core.QiblaEngine
 import com.sajdatime.core.SteadyAccuracy
 import kotlinx.coroutines.channels.awaitClose
@@ -93,8 +94,9 @@ class CompassRepository(private val context: Context) {
         var field: Float? = null
         // The field's direction against Earth's: a magnet nearby shows here when the strength looks normal.
         val expectedDip = magneticModel?.inclination?.toDouble()
-        val rawField = FloatArray(3)
-        var haveRawField = false
+        // The raw field, smoothed in the world frame so turning or tilting the phone leaves nothing to trail
+        // (MagnetWorldField). It feeds both the dip check and the heading cross check.
+        val worldField = MagnetWorldField()
         var haveRotation = false
         var dipWrong = false
         // The fused heading against one worked out from the magnet alone, while still (HeadingCrossCheck).
@@ -129,21 +131,20 @@ class CompassRepository(private val context: Context) {
                     val smoothedField = field?.let { it * 0.9f + now * 0.1f } ?: now
                     field = smoothedField
                     strengthWrong = CompassAccuracy.fieldLooksDisturbed(smoothedField, expectedField, strengthWrong)
-                    for (i in 0..2) rawField[i] = if (haveRawField) rawField[i] * 0.9f + event.values[i] * 0.1f else event.values[i]
-                    haveRawField = true
-                    if (expectedDip != null && haveRotation) {
-                        dipWrong = CompassAccuracy.dipLooksWrong(
-                            CompassAccuracy.fieldDipDegrees(rotation, rawField[0], rawField[1], rawField[2]),
-                            expectedDip,
-                            dipWrong,
-                        )
-                    }
-                    if (rotationVector != null && haveRotation) {
-                        crossCheck.update(
-                            fused = QiblaEngine.normalise(Math.toDegrees(kotlin.math.atan2(rotation[1].toDouble(), rotation[4].toDouble()))),
-                            rawMagnet = HeadingCrossCheck.magnetHeading(rotation, rawField[0], rawField[1], rawField[2]),
-                            nowMs = event.timestamp / 1_000_000L,
-                        )
+                    if (haveRotation) {
+                        val magnetMs = event.timestamp / 1_000_000L
+                        worldField.update(rotation, x, y, z, magnetMs)
+                        if (expectedDip != null && worldField.settled) {
+                            dipWrong = CompassAccuracy.dipLooksWrong(worldField.dipDegrees, expectedDip, dipWrong)
+                        }
+                        if (rotationVector != null) {
+                            crossCheck.updateGap(
+                                fusedHeading = QiblaEngine.normalise(Math.toDegrees(kotlin.math.atan2(rotation[1].toDouble(), rotation[4].toDouble()))),
+                                gapDegrees = worldField.gapDegrees,
+                                settled = worldField.settled,
+                                nowMs = magnetMs,
+                            )
+                        }
                     }
                 }
                 val azimuthDegrees: Double = when (event.sensor.type) {
@@ -195,8 +196,10 @@ class CompassRepository(private val context: Context) {
 
         if (rotationVector != null) {
             manager.registerListener(listener, rotationVector, SensorManager.SENSOR_DELAY_GAME)
-            // Slowly: only its accuracy is wanted (see onSensorChanged).
-            magnetometer?.let { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL) }
+            // Its accuracy report and the two physical checks are wanted, not a heading. UI rate (about 15 a second,
+            // not the 5 of NORMAL) so the checks see more of the field; the world frame smoothing makes them correct
+            // at any rate, this only makes a real fault show sooner.
+            magnetometer?.let { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) }
         } else {
             manager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_GAME)
             manager.registerListener(listener, magnetometer, SensorManager.SENSOR_DELAY_GAME)
