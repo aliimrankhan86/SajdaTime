@@ -751,13 +751,18 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                         precisePermission = locationRepository.hasPrecisePermission(),
                     )
                 }
+                // "Good enough" also stops the search at the Haram, where nothing will ever be good enough for a hand, so the
+                // GPS is not kept running there (review round 4). Only SHOW keeps a fix through a wobble (keptFix).
+                fun verdictOf(f: com.sajdatime.app.data.QiblaFix) = QiblaGuidance.verdict(f.coordinates, f.accuracyM, f.precise, f.precise)
                 val fix = locationRepository.qiblaFix(goodEnough = { f ->
-                    QiblaGuidance.verdict(f.coordinates, f.accuracyM, f.precise, f.precise) == QiblaGuidance.Verdict.SHOW
+                    verdictOf(f).let { it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM }
                 })
                 val now = android.os.SystemClock.elapsedRealtime()
                 _state.update { s ->
                     // Age checked here, by each fix's own time, for new and kept fixes alike (review round 3).
-                    val kept = com.sajdatime.app.ui.qibla.QiblaRules.keptFix(fix, s.qiblaFix, now, QIBLA_FIX_MAX_AGE_MS)
+                    val kept = com.sajdatime.app.ui.qibla.QiblaRules.keptFix(fix, s.qiblaFix, now, QIBLA_FIX_MAX_AGE_MS) {
+                        verdictOf(it) == QiblaGuidance.Verdict.SHOW
+                    }
                     s.copy(qiblaFix = kept, qiblaFixStatus = if (kept != null) QiblaFixStatus.HAVE else QiblaFixStatus.FAILED)
                 }
                 kotlinx.coroutines.delay(QIBLA_REFIX_MS)
