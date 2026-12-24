@@ -2584,6 +2584,41 @@ Sunni or Shia, and the madhab).
   path as fallback. Needs a Play services dependency in a privacy first app and changes what counts as the chip's report.
   Revisit only if a recording on the S23 still shows false notices after this change.
 
+### 5.48 Sun checks for the Qibla (Ali, 20 Dec 2026: "the top 3 ... all tested ... do all the work possible right now"). UNRELEASED, branch `claude/qibla-sun-checks` (stacked on `claude/qibla-steady-1-8-3`, draft PR 30)
+
+Why these three: they are the only reliability gains that do not depend on the compass at all. The sun is a reference no magnet,
+steel building or uncalibrated chip can move, and it answers Ali's first complaint at the Kaaba (a calibration message and nothing
+else to go on). All three use one piece of maths, `core/SunPosition.kt` (NOAA / Meeus, about 0.01°, offline, no Android types).
+
+1. **The sun on the dial.** With a working compass and the sun up, a small gold sun rides the bezel at its true bearing, with a key
+   ("The sun") and one line: "The sun on the dial should line up with the real sun. If it does not, the compass is off."
+2. **Directions from the sun when the compass cannot be used** (calibration notice, or no compass sensor): "Without the compass:
+   face the sun, then turn about 35° to your left" (rounded to 5°, "about" because people turn by eye). Only when the sun is 5° to 65°
+   up: too low to see or too high to judge otherwise. Only where the position verdict is SHOW (QiblaGuidance still rules).
+3. **Rasd al-Qibla.** Twice a year the sun passes straight over the Kaaba; wherever it is up then, shadows point directly away from
+   the Qibla. In the 3 days before and the hour after, the Qibla screen says the date and local time. Not at the Haram.
+
+**Tested (cloud, 20 Dec 2026), three independent references:**
+- 2026 March equinox, June and December solstices: declination within 0.02°/0.01° of published moments.
+- adhan-java's own sunrise and sunset (already checked against reference timetables) in Makkah, London, Jakarta and Oslo across four
+  seasons: the sun is at -0.833° at those moments within adhan's one minute rounding.
+- Rasd al-Qibla computed: 28 May 2026 12:17:59 and 15 Jul 2026 12:26:42 Makkah time (2027: 28 May, 16 Jul; 2028: 27 May, 15 Jul),
+  matching the published 27/28 May 12:18 and 15/16 July 12:27. At that moment the sun's azimuth equals the Qibla bearing (so shadows point
+  away from it) within 0.6° from Cairo, Islamabad and London.
+- `SunPositionTest` 7 tests, all core 319 and app 386 unit tests, lint 0 errors, androidTest compiles, debug APK builds.
+- **Not run:** `QiblaSunDeviceTest` (no emulator in the cloud). Screenshots of the dial with the sun in light, dark, 2.0 text and RTL.
+- Translations by Claude in six languages, ledger stamped (Ali, 21 Dec 2026: no further translation review).
+
+**Independent review (Fable, 20 Dec 2026): maths sound (own port and the ephem library, 20,000 cases 1960 to 2050, largest
+difference 0.017°). Fixed the same day:** (1) the Rasd notice was false near Makkah (the sun is only within about 0.09° of the
+Kaaba's zenith: Mina 43° off, Arafat 18°, Jeddah 6.6°) and useless where the sun is down or too high: now shown only where the
+shadow at that moment is within 1° of the true direction and the sun is 3° to 80° up (`SunPosition.rasdUsableFrom`, tested);
+(2) the "compass is off" line now stops above 65° elevation, as the guidance does; (3) Turkish reworded with no suffix after the
+time; (4) the time is rounded to the minute (12:18, not 12:17); the check line also names the phone's clock as a possible cause.
+
+Not done: no notification for Rasd al-Qibla (would need a new channel, Ali's call). Store listing does not mention the sun checks
+yet (the full descriptions have no room: see LISTING.md 1.8.3 draft).
+
 ## 6. Notification and alarm architecture
 
 ### Reliability — five independent reschedule triggers
@@ -6481,6 +6516,17 @@ see §5.47). **Ship the `NearKaaba` part first and fast**, even if the S23 senso
    location, walk every path (allow precise, approximate only, refuse once, refuse twice so Settings opens, no fix, indoors) in the
    Haram, by the Clock Towers, Aziziyah, Jeddah and London; screenshots of each notice in light, dark, 2.0 text and Urdu RTL. Finish
    the store bullet lengths (LISTING.md "1.8.3 draft") and the Data safety answer. Ali presses Submit on those.
+**Translations (Ali, 21 Dec 2026, standing):** do not spend time reviewing translations. He has checked the six languages
+himself. When a new message is needed, Claude adds it in all six languages to the best of its knowledge, stamps the ledger
+(`python3 tools/translation-ledger.py stamp`) and moves on. No review rounds, no "not natively reviewed" items on to-do lists.
+
+**Test evidence (20 Dec 2026, 21:30):** `docs/research/test-evidence-2026-12-20/README.md`: clean rerun (core 320, app 391, wear
+27, 0 failures), every one of the 87 Qibla, compass and sun tests listed with its result, raw JUnit files, and 15 planted bugs
+all caught (two gaps found and closed on the way). Device tests compile but were NOT run (no emulator in the cloud).
+
+4d. [ ] Sun checks (§5.48, branch `claude/qibla-sun-checks`, draft PR 30, stacked on this one): run `QiblaSunDeviceTest`,
+   screenshots, and on the S23 outdoors check the sun on the dial against the real sun. If it passes, merge PR 30 into this branch so
+   1.8.3 carries it; if anything is doubtful, ship 1.8.3 without it (the position fix in Makkah is the urgent part).
 4c. [ ] Fourth independent review (a reviewer that has not seen the work) of the round 3 fixes, then fix anything it finds.
 5. [ ] Bump to 1.8.3 (versionCode 16). What's new in six languages: one line, Qibla steadier and a note when very close to the Kaaba.
 6. [ ] Open the PR. **Ali presses Merge.** Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**

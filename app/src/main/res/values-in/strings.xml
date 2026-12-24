@@ -148,6 +148,13 @@
     <string name="qibla_try_again">Coba lagi</string>
     <string name="qibla_fix_unavailable">Posisi Anda saat ini tidak dapat dibaca. Nyalakan lokasi, atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
     <string name="qibla_use_saved">Gunakan tempat tersimpan</string>
+    <string name="qibla_legend_sun">Matahari</string>
+    <string name="qibla_sun_check">Matahari di piringan harus sejajar dengan matahari sebenarnya. Jika tidak, kompas atau jam ponsel meleset.</string>
+    <string name="qibla_sun_left">Tanpa kompas: hadaplah matahari, lalu berputarlah sekitar %1$d° ke kiri.</string>
+    <string name="qibla_sun_right">Tanpa kompas: hadaplah matahari, lalu berputarlah sekitar %1$d° ke kanan.</string>
+    <string name="qibla_sun_ahead">Tanpa kompas: kiblat searah dengan matahari. Hadaplah matahari.</string>
+    <string name="qibla_sun_behind">Tanpa kompas: kiblat tepat berlawanan dengan matahari. Berdirilah membelakangi matahari.</string>
+    <string name="qibla_rasd">Pada %1$s pukul %2$s (waktu Anda) matahari tepat di atas Ka\'bah. Di mana pun matahari terlihat saat itu, bayangan menunjuk tepat berlawanan dengan kiblat: cara memeriksa tanpa ponsel.</string>
     <string name="qibla_at_haram">Hadaplah Ka\'bah, atau ikuti shaf salat atau garis karpet yang menghadap ke sana.</string>
     <string name="qibla_near_why">Di dekat Ka\'bah, posisi yang kasar bisa menunjuk arah yang salah, jadi panah tidak ditampilkan sampai posisi Anda cukup tepat. Lokasi akurat hanya dipakai untuk kiblat, di ponsel Anda, dan posisi tepat Anda tidak pernah disimpan.</string>
     <string name="qibla_fix_not_good_near">Pindahlah ke luar ruangan atau dekat jendela lalu coba lagi, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>

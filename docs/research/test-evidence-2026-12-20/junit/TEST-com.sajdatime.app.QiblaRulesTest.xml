@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.app.QiblaRulesTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:57.447Z" hostname="vm" time="0.003">
+  <properties/>
+  <testcase name="nothing points before a fresh fix, unless the person chose the saved place" classname="com.sajdatime.app.QiblaRulesTest" time="0.0"/>
+  <testcase name="the 20 Dec field case end to end, the coarse fix that turned the hand 95 degrees is never shown" classname="com.sajdatime.app.QiblaRulesTest" time="0.0"/>
+  <testcase name="saved positions stay approximate, about 2 km, and prayer-time places barely move" classname="com.sajdatime.app.QiblaRulesTest" time="0.0"/>
+  <testcase name="a fix is kept only while younger than a minute by its own time" classname="com.sajdatime.app.QiblaRulesTest" time="0.001"/>
+  <testcase name="the hand shows only with no blocker and a SHOW verdict, in every combination" classname="com.sajdatime.app.QiblaRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

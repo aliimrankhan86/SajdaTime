@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.core.MagnetWorldFieldTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:19.533Z" hostname="vm" time="0.022">
+  <properties/>
+  <testcase name="a chip 15 degrees out is inside the limit and passes" classname="com.sajdatime.core.MagnetWorldFieldTest" time="0.002"/>
+  <testcase name="a healthy compass never raises the notice after a turn, at any chip rate" classname="com.sajdatime.core.MagnetWorldFieldTest" time="0.017"/>
+  <testcase name="the dip of a healthy field survives a tilt, where smoothing in the phone's own frame did not" classname="com.sajdatime.core.MagnetWorldFieldTest" time="0.001"/>
+  <testcase name="a quick turn does not raise it either" classname="com.sajdatime.core.MagnetWorldFieldTest" time="0.002"/>
+  <testcase name="a chip that is really 32 degrees out, as the S23 was on 13 Nov, still raises the notice" classname="com.sajdatime.core.MagnetWorldFieldTest" time="0.0"/>
+  <testcase name="it is not settled, so nothing is judged, until a second and a half of readings" classname="com.sajdatime.core.MagnetWorldFieldTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

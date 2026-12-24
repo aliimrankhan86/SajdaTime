@@ -148,6 +148,13 @@
     <string name="qibla_try_again">Yeniden dene</string>
     <string name="qibla_fix_unavailable">Şu anki konumunuz okunamadı. Konumu açın ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
     <string name="qibla_use_saved">Kayıtlı yeri kullan</string>
+    <string name="qibla_legend_sun">Güneş</string>
+    <string name="qibla_sun_check">Kadrandaki güneş gerçek güneşle aynı hizada olmalı. Değilse pusula ya da telefonun saati yanlıştır.</string>
+    <string name="qibla_sun_left">Pusula olmadan: güneşe dönün, sonra yaklaşık %1$d° sola dönün.</string>
+    <string name="qibla_sun_right">Pusula olmadan: güneşe dönün, sonra yaklaşık %1$d° sağa dönün.</string>
+    <string name="qibla_sun_ahead">Pusula olmadan: kıble güneş yönünde. Güneşe dönün.</string>
+    <string name="qibla_sun_behind">Pusula olmadan: kıble güneşin tam tersi yönde. Güneşi arkanıza alın.</string>
+    <string name="qibla_rasd">%1$s, saat %2$s (sizin saatinizle): güneş tam Kâbe\'nin üzerindedir. O anda güneşin göründüğü her yerde gölgeler kıbleye tam ters yönü gösterir: telefon gerektirmeyen bir kontrol.</string>
     <string name="qibla_at_haram">Kâbe\'ye dönün ya da Kâbe\'ye dönük olan namaz saflarına veya halı çizgilerine uyun.</string>
     <string name="qibla_near_why">Kâbe\'ye yakınken kaba bir konum yanlış yönü gösterebilir, bu yüzden konumunuz yeterince kesinleşene kadar ok gösterilmez. Hassas konum yalnızca kıble için, telefonunuzda kullanılır ve tam konumunuz asla kaydedilmez.</string>
     <string name="qibla_fix_not_good_near">Açık havaya ya da pencere yanına geçip yeniden deneyin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>

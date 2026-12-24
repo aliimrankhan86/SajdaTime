@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.core.SunPositionTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:30.758Z" hostname="vm" time="0.036">
+  <properties/>
+  <testcase name="at Rasd al-Qibla the sun's bearing is the Qibla bearing, so shadows point away from it, far from Makkah" classname="com.sajdatime.core.SunPositionTest" time="0.009"/>
+  <testcase name="Rasd al-Qibla 2026 falls on the published days, with the sun straight over the Kaaba" classname="com.sajdatime.core.SunPositionTest" time="0.004"/>
+  <testcase name="the screen mentions Rasd al-Qibla in the three days before it and the hour after" classname="com.sajdatime.core.SunPositionTest" time="0.016"/>
+  <testcase name="the azimuth is east in the morning, south at noon in London, west in the evening" classname="com.sajdatime.core.SunPositionTest" time="0.001"/>
+  <testcase name="the 2026 equinox and solstices" classname="com.sajdatime.core.SunPositionTest" time="0.0"/>
+  <testcase name="turning from the sun to the Qibla" classname="com.sajdatime.core.SunPositionTest" time="0.0"/>
+  <testcase name="the Rasd shadow check is offered only where it is true and readable" classname="com.sajdatime.core.SunPositionTest" time="0.002"/>
+  <testcase name="at adhan-java's sunrise and sunset the sun is 0_833 degrees below the horizon, everywhere" classname="com.sajdatime.core.SunPositionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
