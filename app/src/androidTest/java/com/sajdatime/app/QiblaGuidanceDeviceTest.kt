@@ -116,7 +116,9 @@ class QiblaGuidanceDeviceTest {
     fun makkahWithApproximateLocationAsksForPreciseAndShowsNoDirection() {
         show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime()))
         noDirection()
-        assertEquals(1, count(R.string.qibla_need_precise))
+        // Near the Kaaba the notice says so in its title and explains why (24 Dec 2026).
+        assertEquals(1, count(R.string.qibla_near_title))
+        assertEquals(1, count(R.string.qibla_need_precise_near))
         compose.onNodeWithText(text(R.string.qibla_use_precise)).performClick()
         assertEquals(1, askedForPrecise)
     }
@@ -131,6 +133,7 @@ class QiblaGuidanceDeviceTest {
     fun byTheClockTowersWithBouncingGpsSaysFaceTheKaabaOrFollowTheRows() {
         show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime()), precisePermission = true)
         noDirection()
+        assertEquals(1, count(R.string.qibla_haram_title))
         assertEquals(1, count(R.string.qibla_at_haram))
     }
 

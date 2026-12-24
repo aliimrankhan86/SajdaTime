@@ -148,7 +148,12 @@
     <string name="qibla_try_again">Coba lagi</string>
     <string name="qibla_fix_unavailable">Posisi Anda saat ini tidak dapat dibaca. Nyalakan lokasi, atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
     <string name="qibla_use_saved">Gunakan tempat tersimpan</string>
-    <string name="qibla_at_haram">Anda berada di atau dekat Masjidil Haram. Hadaplah Ka\'bah jika Anda dapat melihatnya, atau ikuti shaf salat yang menghadap ke sana.</string>
+    <string name="qibla_at_haram">Hadaplah Ka\'bah, atau ikuti shaf salat yang menghadap ke sana.</string>
+    <string name="qibla_near_why">Di dekat Ka\'bah, perkiraan lokasi bisa menunjuk arah yang salah, jadi panah tidak ditampilkan sampai posisi Anda cukup tepat. Lokasi akurat hanya dipakai untuk kiblat, di ponsel Anda, dan tidak pernah disimpan.</string>
+    <string name="qibla_need_precise_near">Izinkan lokasi akurat untuk arah yang tepat, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>
+    <string name="qibla_near_title">Anda dekat dengan Ka\'bah</string>
+    <string name="qibla_haram_why">Sedekat ini dengan Ka\'bah, kesalahan beberapa meter saja pada lokasi ponsel Anda bisa membuat panah menunjuk arah yang salah, jadi panah tidak ditampilkan. Ka\'bah dan shaf salat adalah petunjuk yang benar di setiap lantai.</string>
+    <string name="qibla_haram_title">Anda berada di atau dekat Masjidil Haram</string>
     <string name="qibla_sensor_missing">Ponsel ini tidak punya kompas, jadi kami bisa memberi sudutnya tetapi tidak bisa menunjukkan arahnya.</string>
     <string name="qibla_accuracy_medium">Gerakkan ponsel Anda membentuk angka delapan agar hasilnya lebih stabil.</string>
 

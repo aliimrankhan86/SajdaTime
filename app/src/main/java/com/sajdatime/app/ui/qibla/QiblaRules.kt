@@ -99,6 +99,18 @@ internal object QiblaRules {
     const val LONE_FACTOR = 2.0
     const val LONE_LIMIT_M = 500.0
 
+    /**
+     * True when a fresh fix places the person within [NEAR_KAABA_M] of the Kaaba even at the far edge of its error, so the
+     * screen may say "You are close to the Kaaba" (Ali, 24 Dec 2026: a message that tells people why there is no arrow).
+     * Judged only from a fresh fix, never from a saved place, which may be from another city.
+     */
+    fun nearKaaba(fix: QiblaFix?): Boolean =
+        fix != null &&
+            com.sajdatime.core.QiblaEngine.distanceToKaabaKm(fix.coordinates) * 1000 +
+            com.sajdatime.core.QiblaGuidance.CONFIDENCE_FACTOR * fix.accuracyM <= NEAR_KAABA_M
+
+    const val NEAR_KAABA_M = 50_000.0
+
     /** The saved position once precise location is allowed: rounded to a [gridDegrees] grid, about 2 km at 0.02. */
     fun approximate(at: Coordinates, gridDegrees: Double = 0.02): Coordinates =
         Coordinates(Math.round(at.latitude / gridDegrees) * gridDegrees, Math.round(at.longitude / gridDegrees) * gridDegrees)

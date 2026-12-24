@@ -146,4 +146,14 @@ class QiblaRulesTest {
         assertTrue(settler.offer(at(36.0, 4)))
         assertTrue(shows(settler.result()!!))
     }
+
+    @Test
+    fun `close to the Kaaba is said only from a fresh fix that is certainly within 50 km`() {
+        assertTrue(QiblaRules.nearKaaba(at(15.0, 0))) // the Ajyad hotel
+        assertTrue(QiblaRules.nearKaaba(QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, false, 0))) // approximate, in Makkah
+        assertFalse(QiblaRules.nearKaaba(QiblaFix(Coordinates(21.5433, 39.1728), 2000.0, false, 0))) // Jeddah, about 70 km
+        assertTrue(QiblaRules.nearKaaba(QiblaFix(Coordinates(21.62, 39.826), 2000.0, false, 0))) // about 22 km
+        assertFalse(QiblaRules.nearKaaba(QiblaFix(Coordinates(21.85, 39.826), 2000.0, false, 0))) // about 47.5 km + 4 km
+        assertFalse(QiblaRules.nearKaaba(null)) // never from a saved place
+    }
 }

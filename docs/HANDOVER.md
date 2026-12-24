@@ -2476,6 +2476,10 @@ Sunni or Shia, and the madhab).
   4. A fix could outlive 60 s between loop ends: it is now also aged on screen at every redraw.
   5. The search stops early at the Haram (nothing will pass there), the network wait before GPS is 10 s, and the message says
      hold still for up to 30 seconds.
+- **Near the Kaaba messages, 24 Dec 2026 (Ali: "a message when you are close to the Kaaba ... useful in terms of UX"):** every
+  notice that withholds the hand near Makkah now has a title ("You are close to the Kaaba", or at the Haram "You are at or near
+  Masjid al-Haram"), a one sentence instruction, the Kaaba as its mark, and folded details saying why there is no arrow. "Close" is
+  said only from a fresh fix that is certainly within 50 km (`QiblaRules.nearKaaba`), never from a saved place. Six languages.
 - **Kaaba point corrected (verified against Wikipedia, latlong.net and a scholarly gazetteer, which agree within about 5 m):**
   `QiblaEngine.KAABA` was 21.4224779, 39.8251832 (the point Google's Qibla Finder publishes), which is **105 m west of the Kaaba**.
   Now 21.4225, 39.826167. Effect: 0.001° at London, 0.02° at Madinah, 1.2° at 5 km, 6° at 1 km, 16° from where Ali stood.

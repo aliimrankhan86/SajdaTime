@@ -288,7 +288,12 @@
     <string name="qibla_try_again">Try again</string>
     <string name="qibla_fix_unavailable">Could not read your current position. Turn on location, or use your saved place, %1$s, if you are still there.</string>
     <string name="qibla_use_saved">Use saved place</string>
-    <string name="qibla_at_haram">You are at or near Masjid al-Haram. Face the Kaaba if you can see it, or follow the prayer rows, which face it.</string>
+    <string name="qibla_at_haram">Face the Kaaba, or follow the prayer rows, which face it.</string>
+    <string name="qibla_near_why">Close to the Kaaba, an approximate location can point the wrong way, so no arrow is shown until your position is exact enough. Precise location is used only for the Qibla, on your phone, and is never saved.</string>
+    <string name="qibla_need_precise_near">Allow precise location for an exact direction, or face the Kaaba if you can see it.</string>
+    <string name="qibla_near_title">You are close to the Kaaba</string>
+    <string name="qibla_haram_why">This close to the Kaaba, even a few metres of error in your phone\'s location could turn an arrow the wrong way, so none is shown. The Kaaba and the prayer rows are the true guide, on every floor.</string>
+    <string name="qibla_haram_title">You are at or near Masjid al-Haram</string>
     <string name="qibla_sensor_missing">This phone has no compass, so we can give you the angle but cannot point the way.</string>
     <string name="qibla_accuracy_medium">Move your phone in a figure of eight for a steadier reading.</string>
 

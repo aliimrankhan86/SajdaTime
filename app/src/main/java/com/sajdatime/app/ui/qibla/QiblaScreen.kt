@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -247,8 +248,14 @@ private fun QiblaLocated(
     Spacer(Modifier.height(Space.Paragraph))
     if (withheld) {
         // Said before the calibration notice: it is about the position, and nothing a figure of eight does can fix it.
+        // Near the Kaaba each notice says so in its title and why there is no arrow in its details (Ali, 24 Dec 2026), with
+        // the Kaaba as its mark. "Close" is said only from a fresh fix (QiblaRules.nearKaaba), never from a saved place.
+        val near = QiblaRules.nearKaaba(state.qiblaFix)
+        val nearTitle = if (near) stringResource(R.string.qibla_near_title) else null
+        val kaabaMark = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(CoreR.drawable.ic_kaaba)
         when {
             blocker == Blocker.FINDING -> Notice(
+                title = nearTitle,
                 brief = stringResource(R.string.qibla_finding_fix),
                 tone = NoticeTone.QUIET,
                 icon = Icons.Outlined.Info,
@@ -266,21 +273,27 @@ private fun QiblaLocated(
                 onAction = onUseSaved,
             )
             verdict == QiblaGuidance.Verdict.AT_HARAM -> Notice(
+                title = stringResource(R.string.qibla_haram_title),
                 brief = stringResource(R.string.qibla_at_haram),
+                details = stringResource(R.string.qibla_haram_why),
                 tone = NoticeTone.QUIET,
-                icon = Icons.Outlined.Info,
+                icon = kaabaMark,
             )
             verdict == QiblaGuidance.Verdict.NEED_PRECISE -> Notice(
-                brief = stringResource(R.string.qibla_need_precise),
+                title = nearTitle,
+                brief = stringResource(if (near) R.string.qibla_need_precise_near else R.string.qibla_need_precise),
+                details = if (near) stringResource(R.string.qibla_near_why) else null,
                 tone = NoticeTone.QUIET,
-                icon = Icons.Outlined.Info,
+                icon = if (near) kaabaMark else Icons.Outlined.Info,
                 actionLabel = stringResource(R.string.qibla_use_precise),
                 onAction = onRequestPrecise,
             )
             else -> Notice(
+                title = nearTitle,
                 brief = stringResource(R.string.qibla_fix_not_good),
+                details = if (near) stringResource(R.string.qibla_near_why) else null,
                 tone = NoticeTone.QUIET,
-                icon = Icons.Outlined.Info,
+                icon = if (near) kaabaMark else Icons.Outlined.Info,
                 actionLabel = stringResource(R.string.qibla_try_again),
                 onAction = onRetryFix,
             )
