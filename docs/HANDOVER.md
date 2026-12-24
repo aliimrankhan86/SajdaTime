@@ -6404,10 +6404,22 @@ fails on the emulator, ship PR 29 alone as 1.8.3 and keep PR 30 for later.
    opens), no fix, indoors. Places: inside the Haram, the Clock Towers, Ajyad hotel (21.4155, 39.8320, as in QiblaRulesTest), Aziziyah, Mina, Arafat,
    Jeddah, London. Screenshots of every notice in light, dark and Urdu right to left, plus one quick look at 1.3 text. No 2.0 text sweep. Check against DESIGN_SYSTEM.md.
    Fix anything ugly or untrue. Put the screenshots in `docs/research/` and show Ali the near-Kaaba ones.
-4. [ ] **Needs Ali:** plug the S23 Ultra in by USB. Install the debug build. Record magnet readings per second and 20 turns of 90°,
-   count "calibrating" notices, old 1.8.2 against the branch. Compare the hand with Google Maps in London. Numbers into §5.47.
-   (He is home from 29 Dec. This can follow the release if steps 2 and 3 pass: the risky part, the arrow near the Kaaba, is now
-   withheld, and the compass change is covered by unit tests.)
+4. [ ] **Phone run, hands off (Ali, 24 Dec 2026: "plug it and let it go").** Ali only plugs the S23 Ultra in by USB and, the
+   first time, taps Allow on "Allow USB debugging?". Everything else is automatic and he is never asked to do anything on it:
+   - Only the sideload build (`com.sajdatime.app.sideload`) and its test package go on the phone. Never install, clear,
+     uninstall or touch `com.sajdatime.app` (his live Play copy and its settings).
+   - Keep the screen awake while plugged in (`adb shell svc power stayon usb`). Run the device tests on the phone with
+     `-PtestBuildType=sideload`. Record the magnet readings per second for one minute with the phone lying still. Open the Qibla
+     screen and take screenshots (London, so a normal arrow). Compare the arrow's bearing with the Qibla bearing from his saved town.
+   - Not done on the phone, on purpose: the 20 turns test (needs hands) and mock locations (would change his phone's settings).
+     The turns are covered by `MagnetWorldFieldTest`, mock locations by step 3 on the emulator. Say so in the report.
+   - **Only when every check passes and you are satisfied:** remove the test copy and leave the phone as it was:
+     `adb uninstall com.sajdatime.app.sideload`, `adb uninstall com.sajdatime.app.sideload.test` (and any other `.sideload`
+     package `adb shell pm list packages sajdatime` shows), delete anything pushed to `/data/local/tmp`, `adb shell svc power stayon
+     false`. Then confirm `pm list packages sajdatime` shows only `com.sajdatime.app`. If something fails, fix it, rerun, and
+     remove the test copy only after the rerun passes. Numbers and screenshots into §5.47.
+   - If the phone is not plugged in when the rest is ready, do not wait: release on the emulator evidence (the risky part, the
+     arrow near the Kaaba, is withheld by the rule) and run this step after.
 5. [ ] Store text `docs/store/LISTING.md` "1.8.3 draft": trim en, tr, id, bn under 4000 characters. Data safety: add precise
    location, used on the device for the Qibla only, not collected. **Ali presses Submit on those in Play Console.**
 6. [ ] Bump to 1.8.3 (versionCode 16). What's new, six languages, one line: Qibla steadier and more accurate, clearer guidance
