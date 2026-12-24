@@ -43,7 +43,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   never ask for stars.
 - Translations are Claude's own, with no native review. Only new or changed strings are re-checked
   (`docs/translation/reviewed.json`).
-- Design: Quiet Glass only (`docs/DESIGN_SYSTEM.md`), checked in light, dark, 2x text and right to left.
+- Design: Quiet Glass only (`docs/DESIGN_SYSTEM.md`), checked in light, dark and right to left. Large text: a quick look at 1.3 only, 2.0 is not checked (Ali, 24 Dec 2026).
 - Android 7 to 13 are supported but not tested; emulator testing is enough. Ali never tests the watch.
 - Ali presses every Merge, Submit and Publish button unless he says otherwise for that job.
 - Play Console trader status: Non-trader (already declared; checked 2 Dec 2026).

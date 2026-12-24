@@ -171,7 +171,7 @@ Platform:
   `EXPECTED_COUNTS` in `docs/release-tools/release-1.8.2.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.
-- Any visual change: screenshots in light, dark, 2x text and Urdu, shown to Ali with the install command and
+- Any visual change: screenshots in light, dark and Urdu (one quick look at 1.3 text; 2.0 text is not checked, Ali 24 Dec 2026), shown to Ali with the install command and
   the commit he should see. He decides.
 - Get an independent review of the diff before committing (the `reviewer` agent, or ask Ali).
 - Commit messages explain why, what was rejected and what was not tested. Update the first block of
