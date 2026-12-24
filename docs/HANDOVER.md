@@ -6376,7 +6376,50 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 19 Dec 2026, 17:30: Qibla fix for 1.8.3 WRITTEN, NOT ON A PHONE, NOT RELEASED. Branch `claude/qibla-steady-1-8-3`
+### 📍 STATE OF PLAY, 24 Dec 2026, 06:30: Qibla 1.8.3 BUILT AND UNIT TESTED on two draft PRs. NOT on a phone, NOT released. 1.8.2 is live
+
+**Why:** at the Kaaba (19 and 20 Dec 2026, Ali's S23 Ultra) live 1.8.2 said "calibrating" and then showed a settled hand about
+100° wrong. Ali: "any miscalculation is not affordable". He delegated the decisions. Full record: §5.47 (fix) and §5.48 (sun checks).
+Field screenshots: `docs/research/2026-12-2*`. Test evidence: `docs/research/test-evidence-2026-12-20/README.md`.
+
+**The two branches (both pushed, `main` untouched):**
+- PR 29 `claude/qibla-steady-1-8-3` (last commit `4c727fc`) into `main`: the fix. Magnet smoothing in the world frame (no false
+  "calibrating"); `core/QiblaGuidance.kt` (an arrow only when the position's worst case error is 5° or less; never within 600 m of
+  the Kaaba); precise location for the Qibla only, asked when needed, a settled GPS fix, kept fix with hysteresis, refreshed every
+  20 s while the screen is open; Kaaba point corrected 105 m east; near-Kaaba titled notices with the Kaaba mark (within 25 km);
+  privacy page updated. Unit tests: core 312, app 399, 0 failures. Lint 0 errors. Debug APK builds.
+- PR 30 `claude/qibla-sun-checks` (last commit `6fa8a56`) into PR 29's branch: everything in PR 29 plus the sun on the dial,
+  sun directions without a compass, and the Rasd al-Qibla days. Unit tests: core 320, app 399, 0 failures.
+- Six independent Fable reviews (§5.47, §5.48), all findings fixed. 20 planted bugs, all caught by the tests.
+
+**Decision already made (do not re-ask Ali):** 1.8.3 ships BOTH, from PR 30, if the device tests below pass. If only the sun part
+fails on the emulator, ship PR 29 alone as 1.8.3 and keep PR 30 for later.
+
+**To do on the Mac, in this order. Do it all without asking Ali except where marked:**
+1. [ ] `git fetch`, check out `claude/qibla-sun-checks`. If `main` moved, rebase PR 29's branch on `main`, then PR 30's on it.
+2. [ ] Full unit tests, lint, `:wear` compile. Then on an emulator: `QiblaGuidanceDeviceTest`, `QiblaSunDeviceTest` (both written,
+   never run) and the existing `QiblaDial`, `QiblaSensor`, `QiblaArrivalBuzz`, `LargeTextAndTalkBack` device tests.
+3. [ ] Emulator with a mock location, walk every path: allow precise, approximate only, refuse once, refuse twice (Settings
+   opens), no fix, indoors. Places: inside the Haram, the Clock Towers, Ajyad hotel (21.4155, 39.8320, as in QiblaRulesTest), Aziziyah, Mina, Arafat,
+   Jeddah, London. Screenshots of every notice in light, dark, 2.0 text and Urdu right to left. Check against DESIGN_SYSTEM.md.
+   Fix anything ugly or untrue. Put the screenshots in `docs/research/` and show Ali the near-Kaaba ones.
+4. [ ] **Needs Ali:** plug the S23 Ultra in by USB. Install the debug build. Record magnet readings per second and 20 turns of 90°,
+   count "calibrating" notices, old 1.8.2 against the branch. Compare the hand with Google Maps in London. Numbers into §5.47.
+   (He is home from 29 Dec. This can follow the release if steps 2 and 3 pass: the risky part, the arrow near the Kaaba, is now
+   withheld, and the compass change is covered by unit tests.)
+5. [ ] Store text `docs/store/LISTING.md` "1.8.3 draft": trim en, tr, id, bn under 4000 characters. Data safety: add precise
+   location, used on the device for the Qibla only, not collected. **Ali presses Submit on those in Play Console.**
+6. [ ] Bump to 1.8.3 (versionCode 16). What's new, six languages, one line: Qibla steadier and more accurate, clearer guidance
+   near the Kaaba, sun check.
+7. [ ] **Ali presses Merge** on PR 30, then on PR 29. Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**
+8. [ ] After live (Play "Updated on" moves past 16 Dec 2026): clean up per CLAUDE.md, overwrite this block, PROJECT_BRIEF,
+   AI-START-HERE and GBrain `projects/sajdatime` in place, delete both branches.
+
+**Open, Ali's call only (do not do unasked):** a watch release (the watch got the same position rule but still has the old
+magnet lag); Google's Fused Orientation Provider (only if the S23 still shows false notices); a last known fix up to 24 h old is
+used for prayer times (harmless there, never for the Qibla).
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 19 Dec 2026, 17:30: Qibla fix for 1.8.3 WRITTEN, NOT ON A PHONE, NOT RELEASED. Branch `claude/qibla-steady-1-8-3`
 
 **Why:** Ali stood at the Kaaba (19 Dec 2026, S23 Ultra, plain rubber case) and the Qibla screen kept saying "calibrating".
 His words: "completely unacceptable ... make it accurate ... make sure you test it". Full reasoning: §5.47. 1.8.2 is still live.
