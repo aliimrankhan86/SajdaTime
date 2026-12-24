@@ -188,7 +188,7 @@ class LocationRepository(private val context: Context) {
         } finally {
             listener?.let { manager.removeUpdates(it) }
         }
-        return settler.best
+        return settler.result()
     }
 
     /** True if the person allowed precise location (Android 12+ lets them allow approximate only). */
@@ -199,7 +199,7 @@ class LocationRepository(private val context: Context) {
     /**
      * A fresh position for the Qibla only, with Android's own accuracy figure. Never the stored position and never a fix
      * older than [QIBLA_RECENT_MS] unless no new reading comes: on 20 Dec 2026 a stale or blurred fix put Ali on the wrong side of the Kaaba. With precise
-     * permission it asks the GPS first (it sees the sky, the network guesses), then falls back. Nothing is kept: the result
+     * permission the GPS is asked only after the ordinary reading falls short, and listened to until it settles. Nothing is kept: the result
      * lives in the screen's state and goes when the Qibla screen closes.
      */
     @SuppressLint("MissingPermission")
@@ -213,8 +213,12 @@ class LocationRepository(private val context: Context) {
             .minByOrNull { it.accuracy }
         fun Location.asFix() = QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L)
         // The ordinary (network) reading first. The GPS is asked only when that is not good enough to point the way from
-        // here, which in practice means near Makkah (review round 3, 20 Dec 2026): far away nothing precise is read.
-        val ordinary = withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.asFix()
+        // here, which in practice means near Makkah (review round 3, 20 Dec 2026): far away nothing precise is read. A lone
+        // precise-looking network reading (Wi-Fi) is counted at twice its claim (QiblaRules.lone, review round 4). Its wait
+        // is shorter when the GPS may follow, so the whole search stays near half a minute.
+        val ordinaryWait = if (precise) ORDINARY_WAIT_BEFORE_GPS_MS else timeoutMs
+        val ordinary = withTimeoutOrNull(ordinaryWait) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }
+            ?.asFix()?.let(com.sajdatime.app.ui.qibla.QiblaRules::lone)
         if (ordinary != null && goodEnough(ordinary)) return ordinary
         val gps = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             settleGps(manager, GPS_SETTLE_MS, goodEnough) { it.asFix() }
@@ -223,8 +227,8 @@ class LocationRepository(private val context: Context) {
         }
         // A new reading wins; a recent one only when none came, and only if it is still recent now, after the waits.
         // Every fix carries its own time, never "now" (review rounds 2 and 3).
-        return listOfNotNull(gps, ordinary).minByOrNull { it.accuracyM }
-            ?: recent?.takeIf { ageMs(it) < QIBLA_RECENT_MS }?.asFix()
+        return com.sajdatime.app.ui.qibla.QiblaRules.pick(listOfNotNull(gps, ordinary), goodEnough)
+            ?: recent?.takeIf { ageMs(it) < QIBLA_RECENT_MS }?.asFix()?.let(com.sajdatime.app.ui.qibla.QiblaRules::lone)
     }
 
     private fun ageMs(location: Location): Long =
@@ -234,6 +238,7 @@ class LocationRepository(private val context: Context) {
         const val STALE_FIX_MS = 24L * 60 * 60 * 1000
         const val QIBLA_RECENT_MS = 10_000L
         const val GPS_SETTLE_MS = 20_000L
+        const val ORDINARY_WAIT_BEFORE_GPS_MS = 10_000L
         const val SAVED_GRID_DEGREES = 0.02
     }
 }

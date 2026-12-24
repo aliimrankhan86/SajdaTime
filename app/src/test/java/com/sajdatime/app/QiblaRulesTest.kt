@@ -72,25 +72,78 @@ class QiblaRulesTest {
         assertFalse(QiblaRules.withheld(null, QiblaGuidance.Verdict.SHOW))
     }
 
+    private val hotel = Coordinates(21.4155, 39.8320) // Ajyad, about 990 m from the Kaaba (Google Maps, 24 Dec 2026)
+    private fun at(acc: Double, t: Long, where: Coordinates = hotel) = QiblaFix(where, acc, precise = true, atElapsedMs = t)
+    private val shows = { f: QiblaFix -> QiblaGuidance.verdict(f.coordinates, f.accuracyM, true, true) == QiblaGuidance.Verdict.SHOW }
+    private fun moved(metresNorth: Double) = Coordinates(hotel.latitude + metresNorth / 111_320.0, hotel.longitude)
+
     @Test
-    fun `the GPS settler keeps the most accurate reading and stops once it is good enough`() {
-        fun at(acc: Double, t: Long) = QiblaFix(Coordinates(21.4150, 39.8300), acc, precise = true, atElapsedMs = t)
-        val settler = QiblaRules.Settler { it.accuracyM <= 15.0 }
-        assertFalse(settler.offer(at(48.0, 1)))
-        assertFalse(settler.offer(at(30.0, 2)))
-        assertFalse(settler.offer(at(60.0, 3))) // a worse later reading never replaces a better one
-        assertEquals(30.0, settler.best!!.accuracyM, 0.0)
-        assertTrue(settler.offer(at(12.0, 4)))
-        assertEquals(4L, settler.best!!.atElapsedMs)
+    fun `the settler stops only on two passing readings in a row that agree`() {
+        val settler = QiblaRules.Settler(shows)
+        assertFalse(settler.offer(at(120.0, 1)))
+        assertFalse(settler.offer(at(35.0, 2))) // passes, but alone
+        assertFalse(settler.offer(at(60.0, 3))) // fails: the run is broken
+        assertFalse(settler.offer(at(30.0, 4)))
+        assertTrue(settler.offer(at(32.0, 5))) // second passing reading in a row, same place
+        assertEquals(32.0, settler.result()!!.accuracyM, 0.0) // carries the larger of the two errors
     }
 
     @Test
-    fun `the 24 Dec hotel case, indoors about 1 km from the Kaaba, points once GPS settles under about 40 m`() {
-        val hotel = Coordinates(21.4155, 39.8320) // Ajyad, about 970 m south east of the Haram (Google Maps, 24 Dec 2026)
-        val good = { f: QiblaFix -> QiblaGuidance.verdict(f.coordinates, f.accuracyM, true, true) == QiblaGuidance.Verdict.SHOW }
-        val settler = QiblaRules.Settler(good)
-        assertFalse(settler.offer(QiblaFix(hotel, 120.0, true, 1)))
-        assertFalse(settler.offer(QiblaFix(hotel, 60.0, true, 2)))
-        assertTrue(settler.offer(QiblaFix(hotel, 35.0, true, 3)))
+    fun `two passing readings that disagree do not confirm each other`() {
+        val settler = QiblaRules.Settler(shows)
+        assertFalse(settler.offer(at(30.0, 1)))
+        assertFalse(settler.offer(at(30.0, 2, moved(150.0)))) // 150 m apart, more than 30 + 30
+        assertTrue(settler.offer(at(30.0, 3, moved(150.0)))) // the later pair agrees
+    }
+
+    @Test
+    fun `review round 4 case, one optimistic 38 m claim among towers no longer shows the hand`() {
+        val settler = QiblaRules.Settler(shows)
+        listOf(55.0, 48.0, 38.0).forEachIndexed { i, a -> assertFalse(settler.offer(at(a, i.toLong()))) }
+        val result = settler.result()!!
+        assertEquals(76.0, result.accuracyM, 0.0) // a lone 38 m claim counts as 76 m
+        assertFalse(shows(result))
+    }
+
+    @Test
+    fun `a lone precise claim is doubled, an approximate one is left alone so nothing changes far away`() {
+        assertEquals(40.0, QiblaRules.lone(at(20.0, 0)).accuracyM, 0.0)
+        assertEquals(2000.0, QiblaRules.lone(at(2000.0, 0)).accuracyM, 0.0)
+    }
+
+    @Test
+    fun `after the waits a passing reading is never discarded for a more accurate failing one`() {
+        val nearEdgeFails = at(20.0, 1, Coordinates(21.4225 - 0.59 / 111.32, 39.826167)) // 590 m: inside the Haram ring
+        val gpsPasses = at(28.0, 2, Coordinates(21.4225 - 0.70 / 111.32, 39.826167)) // 700 m
+        assertEquals(gpsPasses, QiblaRules.pick(listOf(gpsPasses, nearEdgeFails), shows))
+        assertEquals(nearEdgeFails, QiblaRules.pick(listOf(nearEdgeFails, at(90.0, 3)), { false }))
+        assertNull(QiblaRules.pick(emptyList(), shows))
+    }
+
+    @Test
+    fun `the hand does not flicker when the accuracy figure wobbles across the 5 degree line`() {
+        val good = at(35.0, 100_000L)
+        val wobble = at(45.0, 120_000L) // same place, now just fails
+        assertTrue(shows(good))
+        assertFalse(shows(wobble))
+        assertEquals(good, QiblaRules.keptFix(wobble, good, 121_000L, 60_000L, shows))
+        // but the kept one still expires by its own clock
+        assertEquals(wobble, QiblaRules.keptFix(wobble, good, 161_000L, 60_000L, shows))
+        // and a reading from somewhere else replaces it at once (the person has moved)
+        val elsewhere = at(45.0, 120_000L, moved(300.0))
+        assertEquals(elsewhere, QiblaRules.keptFix(elsewhere, good, 121_000L, 60_000L, shows))
+        // a new passing reading always wins
+        val better = at(20.0, 120_000L)
+        assertEquals(better, QiblaRules.keptFix(better, good, 121_000L, 60_000L, shows))
+    }
+
+    @Test
+    fun `the 24 Dec hotel case, indoors about 1 km from the Kaaba, points once two readings under about 40 m agree`() {
+        val settler = QiblaRules.Settler(shows)
+        assertFalse(settler.offer(at(120.0, 1)))
+        assertFalse(settler.offer(at(60.0, 2)))
+        assertFalse(settler.offer(at(38.0, 3)))
+        assertTrue(settler.offer(at(36.0, 4)))
+        assertTrue(shows(settler.result()!!))
     }
 }

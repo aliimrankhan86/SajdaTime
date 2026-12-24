@@ -157,7 +157,9 @@ internal fun QiblaBody(
         } else {
             // A fresh Qibla fix, when one was taken, replaces the stored position for the bearing, the distance and the
             // trust verdict (QiblaGuidance). The stored position is only ever as good as its last approximate reading.
-            val fix = state.qiblaFix
+            // Also aged here, on every recomposition, not only when the search loop ends (review round 4): a fix older than a
+            // minute by its own clock is not used, even if no new reading has come.
+            val fix = state.qiblaFix?.takeIf { android.os.SystemClock.elapsedRealtime() - it.atElapsedMs < QIBLA_FIX_SHOWN_MAX_MS }
             val located = if (fix == null) state else state.copy(
                 qiblaBearing = QiblaEngine.bearingToKaaba(fix.coordinates),
                 qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(fix.coordinates),
@@ -1084,3 +1086,6 @@ private fun SunGuidance(sky: SunPosition.Sky?, qiblaTrueBearing: Double) {
 
 /** Why the Qibla screen is not pointing yet, apart from the position's verdict. */
 internal enum class Blocker { FINDING, UNAVAILABLE }
+
+/** The longest a Qibla fix is used for, by its own clock (matches the view model's QIBLA_FIX_MAX_AGE_MS). */
+private const val QIBLA_FIX_SHOWN_MAX_MS = 60_000L

@@ -107,14 +107,14 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun londonShowsTheDialWithNothingAsked() {
-        show(london, fix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = 0L))
+        show(london, fix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime()))
         assertEquals(1, dials())
         assertEquals(0, count(R.string.qibla_need_precise))
     }
 
     @Test
     fun makkahWithApproximateLocationAsksForPreciseAndShowsNoDirection() {
-        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = 0L))
+        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime()))
         noDirection()
         assertEquals(1, count(R.string.qibla_need_precise))
         compose.onNodeWithText(text(R.string.qibla_use_precise)).performClick()
@@ -123,13 +123,13 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun aziziyahWithAGoodPreciseFixShowsTheDial() {
-        show(aziziyah, fix = QiblaFix(aziziyah, 15.0, precise = true, atElapsedMs = 0L), precisePermission = true)
+        show(aziziyah, fix = QiblaFix(aziziyah, 15.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime()), precisePermission = true)
         assertEquals(1, dials())
     }
 
     @Test
     fun byTheClockTowersWithBouncingGpsSaysFaceTheKaabaOrFollowTheRows() {
-        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true, atElapsedMs = 0L), precisePermission = true)
+        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime()), precisePermission = true)
         noDirection()
         assertEquals(1, count(R.string.qibla_at_haram))
     }
@@ -143,7 +143,7 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun aPoorPreciseFixAwayFromTheHaramOffersTryAgain() {
-        show(aziziyah, fix = QiblaFix(aziziyah, 400.0, precise = true, atElapsedMs = 0L), precisePermission = true)
+        show(aziziyah, fix = QiblaFix(aziziyah, 400.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime()), precisePermission = true)
         noDirection()
         compose.onNodeWithText(text(R.string.qibla_try_again)).performClick()
         assertEquals(1, retried)
@@ -151,7 +151,7 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun noBearingOrDistanceFiguresWhenWithheld() {
-        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = 0L))
+        show(clockTowers, fix = QiblaFix(Coordinates(21.4235, 39.8330), 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime()))
         assertTrue(compose.onAllNodesWithText("from north", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("from here", substring = true).fetchSemanticsNodes().isEmpty())
     }
@@ -174,7 +174,7 @@ class QiblaGuidanceDeviceTest {
 
     @Test
     fun readsInDarkLargeTextAndRightToLeft() {
-        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true, atElapsedMs = 0L), precisePermission = true,
+        show(clockTowers, fix = QiblaFix(clockTowers, 40.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime()), precisePermission = true,
             theme = ThemeChoice.DARK, fontScale = 2f, direction = LayoutDirection.Rtl)
         assertEquals(1, count(R.string.qibla_at_haram))
     }
