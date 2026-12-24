@@ -132,6 +132,21 @@ Passing tests prove little on their own. `planted-bugs.py` plants one deliberate
 
 **First run: 13 of 15 caught.** M04 (letting the hand show inside the Haram radius) and M10 (offering Rasd al-Qibla where the shadow is wrong) got through, because every existing case stopped at an earlier rule. Tests were added for both (`QiblaGuidanceTest` "inside the Haram radius...", `SunPositionTest` "the Rasd shadow check..."), the two bugs were planted again, and both are now caught. **Final: 15 of 15.** Exact code changes for each bug are in `planted-bugs-results.json`.
 
+## 3b. Planted bugs in the round 4 fixes (24 Dec 2026)
+
+After Fable's fourth review (stability and accuracy near Makkah), five more bugs were planted in the new logic in `QiblaRules`. All
+caught. (M16 first planted as code that did not compile; planted again as compiling code, caught by four tests.)
+
+| # | Planted bug | Caught | Test that failed |
+|---|---|---|---|
+| M16 | Settler stops on the first passing reading (no confirmation) | yes | QiblaRulesTest > the settler stops only on two passing readings in a row that agree |
+| M17 | No hysteresis: a failing reading always replaces a passing one | yes | QiblaRulesTest > the hand does not flicker when the accuracy figure wobbles across the 5 degree line |
+| M18 | Lone readings taken at their word | yes | QiblaRulesTest > review round 4 case, one optimistic 38 m claim among towers no longer shows the hand |
+| M19 | Pick the most accurate reading even if it fails | yes | QiblaRulesTest > after the waits a passing reading is never discarded for a more accurate failing one |
+| M20 | Readings agree however far apart | yes | QiblaRulesTest > two passing readings that disagree do not confirm each other |
+
+After these fixes: core 312 and app 398 tests on the 1.8.3 branch, 0 failures, lint 0 errors.
+
 ## 4. Independent sources the tests check against
 
 - Kaaba position: Wikipedia, latlong.net and a scholarly gazetteer agree within about 5 m; the old point was 105 m west.

@@ -43,7 +43,7 @@ class QiblaSunDeviceTest {
                         compassAccuracy = accuracy,
                         qiblaBearing = QiblaEngine.bearingToKaaba(london),
                         qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(london),
-                        qiblaFix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = 0L),
+                        qiblaFix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime()),
                     ),
                     onUseGps = {},
                     onSearchCity = {},
