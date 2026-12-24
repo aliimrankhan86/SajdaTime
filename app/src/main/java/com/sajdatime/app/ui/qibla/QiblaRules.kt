@@ -109,7 +109,8 @@ internal object QiblaRules {
             com.sajdatime.core.QiblaEngine.distanceToKaabaKm(fix.coordinates) * 1000 +
             com.sajdatime.core.QiblaGuidance.CONFIDENCE_FACTOR * fix.accuracyM <= NEAR_KAABA_M
 
-    const val NEAR_KAABA_M = 50_000.0
+    /** Covers Mina, Muzdalifah and Arafat; beyond it "close" and "if you can see it" would not be true (review, 24 Dec). */
+    const val NEAR_KAABA_M = 25_000.0
 
     /** The saved position once precise location is allowed: rounded to a [gridDegrees] grid, about 2 km at 0.02. */
     fun approximate(at: Coordinates, gridDegrees: Double = 0.02): Coordinates =

@@ -252,13 +252,15 @@ private fun QiblaLocated(
         // the Kaaba as its mark. "Close" is said only from a fresh fix (QiblaRules.nearKaaba), never from a saved place.
         val near = QiblaRules.nearKaaba(state.qiblaFix)
         val nearTitle = if (near) stringResource(R.string.qibla_near_title) else null
-        val kaabaMark = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(CoreR.drawable.ic_kaaba)
+        // One colour with the band and door cut out (ic_kaaba_notice.xml): the dial's plain silhouette reads as a box at this size.
+        val kaabaMark = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_kaaba_notice)
         when {
             blocker == Blocker.FINDING -> Notice(
                 title = nearTitle,
-                brief = stringResource(R.string.qibla_finding_fix),
+                brief = stringResource(if (near) R.string.qibla_finding_fix_near else R.string.qibla_finding_fix),
+                details = if (near) stringResource(R.string.qibla_near_why) else null,
                 tone = NoticeTone.QUIET,
-                icon = Icons.Outlined.Info,
+                icon = if (near) kaabaMark else Icons.Outlined.Info,
             )
             blocker == Blocker.UNAVAILABLE -> Notice(
                 brief = stringResource(
@@ -290,7 +292,7 @@ private fun QiblaLocated(
             )
             else -> Notice(
                 title = nearTitle,
-                brief = stringResource(R.string.qibla_fix_not_good),
+                brief = stringResource(if (near) R.string.qibla_fix_not_good_near else R.string.qibla_fix_not_good),
                 details = if (near) stringResource(R.string.qibla_near_why) else null,
                 tone = NoticeTone.QUIET,
                 icon = if (near) kaabaMark else Icons.Outlined.Info,
