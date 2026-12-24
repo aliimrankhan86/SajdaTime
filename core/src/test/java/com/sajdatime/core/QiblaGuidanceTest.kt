@@ -64,7 +64,14 @@ class QiblaGuidanceTest {
         assertEquals(AT_HARAM, verdict(ali20Dec, 15.0, precise = true))
         assertEquals(AT_HARAM, verdict(ali20Dec, 3.0, precise = true))
         assertEquals(AT_HARAM, verdict(mataf, 3.0, precise = true))
-        assertEquals(NEED_PRECISE, verdict(mataf, 3.0, precise = false, allowed = false))
+        assertEquals(NEED_PRECISE, verdict(mataf, 3.0, precise = false, allowed = false))        // Planted-bug check M04 (20 Dec 2026) found the cases above all stop at the precise AT_HARAM branch. These do not:
+        // an approximate-only fix that claims 10 m, 400 m out (its own worst case is only 2.9 degrees), and a precise but
+        // rough fix whose circle crosses the Haram edge. Neither may show a hand.
+        val fourHundredSouth = Coordinates(21.4225 - 0.4 / 111.32, 39.826167)
+        assertEquals(NEED_PRECISE, verdict(fourHundredSouth, 10.0, precise = false, allowed = false))
+        assertEquals(IMPROVE_FIX, verdict(fourHundredSouth, 10.0, precise = false, allowed = true))
+        val sevenHundredSouth = Coordinates(21.4225 - 0.7 / 111.32, 39.826167)
+        assertEquals(IMPROVE_FIX, verdict(sevenHundredSouth, 60.0, precise = true))
     }
 
     @Test
