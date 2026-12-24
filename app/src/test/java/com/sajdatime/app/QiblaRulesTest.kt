@@ -71,4 +71,26 @@ class QiblaRulesTest {
         assertTrue(QiblaRules.withheld(QiblaRules.blocker(true, false, QiblaFixStatus.HAVE), verdict))
         assertFalse(QiblaRules.withheld(null, QiblaGuidance.Verdict.SHOW))
     }
+
+    @Test
+    fun `the GPS settler keeps the most accurate reading and stops once it is good enough`() {
+        fun at(acc: Double, t: Long) = QiblaFix(Coordinates(21.4150, 39.8300), acc, precise = true, atElapsedMs = t)
+        val settler = QiblaRules.Settler { it.accuracyM <= 15.0 }
+        assertFalse(settler.offer(at(48.0, 1)))
+        assertFalse(settler.offer(at(30.0, 2)))
+        assertFalse(settler.offer(at(60.0, 3))) // a worse later reading never replaces a better one
+        assertEquals(30.0, settler.best!!.accuracyM, 0.0)
+        assertTrue(settler.offer(at(12.0, 4)))
+        assertEquals(4L, settler.best!!.atElapsedMs)
+    }
+
+    @Test
+    fun `the 24 Dec hotel case, indoors about 1 km from the Kaaba, points once GPS settles under about 40 m`() {
+        val hotel = Coordinates(21.4155, 39.8320) // Ajyad, about 970 m south east of the Haram (Google Maps, 24 Dec 2026)
+        val good = { f: QiblaFix -> QiblaGuidance.verdict(f.coordinates, f.accuracyM, true, true) == QiblaGuidance.Verdict.SHOW }
+        val settler = QiblaRules.Settler(good)
+        assertFalse(settler.offer(QiblaFix(hotel, 120.0, true, 1)))
+        assertFalse(settler.offer(QiblaFix(hotel, 60.0, true, 2)))
+        assertTrue(settler.offer(QiblaFix(hotel, 35.0, true, 3)))
+    }
 }

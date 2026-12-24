@@ -149,6 +149,48 @@ class LocationRepository(private val context: Context) {
 
     private fun Location.toCoordinates() = Coordinates(latitude, longitude)
 
+    /**
+     * Listens to the GPS for up to [windowMs] while it settles and returns its most accurate reading, stopping early once that
+     * is good enough to point the way (`QiblaRules.Settler`, 24 Dec 2026). One reading a second, removed on return or cancel.
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun settleGps(
+        manager: LocationManager,
+        windowMs: Long,
+        goodEnough: (QiblaFix) -> Boolean,
+        asFix: (Location) -> QiblaFix,
+    ): QiblaFix? {
+        val settler = com.sajdatime.app.ui.qibla.QiblaRules.Settler(goodEnough)
+        var listener: android.location.LocationListener? = null
+        try {
+            withTimeoutOrNull(windowMs) {
+                suspendCancellableCoroutine<Unit> { continuation ->
+                    val l = object : android.location.LocationListener {
+                        override fun onLocationChanged(location: Location) {
+                            if (location.hasAccuracy() && settler.offer(asFix(location)) && continuation.isActive) {
+                                continuation.resume(Unit)
+                            }
+                        }
+
+                        @Deprecated("Needed below Android 10")
+                        override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) = Unit
+                        override fun onProviderEnabled(p: String) = Unit
+                        override fun onProviderDisabled(p: String) = Unit
+                    }
+                    listener = l
+                    try {
+                        manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, l, context.mainLooper)
+                    } catch (_: SecurityException) {
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+                }
+            }
+        } finally {
+            listener?.let { manager.removeUpdates(it) }
+        }
+        return settler.best
+    }
+
     /** True if the person allowed precise location (Android 12+ lets them allow approximate only). */
     fun hasPrecisePermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -175,7 +217,7 @@ class LocationRepository(private val context: Context) {
         val ordinary = withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.asFix()
         if (ordinary != null && goodEnough(ordinary)) return ordinary
         val gps = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            withTimeoutOrNull(timeoutMs) { requestSingleFix(manager, LocationManager.GPS_PROVIDER) }?.takeIf { it.hasAccuracy() }?.asFix()
+            settleGps(manager, GPS_SETTLE_MS, goodEnough) { it.asFix() }
         } else {
             null
         }
@@ -191,6 +233,7 @@ class LocationRepository(private val context: Context) {
     private companion object {
         const val STALE_FIX_MS = 24L * 60 * 60 * 1000
         const val QIBLA_RECENT_MS = 10_000L
+        const val GPS_SETTLE_MS = 20_000L
         const val SAVED_GRID_DEGREES = 0.02
     }
 }

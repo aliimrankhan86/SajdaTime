@@ -143,7 +143,7 @@
     <string name="qibla_calibrate">Kompas perlu dikalibrasi. Jauhkan ponsel Anda dari magnet dan logam, lalu gerakkan membentuk angka delapan beberapa kali.</string>
     <string name="qibla_need_precise">Posisi Anda terlalu kasar untuk menunjukkan arah Ka\'bah dari sini. Izinkan lokasi akurat untuk kiblat, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>
     <string name="qibla_use_precise">Gunakan lokasi akurat</string>
-    <string name="qibla_finding_fix">Mencari posisi tepat Anda. Paling baik di luar ruangan atau dekat jendela.</string>
+    <string name="qibla_finding_fix">Mencari posisi tepat Anda. Pegang ponsel diam hingga 20 detik. Paling baik di luar ruangan atau dekat jendela.</string>
     <string name="qibla_fix_not_good">Posisi Anda belum cukup tepat untuk menunjukkan arah Ka\'bah. Pindahlah ke luar ruangan atau dekat jendela, lalu coba lagi. Jika Anda dapat melihat Ka\'bah, hadaplah ke sana.</string>
     <string name="qibla_try_again">Coba lagi</string>
     <string name="qibla_fix_unavailable">Posisi Anda saat ini tidak dapat dibaca. Nyalakan lokasi, atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>

@@ -283,7 +283,7 @@
     <string name="qibla_calibrate">The compass needs calibrating. Keep your phone away from magnets and metal, and move it in a figure of eight a few times.</string>
     <string name="qibla_need_precise">Your position is too rough to point to the Kaaba from here. Allow precise location for the Qibla, or face the Kaaba if you can see it.</string>
     <string name="qibla_use_precise">Use precise location</string>
-    <string name="qibla_finding_fix">Finding your exact position. Outdoors or near a window works best.</string>
+    <string name="qibla_finding_fix">Finding your exact position. Hold the phone still for up to 20 seconds. Outdoors or near a window works best.</string>
     <string name="qibla_fix_not_good">Your position is not exact enough yet to point to the Kaaba. Move outdoors or near a window, then try again. If you can see the Kaaba, face it.</string>
     <string name="qibla_try_again">Try again</string>
     <string name="qibla_fix_unavailable">Could not read your current position. Turn on location, or use your saved place, %1$s, if you are still there.</string>
