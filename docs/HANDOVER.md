@@ -6445,6 +6445,10 @@ fails on the emulator, ship PR 29 alone as 1.8.3 and keep PR 30 for later.
 8. [ ] After live (Play "Updated on" moves past 16 Dec 2026): clean up per CLAUDE.md, overwrite this block, PROJECT_BRIEF,
    AI-START-HERE and GBrain `projects/sajdatime` in place, delete both branches.
 
+**Not blocking anything (Ali, 28 Dec 2026):** he may record the Madinah adhan himself on his phone and share it, for a cleaned,
+slightly faster full adhan plus a short "Allahu Akbar" sound. If no recording comes, carry on without it. Before it ships:
+which prayer it was (Fajr has an extra line), and his decision on the muezzin permission point (§ adhan voices).
+
 **Open, Ali's call only (do not do unasked):** a watch release (the watch got the same position rule but still has the old
 magnet lag); Google's Fused Orientation Provider (only if the S23 still shows false notices); a last known fix up to 24 h old is
 used for prayer times (harmless there, never for the Qibla).
