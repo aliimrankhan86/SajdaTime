@@ -6416,7 +6416,7 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 24 Dec 2026, 06:30: Qibla 1.8.3 BUILT AND UNIT TESTED on two draft PRs. NOT on a phone, NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 28 Dec 2026, 21:00: 1.8.3 (Qibla fix, sun checks, Madinah adhan) BUILT AND UNIT TESTED on draft PRs 29, 30, 32. NOT on a phone, NOT released. 1.8.2 is live
 
 **Why:** at the Kaaba (19 and 20 Dec 2026, Ali's S23 Ultra) live 1.8.2 said "calibrating" and then showed a settled hand about
 100° wrong. Ali: "any miscalculation is not affordable". He delegated the decisions. Full record: §5.47 (fix) and §5.48 (sun checks).
@@ -6430,20 +6430,29 @@ Field screenshots: `docs/research/2026-12-2*`. Test evidence: `docs/research/tes
   privacy page updated. Unit tests: core 312, app 399, 0 failures. Lint 0 errors. Debug APK builds.
 - PR 30 `claude/qibla-sun-checks` (last commit `6fa8a56`) into PR 29's branch: everything in PR 29 plus the sun on the dial,
   sun directions without a compass, and the Rasd al-Qibla days. Unit tests: core 320, app 399, 0 failures.
+- PR 32 `claude/adhan-madinah-app` into PR 30's branch: two new Sunni sound choices from Ali's own recording at Masjid
+  an-Nabawi (28 Dec 2026): "Madinah adhan" (full, 110 s, 1.8x, cleaned) and "Allahu Akbar (short)" (9 s). Each built-in is
+  its own row in the sound dialog. Reviewed by Fable, fixes applied. Unit tests core 320, app 400, lint 0 errors, release
+  APK keeps all four sounds. Details and rights: `docs/licences/ADHAN.md`, `docs/research/2026-12-28-adhan-madinah/`.
+- PR 31 `claude/notes-1-8-3-pointer` into `main`: AI notes only, so a session starting from `main` finds all this.
 - Six independent Fable reviews (§5.47, §5.48), all findings fixed. 20 planted bugs, all caught by the tests.
 
-**Decision already made (do not re-ask Ali):** 1.8.3 ships BOTH, from PR 30, if the device tests below pass. If only the sun part
-fails on the emulator, ship PR 29 alone as 1.8.3 and keep PR 30 for later.
+**Decisions already made (do not re-ask Ali):** 1.8.3 ships all three, built from PR 32's branch, if the device tests below pass.
+If a part fails and cannot be fixed quickly, drop that part and ship the rest: the Qibla fix (PR 29) must not wait. Ali decided
+on 28 Dec 2026 to include the Madinah adhan knowing the voice is the muezzin's and the permission email is unanswered. He
+listens to both sounds on his phone before he presses Merge (the files are also in `docs/research/2026-12-28-adhan-madinah/`).
 
 **To do on the Mac, in this order. Do it all without asking Ali except where marked:**
-1. [ ] `git fetch`, check out `claude/qibla-sun-checks`. If `main` moved, rebase PR 29's branch on `main`, then PR 30's on it.
-2. [ ] Full unit tests, lint, `:wear` compile. Then on an emulator: `QiblaGuidanceDeviceTest`, `QiblaSunDeviceTest` (both written,
-   never run) and the existing `QiblaDial`, `QiblaSensor`, `QiblaArrivalBuzz`, `LargeTextAndTalkBack` device tests. A failure
+1. [ ] `git fetch`, check out `claude/adhan-madinah-app` (it holds everything). If `main` moved, rebase 29, then 30, then 32.
+2. [ ] Full unit tests, lint, `:wear` compile. Then on an emulator: `QiblaGuidanceDeviceTest`, `QiblaSunDeviceTest`, `BuiltInAdhanDeviceTest`
+   (now also checks the two new sounds open and decode to 111 s and 9 s; all three never run) and the existing `QiblaDial`, `QiblaSensor`, `QiblaArrivalBuzz`, `LargeTextAndTalkBack` device tests. A failure
    that shows only at 2.0 text is not a blocker: note it and move on (Ali, 24 Dec 2026).
 3. [ ] Emulator with a mock location, walk every path: allow precise, approximate only, refuse once, refuse twice (Settings
    opens), no fix, indoors. Places: inside the Haram, the Clock Towers, Ajyad hotel (21.4155, 39.8320, as in QiblaRulesTest), Aziziyah, Mina, Arafat,
    Jeddah, London. Screenshots of every notice in light, dark and Urdu right to left, plus one quick look at 1.3 text. No 2.0 text sweep. Check against DESIGN_SYSTEM.md.
-   Fix anything ugly or untrue. Put the screenshots in `docs/research/` and show Ali the near-Kaaba ones.
+   Also the sound dialog (Settings, alarm and notification sound) with the three Sunni rows, and About. Play each new sound
+   once as an alarm and as a notification. Fix anything ugly or untrue. Put the screenshots in `docs/research/` and show Ali
+   the near-Kaaba ones and the sound dialog.
 3b. [ ] **Turning and moving, done by machine, not by hand (Ali, 24 Dec 2026: testing by hand is sometimes accurate, sometimes
    not).** On the emulator, drive the sensors and the position from a script, so the test is exact and repeatable:
    - Turning: feed the virtual sensors with `adb emu sensor set acceleration ...` and `adb emu sensor set magnetic-field ...`
@@ -6474,15 +6483,11 @@ fails on the emulator, ship PR 29 alone as 1.8.3 and keep PR 30 for later.
      arrow near the Kaaba, is withheld by the rule) and run this step after.
 5. [ ] Store text `docs/store/LISTING.md` "1.8.3 draft": trim en, tr, id, bn under 4000 characters. Data safety: add precise
    location, used on the device for the Qibla only, not collected. **Ali presses Submit on those in Play Console.**
-6. [ ] Bump to 1.8.3 (versionCode 16). What's new, six languages, one line: Qibla steadier and more accurate, clearer guidance
-   near the Kaaba, sun check.
-7. [ ] **Ali presses Merge** on PR 30, then on PR 29. Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**
+6. [ ] Bump to 1.8.3 (versionCode 16). What's new, six languages, short: Qibla steadier and more accurate, clearer guidance
+   near the Kaaba, sun check; new Madinah adhan and a short Allahu Akbar sound.
+7. [ ] **Ali presses Merge** on PR 31 (notes, any time), then PR 32, PR 30, PR 29, in that order. Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**
 8. [ ] After live (Play "Updated on" moves past 16 Dec 2026): clean up per CLAUDE.md, overwrite this block, PROJECT_BRIEF,
    AI-START-HERE and GBrain `projects/sajdatime` in place, delete both branches.
-
-**Not blocking anything (Ali, 28 Dec 2026):** he may record the Madinah adhan himself on his phone and share it, for a cleaned,
-slightly faster full adhan plus a short "Allahu Akbar" sound. If no recording comes, carry on without it. Before it ships:
-which prayer it was (Fajr has an extra line), and his decision on the muezzin permission point (§ adhan voices).
 
 **Open, Ali's call only (do not do unasked):** a watch release (the watch got the same position rule but still has the old
 magnet lag); Google's Fused Orientation Provider (only if the S23 still shows false notices); a last known fix up to 24 h old is
