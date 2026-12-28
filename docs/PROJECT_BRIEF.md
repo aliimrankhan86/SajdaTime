@@ -1,13 +1,15 @@
-# SajdaTime: project brief (snapshot 24 Dec 2026; 1.8.2 is LIVE; Qibla 1.8.3 built on two draft PRs, not released)
+# SajdaTime: project brief (snapshot 28 Dec 2026; 1.8.2 is LIVE; 1.8.3 built on draft PRs 29, 30, 32, not released)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
-## In progress: Qibla 1.8.3 (24 Dec 2026). Built and unit tested, NOT released, NOT on a phone yet
+## In progress: 1.8.3 (28 Dec 2026). Built and unit tested, NOT released, NOT on a phone yet
 - **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
   arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,
   and a Kaaba point 105 m off. Ali: "any miscalculation is not affordable". He delegated the decisions.
 - **Where:** two draft pull requests. PR 29 `claude/qibla-steady-1-8-3` (the fix) into `main`. PR 30 `claude/qibla-sun-checks`
-  (the fix plus the sun on the dial, sun directions without a compass, Rasd al-Qibla days) into PR 29's branch. `main` does not
+  (the fix plus the sun on the dial, sun directions without a compass, Rasd al-Qibla days) into PR 29's branch. PR 32
+  `claude/adhan-madinah-app` (on top of PR 30): two new Sunni sounds from Ali's own recording at Masjid an-Nabawi, "Madinah
+  adhan" (110 s) and "Allahu Akbar (short)" (9 s); Ali chose to include them and listens before Merge. `main` does not
   contain any of it until Ali presses Merge.
 - **What it does:** an arrow only when the position is good enough for 5° or better, never within 600 m of the Kaaba (there:
   "face the Kaaba, or follow the prayer rows or carpet lines"); precise location asked for the Qibla only; titled messages near
@@ -17,8 +19,8 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **Next, and decided:** the Mac session follows HANDOVER §11 steps 1 to 8 on `claude/qibla-sun-checks`: emulator tests and
   screenshots, a hands-off run on Ali's S23 (he only plugs it in; the test copy is removed once everything passes), store text,
   versionCode 16, then Ali presses Merge, uploads and Submits. Ship both PRs as 1.8.3; if only the sun part fails, ship PR 29 alone.
-- **Paste on the Mac:** "Read docs/HANDOVER.md on the branch claude/qibla-sun-checks, not main, and do steps 1 to 8 of the first
-  STATE OF PLAY block in §11."
+- **Paste on the Mac:** "Read docs/HANDOVER.md on the branch claude/adhan-madinah-app, not main, and do steps 1 to 8 of the first
+  STATE OF PLAY block in §11." Merge order: 31, 32, 30, 29.
 
 ## Where it stands (16 Dec 2026)
 - **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget
