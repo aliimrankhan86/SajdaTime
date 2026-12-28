@@ -6487,7 +6487,8 @@ listens to both sounds on his phone before he presses Merge (the files are also 
    near the Kaaba, sun check; new Madinah adhan and a short Allahu Akbar sound.
 7. [ ] **Ali presses Merge** on PR 31 (notes, any time), then PR 32, PR 30, PR 29, in that order. Build the bundle per RELEASING.md. **Ali uploads and presses Submit.**
 8. [ ] After live (Play "Updated on" moves past 16 Dec 2026): clean up per CLAUDE.md, overwrite this block, PROJECT_BRIEF,
-   AI-START-HERE and GBrain `projects/sajdatime` in place, delete both branches.
+   AI-START-HERE and GBrain `projects/sajdatime` in place, delete the 1.8.3 branches (29, 30, 31, 32) and the superseded
+   `claude/adhan-madinah` (draft sounds only, now inside PR 32; the cloud session could not delete it).
 
 **Open, Ali's call only (do not do unasked):** a watch release (the watch got the same position rule but still has the old
 magnet lag); Google's Fused Orientation Provider (only if the S23 still shows false notices); a last known fix up to 24 h old is
