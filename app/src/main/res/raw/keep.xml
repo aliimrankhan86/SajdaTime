@@ -3,4 +3,4 @@
      (data/BuiltInAdhan.kt), which resource shrinking cannot see. Without this the release build
      would strip them and a chosen adhan would fall silent. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adhan,@raw/adhan_shia" />
+    tools:keep="@raw/adhan,@raw/adhan_shia,@raw/adhan_madinah,@raw/adhan_takbir" />

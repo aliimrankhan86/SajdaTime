@@ -207,6 +207,8 @@
     <string name="settings_alarm_play_on_silent">سائلنٹ پر بھی بجائیں</string>
     <string name="settings_alarm_play_on_silent_desc">فون سائلنٹ یا ڈسٹرب نہ کریں پر ہو تب بھی بجتا ہے۔ بند: صرف اطلاع اور وائبریشن۔</string>
     <string name="adhan_builtin">اذان</string>
+    <string name="adhan_madinah">مدینہ کی اذان</string>
+    <string name="adhan_takbir">اللہ اکبر (مختصر)</string>
     <string name="settings_dnd_title">ڈسٹرب نہ کریں میں آواز کی اجازت دیں</string>
     <string name="settings_dnd_desc">اس کے بغیر، جب فون ڈسٹرب نہ کریں پر ہو تو آپ کا الارم خاموش رہتا ہے۔</string>
 
@@ -260,7 +262,7 @@
     <string name="about_data">ڈیٹا اور لائبریریاں</string>
     <string name="about_data_desc">نماز کے اوقات کا حساب Batoul Apps کی adhan-java (MIT) سے کیا جاتا ہے۔ شہر کی تلاش Open-Meteo geocoding API استعمال کرتی ہے، جو CC BY 4.0 کے تحت لائسنس یافتہ ہے۔</string>
     <string name="about_adhan">اذان کی ریکارڈنگز</string>
-    <string name="about_adhan_desc">سنی اذان: ریکارڈنگ ⁨Adam-synagda⁩، ⁨CC0⁩۔\nشیعہ اذان: آواز ⁨Saeed Hatamzadeh-Varmazyar⁩، ⁨CC BY-SA 4.0⁩۔\nدونوں بذریعہ ⁨Wikimedia Commons⁩۔ دونوں اس ایپ کے لیے مختصر کی گئی ہیں۔</string>
+    <string name="about_adhan_desc">سنی اذان: ریکارڈنگ ⁨Adam-synagda⁩، ⁨CC0⁩۔\nشیعہ اذان: آواز ⁨Saeed Hatamzadeh-Varmazyar⁩، ⁨CC BY-SA 4.0⁩۔\nدونوں بذریعہ ⁨Wikimedia Commons⁩۔ دونوں اس ایپ کے لیے مختصر کی گئی ہیں۔\nمدینہ کی اذان اور اللہ اکبر: اس ایپ کے بنانے والے نے مسجد نبوی میں ریکارڈ کی، صاف اور مختصر کی گئی۔</string>
     <string name="about_adhan_link_source">سنی اذان کا ماخذ</string>
     <string name="about_adhan_link_shia">شیعہ اذان کا ماخذ</string>
     <string name="about_adhan_link_licence">⁨CC BY-SA 4.0⁩ لائسنس</string>

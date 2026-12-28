@@ -10,8 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The built-in adhans (1.5.0): opt in, never the default, one per school, and a chosen adhan follows
- * the school when it changes.
+ * The built-in adhans (1.5.0; Madinah and the short takbir added for Sunni users in 1.8.3): opt in, never
+ * the default, each school only its own, and a chosen adhan follows the school when it changes.
  */
 class BuiltInAdhanTest {
 
@@ -35,12 +35,14 @@ class BuiltInAdhanTest {
         assertNull(BuiltInAdhan.of(phone))
         assertNull(BuiltInAdhan.of(""))
         // The resource names must match the real files: this fails to compile if one is renamed.
-        assertTrue(R.raw.adhan != 0 && R.raw.adhan_shia != 0)
+        assertTrue(R.raw.adhan != 0 && R.raw.adhan_shia != 0 && R.raw.adhan_madinah != 0 && R.raw.adhan_takbir != 0)
+        assertEquals("android.resource://com.sajdatime.app/raw/adhan_madinah", BuiltInAdhan.MADINAH.uri(pkg))
+        assertEquals(BuiltInAdhan.TAKBIR, BuiltInAdhan.of(BuiltInAdhan.TAKBIR.uri(pkg)))
     }
 
     @Test
-    fun `each school is offered exactly its own adhan`() {
-        assertEquals(listOf(BuiltInAdhan.ADHAN), BuiltInAdhan.forSect(Sect.SUNNI))
+    fun `each school is offered exactly its own adhans, the original first`() {
+        assertEquals(listOf(BuiltInAdhan.ADHAN, BuiltInAdhan.MADINAH, BuiltInAdhan.TAKBIR), BuiltInAdhan.forSect(Sect.SUNNI))
         assertEquals(listOf(BuiltInAdhan.SHIA_ADHAN), BuiltInAdhan.forSect(Sect.SHIA))
     }
 
@@ -48,6 +50,14 @@ class BuiltInAdhanTest {
     fun `a chosen adhan follows the school`() {
         assertEquals(shia, alarmSoundForSect(Sect.SHIA, sunni, phone, pkg))
         assertEquals(sunni, alarmSoundForSect(Sect.SUNNI, shia, phone, pkg))
+        assertEquals(shia, alarmSoundForSect(Sect.SHIA, BuiltInAdhan.MADINAH.uri(pkg), phone, pkg))
+    }
+
+    @Test
+    fun `the short takbir never turns into a full adhan of the other school`() {
+        assertEquals(phone, alarmSoundForSect(Sect.SHIA, BuiltInAdhan.TAKBIR.uri(pkg), phone, pkg))
+        val takbir = BuiltInAdhan.TAKBIR.uri(pkg)
+        assertEquals(takbir, alarmSoundForSect(Sect.SUNNI, takbir, phone, pkg))
     }
 
     @Test
