@@ -4,8 +4,8 @@ Self-contained. Read all of it before you change anything or ask Ali a question.
 is, what is live, which branch to use, how the design system works, the rules that cause the most mistakes,
 and how to finish. Kept current by every session that moves the project (last updated 24 Dec 2026).
 
-> **Work in progress (24 Dec 2026): Qibla 1.8.3 is on draft PRs 29 and 30, not on `main`.** Check out
-> `claude/qibla-sun-checks` and read the first STATE OF PLAY block in `docs/HANDOVER.md` §11 on that branch. It has what was
+> **Work in progress (28 Dec 2026): 1.8.3 is on draft PRs 29, 30 and 32, not on `main`.** Check out
+> `claude/adhan-madinah-app` (it holds all three) and read the first STATE OF PLAY block in `docs/HANDOVER.md` §11 on that branch. It has what was
 > done, the decisions Ali made or delegated, and steps 1 to 8 to finish. Do them without asking him except where marked.
 
 `AGENTS.md` (loaded by Codex, Cursor and similar tools) and `CLAUDE.md` (loaded by Claude) both point here.
@@ -36,10 +36,10 @@ when a release publishes.
 | Branch | What it is | What you do with it |
 |---|---|---|
 | `main` | **1.8.2** (phone 15, watch 1003 / 1.7.0): the Today widget only (slim countdown band in a taller widget, rows at their own height, the card ends under its last row; DESIGN_SYSTEM §9, 16 Dec 2026), **LIVE since 16 Dec 2026** (public page "Updated on 16 Dec 2026"). 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, steady Qibla; HANDOVER 5.43 to 5.46) was live before it (public page "Updated on 2 Dec 2026") until the page moves again | Never push to it or merge into it yourself. Cut new work from it |
-| `claude/qibla-steady-1-8-3` (PR 29), `claude/qibla-sun-checks` (PR 30, on top of 29) | Qibla 1.8.3, built and unit tested 19 to 24 Dec 2026, not released | Finish per HANDOVER §11 first block, on `claude/qibla-sun-checks` |
+| `claude/qibla-steady-1-8-3` (PR 29), `claude/qibla-sun-checks` (PR 30, on 29), `claude/adhan-madinah-app` (PR 32, on 30) | 1.8.3: Qibla fix, sun checks, Madinah adhan; built and unit tested 19 to 28 Dec 2026, not released | Finish per HANDOVER §11 first block, on `claude/adhan-madinah-app` |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
-Besides `main`, only the two Qibla 1.8.3 branches exist (24 Dec 2026); delete them after 1.8.3 is live.
+Besides `main`, only the 1.8.3 branches exist (28 Dec 2026: 29, 30, 32, and 31 notes); delete them after 1.8.3 is live.
 
 **Nothing depends on Ali's Mac (Ali, 24 Dec 2026: "even if I've lost this laptop, an AI can understand the current situation").**
 Everything an AI needs lives on GitHub: the code, every branch and pull request, `docs/HANDOVER.md` §11 (state and to-do),
