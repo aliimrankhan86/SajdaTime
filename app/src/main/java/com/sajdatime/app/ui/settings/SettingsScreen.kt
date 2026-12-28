@@ -1540,7 +1540,7 @@ private fun SoundChoices(sound: SoundChoice) {
                 // Its own row is ticked. A stored adhan from the other school (not reachable today, setSect
                 // moves it) ticks this school's first row, so the group is never left unticked.
                 selected = builtIn == adhan ||
-                    (builtIn != null && builtIn.sect != sound.sect && adhan == BuiltInAdhan.forSect(sound.sect).first()),
+                    (builtIn != null && sound.sect !in builtIn.sects && adhan == BuiltInAdhan.forSect(sound.sect).first()),
                 onSelect = { sound.onPickBuiltIn(adhan) },
             )
         }

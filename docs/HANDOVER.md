@@ -6431,7 +6431,8 @@ Field screenshots: `docs/research/2026-12-2*`. Test evidence: `docs/research/tes
 - PR 30 `claude/qibla-sun-checks` (last commit `6fa8a56`) into PR 29's branch: everything in PR 29 plus the sun on the dial,
   sun directions without a compass, and the Rasd al-Qibla days. Unit tests: core 320, app 399, 0 failures.
 - PR 32 `claude/adhan-madinah-app` into PR 30's branch: two new Sunni sound choices from Ali's own recording at Masjid
-  an-Nabawi (28 Dec 2026): "Madinah adhan" (full, 110 s, 1.8x, cleaned) and "Allahu Akbar (short)" (9 s). Each built-in is
+  an-Nabawi (28 Dec 2026): "Madinah adhan" (full, 110 s, 1.8x, cleaned, Sunni only) and "Allahu Akbar (short)" (9 s, offered to Sunni
+  and Shia users, Ali 28 Dec 2026). Each built-in is
   its own row in the sound dialog. Reviewed by Fable, fixes applied. Unit tests core 320, app 400, lint 0 errors, release
   APK keeps all four sounds. Details and rights: `docs/licences/ADHAN.md`, `docs/research/2026-12-28-adhan-madinah/`.
 - PR 31 `claude/notes-1-8-3-pointer` into `main`: AI notes only, so a session starting from `main` finds all this.
@@ -6450,7 +6451,8 @@ listens to both sounds on his phone before he presses Merge (the files are also 
 3. [ ] Emulator with a mock location, walk every path: allow precise, approximate only, refuse once, refuse twice (Settings
    opens), no fix, indoors. Places: inside the Haram, the Clock Towers, Ajyad hotel (21.4155, 39.8320, as in QiblaRulesTest), Aziziyah, Mina, Arafat,
    Jeddah, London. Screenshots of every notice in light, dark and Urdu right to left, plus one quick look at 1.3 text. No 2.0 text sweep. Check against DESIGN_SYSTEM.md.
-   Also the sound dialog (Settings, alarm and notification sound) with the three Sunni rows, and About. Play each new sound
+   Also the sound dialog (Settings, alarm and notification sound): Sunni shows Adhan, Madinah adhan, Allahu Akbar (short),
+   From your phone; Shia shows Adhan, Allahu Akbar (short), From your phone. And About. Play each new sound
    once as an alarm and as a notification. Fix anything ugly or untrue. Put the screenshots in `docs/research/` and show Ali
    the near-Kaaba ones and the sound dialog.
 3b. [ ] **Turning and moving, done by machine, not by hand (Ali, 24 Dec 2026: testing by hand is sometimes accurate, sometimes

@@ -43,7 +43,7 @@ class BuiltInAdhanTest {
     @Test
     fun `each school is offered exactly its own adhans, the original first`() {
         assertEquals(listOf(BuiltInAdhan.ADHAN, BuiltInAdhan.MADINAH, BuiltInAdhan.TAKBIR), BuiltInAdhan.forSect(Sect.SUNNI))
-        assertEquals(listOf(BuiltInAdhan.SHIA_ADHAN), BuiltInAdhan.forSect(Sect.SHIA))
+        assertEquals(listOf(BuiltInAdhan.SHIA_ADHAN, BuiltInAdhan.TAKBIR), BuiltInAdhan.forSect(Sect.SHIA))
     }
 
     @Test
@@ -54,10 +54,16 @@ class BuiltInAdhanTest {
     }
 
     @Test
-    fun `the short takbir never turns into a full adhan of the other school`() {
-        assertEquals(phone, alarmSoundForSect(Sect.SHIA, BuiltInAdhan.TAKBIR.uri(pkg), phone, pkg))
+    fun `the short takbir is offered to both schools and stays when the school changes`() {
         val takbir = BuiltInAdhan.TAKBIR.uri(pkg)
+        assertEquals(takbir, alarmSoundForSect(Sect.SHIA, takbir, phone, pkg))
         assertEquals(takbir, alarmSoundForSect(Sect.SUNNI, takbir, phone, pkg))
+    }
+
+    @Test
+    fun `the Madinah adhan is Sunni only and becomes the Shia adhan on a change of school`() {
+        assertTrue(BuiltInAdhan.MADINAH !in BuiltInAdhan.forSect(Sect.SHIA))
+        assertEquals(shia, alarmSoundForSect(Sect.SHIA, BuiltInAdhan.MADINAH.uri(pkg), phone, pkg))
     }
 
     @Test
