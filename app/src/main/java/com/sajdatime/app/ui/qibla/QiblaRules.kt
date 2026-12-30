@@ -12,12 +12,45 @@ import com.sajdatime.core.QiblaGuidance
  */
 internal object QiblaRules {
 
-    /** Why the screen is not pointing yet, apart from the position's verdict, or null if nothing blocks it. */
-    fun blocker(hasFix: Boolean, useSaved: Boolean, status: QiblaFixStatus): Blocker? = when {
+    /**
+     * Why the screen is not pointing yet, apart from the position's verdict, or null if nothing blocks it. [searchFailed]: a
+     * search since the screen opened ended with nothing usable, also when an old reading was still in memory (review,
+     * 30 Dec 2026: an aged reading kept the status HAVE, so "could not read" was never said).
+     */
+    fun blocker(hasFix: Boolean, useSaved: Boolean, status: QiblaFixStatus, searchFailed: Boolean = false): Blocker? = when {
         hasFix || useSaved -> null
-        status == QiblaFixStatus.FAILED || status == QiblaFixStatus.NOT_ALLOWED -> Blocker.UNAVAILABLE
+        status == QiblaFixStatus.FAILED || status == QiblaFixStatus.NOT_ALLOWED || searchFailed -> Blocker.UNAVAILABLE
         else -> Blocker.FINDING
     }
+
+    /**
+     * The reading the screen judges, aged, or null when it counts as no reading (review, 30 Dec 2026): over [SHOWN_MAX_MS]
+     * old, or stopped only by its age. An old reading is not a rough position, so it must never ask for precise location
+     * or say "not good enough" (it did, in London, for a reading 10 minutes old): it counts as none, so the screen says it
+     * is finding the position while a search runs, and that it could not read it after. A reading rough from the start
+     * is kept, so that is said about it.
+     */
+    fun usable(fix: QiblaFix?, nowElapsedMs: Long): QiblaFix? {
+        if (fix == null || nowElapsedMs - fix.atElapsedMs >= SHOWN_MAX_MS) return null
+        fun verdictOf(f: QiblaFix) = QiblaGuidance.verdict(f.coordinates, f.accuracyM, f.precise, f.precise)
+        val aged = aged(fix, nowElapsedMs)
+        val fresh = verdictOf(fix)
+        val pointed = fresh == QiblaGuidance.Verdict.SHOW || fresh == QiblaGuidance.Verdict.AT_HARAM
+        return if (pointed && verdictOf(aged) != fresh) null else aged
+    }
+
+    /** Beyond this a reading is not judged at all; well before it, its age has already stopped it pointing. */
+    const val SHOWN_MAX_MS = 30L * 60 * 1000
+
+    /**
+     * Near Makkah: an approximate reading here could not point the way (within about 45 km of the Kaaba), so the GPS is
+     * started at once with the ordinary reading (review, 30 Dec 2026). Elsewhere it waits for the ordinary one to fall short.
+     */
+    fun approximateCannotPoint(at: Coordinates): Boolean =
+        QiblaGuidance.verdict(at, APPROXIMATE_M, false, false) != QiblaGuidance.Verdict.SHOW
+
+    /** Android's own approximate location blur, about 2 km. */
+    const val APPROXIMATE_M = 2_000.0
 
     /**
      * Everyday use (Ali, 30 Dec 2026: "they just want to know where the Qibla is", no waiting, messages only when it is
@@ -45,7 +78,8 @@ internal object QiblaRules {
      * A new reading checked against the [anchor], the last reading that pointed the way in this app session (kept in
      * memory only, never saved). Agreeing with it, a precise looking reading keeps its claim at the larger of the two
      * errors, as two agreeing GPS readings do in [Settler]; a hotel guest's second and later openings then point on the
-     * first Wi-Fi or GPS reading instead of a full settle. Otherwise it is counted as a [lone] reading.
+     * first GPS reading instead of a full settle. Otherwise it is counted as a [lone] reading. GPS readings only
+     * (LocationRepository.qiblaFix): a network one can come from a Wi-Fi scan taken at the anchor's own spot.
      */
     fun confirm(fix: QiblaFix, anchor: QiblaFix?): QiblaFix =
         if (anchor != null && fix.accuracyM < LONE_LIMIT_M && agree(anchor, fix)) {
@@ -57,7 +91,8 @@ internal object QiblaRules {
     /**
      * While a search is still running and nothing points yet, the screen stays quiet for [QUIET_MS] and then says only that
      * it is finding the position (Ali, 30 Dec 2026). A reading that is merely not good enough yet counts as finding too:
-     * "not good enough" is said only once the search has ended.
+     * "not good enough" is said only once the search has ended. The screen passes [searching] as false during the quiet
+     * retries after a failed search, so that search's message stays instead of flickering back (30 Dec 2026).
      */
     fun finding(blocker: Blocker?, verdict: QiblaGuidance.Verdict, searching: Boolean): Boolean =
         blocker == Blocker.FINDING || (searching && verdict == QiblaGuidance.Verdict.IMPROVE_FIX)

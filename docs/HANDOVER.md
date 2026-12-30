@@ -2489,12 +2489,14 @@ Sunni or Shia, and the madhab).
     points at once. Hotel 1 km from the Kaaba: a 10 m reading points, and is renewed 8 s before it would stop. Madinah
     reading after the train, or London after a flight: never points.
   - Ladder in `LocationRepository.qiblaFix`: what the phone already knows (GPS, network, fused on Android 12+, passive),
-    then a network reading and the GPS together, not one after the other. Nothing is read while the reading in hand is good.
-  - Anchor (`QiblaRules.confirm`, Settler `anchor`): a reading that agrees with the last trusted one in this app session
-    keeps its claim, so a hotel guest's second and later openings point on the first reading.
-  - Screen: nothing said for the first 3 s of a search; then "Finding your position…" (far, with "Use saved place" at
-    once) or "Getting a more exact position. Near a window or outdoors is quicker." (near the Kaaba). "Not good enough"
-    only after the search ended. No "hold the phone still", no "30 seconds". At the Haram unchanged.
+    then a network reading and the GPS: together near Makkah, elsewhere the GPS only if the network reading falls short
+    (changed by the code review below; the design said together everywhere). Nothing is read while the reading in hand is good.
+  - Anchor (`QiblaRules.confirm`, Settler `anchor`): a GPS reading that agrees with the last trusted one in this app session
+    keeps its claim, so a hotel guest's second and later openings point on the first GPS reading (GPS only since the review).
+  - Screen: nothing said for the first 3 s of a search; then "Finding your position…" (far) or "Getting a more exact
+    position. Near a window or outdoors is quicker." (near the Kaaba). "Not good enough" only after the search ended. No
+    "hold the phone still", no "30 seconds". At the Haram unchanged. ("Use saved place" offered at once while finding, far
+    away, was in the design and was taken out by the review: see below.)
   - Compass: no calibration notice in its first 2.5 s after opening (it flashed on every opening, before any reading).
     Nothing points during that time.
   - Privacy page reworded (no "every 20 seconds"; position kept only in memory while the app runs), dated 30 Dec 2026.
@@ -2502,6 +2504,88 @@ Sunni or Shia, and the madhab).
     Four planted bugs (plane speed, anchor without agreeing, age ignored, "not good enough" while searching) all caught.
   - Not run: on a device or emulator. Indoor Wi-Fi timing near the Haram cannot be shown on an emulator (no network
     provider); the first ever opening near the Haram still needs a GPS settle (two agreeing readings).
+- **Code review of the everyday change, 30 Dec 2026 (`reviewer`, Opus; only the design had been reviewed): "fix first". Fixed
+  on `claude/qibla-everyday-fixes` the same day.** Do not undo any of these:
+  1. HIGH, the main thread froze for up to 8 s on every renewal near Makkah (and in London in one 8 s window). The loop
+     renews a reading 8 s before it would stop, but the search judged readings at *now*: `getLastKnownLocation` handed back
+     the very reading in hand, it passed, the search ended, and the loop came straight back without ever suspending. Fix:
+     the search judges every reading 8 s ahead, as the renewal check does, and the loop always pauses (1 s after a good
+     search, 5 s after a failed one). Proved on the emulator: with the old loop put back, the screen stopped answering for
+     8.06 s; with the fix the longest gap was 0.11 s over 20 s without readings.
+  2. HIGH, "Use saved place" was offered 3 s into "Finding your position…", without naming the place. With no reading yet,
+     "far away" cannot be told, and the saved place can be Madinah while the phone is in Makkah (it follows a last known
+     position up to 24 h old): one tap pointed about 150° wrong. Back to the round 2 rule: offered only once the search
+     fails, in the notice that names the place and says "if you are still there". Rejected: naming the place in the
+     finding notice (a new sentence in six languages for a choice that is rarely needed in the first 20 s).
+  3. MEDIUM, an old reading far away asked for precise location (London, 10 to 30 min old: "too rough… allow precise
+     location"), against the privacy page, and after a failed search the screen never said it could not read the position.
+     Now `QiblaRules.usable`: a reading stopped only by its age counts as none (finding while a search runs, "could not
+     read" after, via `qiblaSearchFailed`); a reading rough from the start is kept, so "not good enough" is said about it.
+  4. MEDIUM, the GPS started on every search worldwide once precise was ever allowed (reversing review round 3 item 3,
+     against the privacy page and the listing). Now at once only near Makkah (`QiblaRules.approximateCannotPoint`: the saved
+     place or the reading in hand could not point at 2 km, within about 45 km of the Kaaba); elsewhere only after the
+     ordinary reading falls short (waits up to 10 s), as before.
+  5. MEDIUM, every automatic retry restarted the 3 s quiet window, so near the Kaaba indoors "not good enough" with Try again
+     and "Getting a more exact position" took turns under the finger. The quiet window is now timed on the screen from when
+     it starts finding (also no first frame flash on opening), and retries after a failed search keep that search's message.
+  6. MEDIUM, a network reading that agreed with the anchor kept its claim, but Android throttles Wi-Fi scans, so a reading
+     stamped now can come from a scan taken at the anchor's own spot: its agreement proves nothing. Only GPS readings may
+     use the anchor now; network ones are counted twice (`lone`) as before. Cost: indoors where the GPS gets nothing, a hotel
+     guest's second opening no longer points from Wi-Fi alone.
+  7. Tests added: the Settler with an anchor and a disagreeing first reading (dropping `agree` passed every test before);
+     `usable` (a minute old in London still points, 20 min old counts as none, past the cap, the Haram once aged, rough kept);
+     `blocker` after a failed search; where the GPS starts at once. QiblaRulesTest 25, all passing.
+  8. LOW, fixed: the calibration notice no longer flashes on coming back from the background or on reopening the tab (its
+     2.5 s grace is timed from `compassStartedAt`, set by the view model whenever the compass starts, and starts false on the
+     first frame); stale comments naming removed constants.
+  9. LOW, recorded, not changed: the first minute ages a reading at walking speed (2 m/s), so a 15 m reading 59 s old in a
+     taxi at 15 m/s could be up to 8° out near Aziziyah; not new (the old code used 59 s fixes with no ageing). Using
+     `Location.getSpeed` is the upgrade if it matters. iPhone: `QiblaRules` and the loop policy live in `:app` (plain Kotlin
+     but using `app.data.QiblaFix`), as the earlier Qibla rules already did; move them to `:core` with any iPhone work.
+  10. Consequence, recorded: "good enough" is now judged 8 s ahead, so it needs a little more than before to end a search;
+     about 700 m from the Kaaba a 20 m GPS reading that only one reading supports (counted as 40 m) no longer points. Safer;
+     in 2a85a67 that same case froze the screen instead.
+  11. **For Ali or the design lead (not decided by this review, only made safe):** far away with no reading at all (rare:
+     location on but nothing read yet), "Use saved place" now appears when the search fails, after up to about 20 to 30 s,
+     not after 3 s as Fable's design had it. Naming the place in the finding notice would restore the 3 s offer safely.
+- **Second code review of these fixes (`reviewer`, Opus, 30 Dec 2026): nothing HIGH ("cannot point from an untrustworthy
+  position, freeze, leave the GPS on or read in the background"); its MEDIUM and LOW points fixed the same day:**
+  1. The "last search failed" flag carried into a search the person starts: after allowing precise location near Makkah the
+     screen said "not exact enough, try again" while the GPS was only starting. Now opening, Try again and the answer to the
+     precise question clear it (and map FAILED to FINDING), and a kept reading that points clears it too. The `forced` flag,
+     which could no longer change anything, is gone.
+  2. The compass took its declination and field check from the saved place while the arrow pointed from the Qibla reading;
+     after travel the saved place can lag (it follows a last known position up to 24 h old, and moves only once the town name
+     lookup returns). `QiblaSensorDeviceTest` showed it on the emulator: 2.3° apart, London read, Makkah saved. The compass now
+     takes its model from where the screen points from (`SajdaViewModel.qiblaPlace`: the usable reading, else the saved
+     place) and starts again when that moves more than 50 km (declination and dip change about a degree per 100 km or more).
+     This was new in 1.8.3: 1.8.2 used the saved place for both.
+  3. The GPS-at-once test used the reading in memory however old: a Makkah reading kept after the flight home would start
+     the GPS in London. Only a usable reading counts now.
+  4. Tests: a network-only second opening at the Ajyad point must not point (`aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne`);
+     a quiet retry after a failed search keeps its message (`QiblaGuidanceDeviceTest.aQuietRetryAfterAFailedSearchKeepsItsMessage`);
+     `QiblaEverydayDeviceTest` skips unless `tools/qibla-motion-check.sh` runs it (a plain suite run has the wrong field and
+     would leave its test places saved for later tests); `QiblaDialDeviceTest` pins London midnight, because at about 13:45 UTC
+     in late December the sun stood beside the top mark at heading 200 and widened it (time of day, not a fault).
+  5. Planted bugs: the anchor applied to network readings again made the network-only check point at 190 ms (caught); the
+     retry passing `searching` without `!qiblaSearchFailed` failed the retry test (caught). **Not caught:** the compass back on
+     the saved place passed `QiblaSensorDeviceTest`, because that test only sees it while the saved place still lags behind
+     the reading, which depends on how fast the town name lookup returns. No reliable test covers item 2; it rests on review.
+- **Everyday emulator checks, 30 Dec 2026 (Ali's four, plus the freeze; `QiblaEverydayDeviceTest`, run by
+  `tools/qibla-motion-check.sh` PARTS=everyday, which sets the magnetic field and the precise permission for each; API 36
+  emulator, debug build of `claude/qibla-everyday-fixes`). 6 of 6 (the sixth added by the second review below):** London, approximate only: the arrow 0.1 s after the tap,
+  on a fresh start and on a second opening. Ajyad hotel point, second opening after 30 s with no readings (as on a phone where
+  nothing keeps the GPS on), new readings of 25 m: the arrow at 1.1 s, the reading kept its 25 m claim by agreeing with the
+  first opening's (alone it counts as 50 m, too rough there). Madinah to Makkah: after the Madinah reading had aged past use
+  (130 s with the screen closed), the reopened screen pointed from Makkah at 0.1 s and never from Madinah. Nothing said in the
+  first 3 s of any opening (about 30 readings of the screen each); with rough readings at Ajyad "Getting a more exact
+  position" came at 3.2 s. 20 s without readings, screen open: answering throughout, the arrow lasted 10.8 s, then pointed
+  again 0.1 s after readings came back. Ajyad second opening with network readings only (indoors, no GPS): no arrow, as the
+  GPS-only anchor rule says. Recorded, not a fault: an INSTANT jump from Madinah to Makkah with the screen open
+  keeps the Madinah arrow for about 2 minutes, because a reading is trusted for travel up to 250 m/s and nothing is read
+  while it holds; no phone moves 340 km in seconds. How these are measured: the test reads Compose's own semantics on the
+  main thread ten times a second (a UI dump from the computer takes 2.5 s); reading through `ActivityScenario.onActivity`
+  waited for the app to fall idle, which a turning dial seldom does, and looked like a 12 s freeze (lesson below).
 - **Field check far from the Kaaba, Madinah, 24 Dec 2026 18:09 (live 1.8.2, S23 Ultra, Ali at Masjid an-Nabawi, west side):**
   the app said "You are now facing the Kaaba", facing 178°. True Qibla there is 176.2° (great circle to 21.4225, 39.826167),
   so 2° off, inside the facing tolerance. Google Maps' beam pointed the same way (about due south). A town level position is
@@ -2531,7 +2615,7 @@ Sunni or Shia, and the madhab).
   - A position with no accuracy (stored, or a searched city) counts as 10 km. From London that is still 0.24°, so nothing changes.
   - **Far from Makkah (nearly every user): nothing new is read or asked.** Approximate (2000 m) passes from about 46 km out.
   - **Nearer:** opening the Qibla screen takes a fresh fix (never older than 60 s, never the stored one, never saved, dropped
-    when the screen closes). If approximate is not enough, it offers **"Use precise location"** (`ACCESS_FINE_LOCATION`, GPS first).
+    when the screen closes; SUPERSEDED 30 Dec 2026 by "Everyday use" above: a reading is kept in memory and judged by its age). If approximate is not enough, it offers **"Use precise location"** (`ACCESS_FINE_LOCATION`, GPS first).
     Precise GPS at 15 m passes from about 340 m out, at 50 m from about 1.1 km.
   - **At or beside Masjid al-Haram** (within 600 m, any fix): "You are at or near Masjid al-Haram. Face the Kaaba, or follow the prayer
     rows, which face it." The rows are the mosque's own guidance and work on every floor, even out of sight of the Kaaba.
@@ -2549,6 +2633,7 @@ Sunni or Shia, and the madhab).
   2. A stale saved position (Madinah, then Makkah) passed as trusted: the Qibla screen now ALWAYS takes a fresh fix when location
      is allowed, and says it is finding the position until it arrives, instead of pointing from the old one.
   3. The fix never expired: retaken every 20 s while the screen is open; a fix older than 60 s is dropped after a failed retry.
+     (Superseded 30 Dec 2026 by ageing, `QiblaRules.aged`, which an old reading outgrows by itself: "Everyday use" above.)
   4. With precise allowed, `currentLocation()` would have saved precise positions (prayer times, town lookup), contradicting
      the privacy text: saved positions are now rounded to a 0.02° grid (about 2 km) whenever precise is allowed.
   5. The precise button could be dead after two refusals: it now opens the app's settings page once the system stops asking.
@@ -2574,12 +2659,15 @@ Sunni or Shia, and the madhab).
   (200,000 points), rounding moves prayer times by under 3 seconds.
 - **Independent review round 3 (Fable, 20 Dec 2026): "ready for a phone test, not for release". Fixed the same day:**
   1. A fix survived the app going to the background (taxi across Makkah, then unlock): on stop the fix, its status and any
-     "use saved place" choice are now cleared, so the screen finds the position afresh.
+     "use saved place" choice are now cleared, so the screen finds the position afresh. (Superseded 30 Dec 2026: the reading
+     is kept and aged instead, which a taxi ride outgrows after the first minute; "use saved place" is still cleared.)
   2. With no location permission the saved place was trusted although it may be an old reading from elsewhere: it now needs the
      same one tap ("Use saved place") as after a failed fix. **UX cost, accepted for safety: people who search a city instead of
      allowing location tap once per Qibla visit.**
   3. GPS was tried first on every visit worldwide once precise was allowed: the ordinary reading comes first and the GPS is
      asked only if that is not good enough (in practice near Makkah). The permission line in privacy.html now matches.
+     (Still the rule. The everyday design started both together everywhere; the code review of 30 Dec 2026 put this back,
+     with both together only within about 45 km of the Kaaba.)
   4. A "recent" reading could be older than 10 s when returned: re-checked after the waits, and every fix's age is checked by
      its own time in the view model.
   5. Settings fallback for the precise button: now decided by whether Android showed its prompt at all (an answer within 400 ms).
@@ -13070,3 +13158,12 @@ matters more than the stable hashes, that is the trade being made.
      `notification_cooldown_enabled 0`, prayer notifications posted on the right channel with the right sound and nothing
      played, and a `cmd notification post` control was silent too, while alarms played in full. Post a control notification
      before calling a sound broken; time a sound through the alarm path, or on a freshly booted emulator.
+210. **A loop that suspends only on its failure path can spin on the main thread** (30 Dec 2026, the everyday Qibla). The
+     renewal check judged a reading 8 s ahead, the search judged at now, and the phone's cached copy of the reading in hand
+     passed at once; `viewModelScope` runs on `Main.immediate`, so nothing in the pass ever suspended and the screen froze for
+     up to 8 s. Judge both with the same clock, and make every pass of a `while (true)` suspend (`delay`) whatever it found.
+211. **`ActivityScenario.onActivity` waits for the app to fall idle first; a turning compass dial seldom does** (30 Dec
+     2026). Sampling the screen through it showed a 12 s "freeze" on opening the Qibla screen that was the test's own wait.
+     For timing what the screen shows, keep the activity from one `onActivity` call and read Compose's semantics with
+     `instrumentation.runOnMainSync`, which only queues behind the app's work (a real freeze still shows as a long gap:
+     `QiblaEverydayDeviceTest`). Plant the bug once to prove the check sees it.

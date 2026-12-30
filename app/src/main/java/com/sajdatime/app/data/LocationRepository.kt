@@ -209,15 +209,20 @@ class LocationRepository(private val context: Context) {
      * 1. What the phone already knows (`getLastKnownLocation`, from the GPS, the network and, on Android 12+, the fused
      *    provider), each judged with its age by the caller ([goodEnough] ages it, QiblaRules.aged). In everyday use this
      *    points at once. It is passed to [onReading] straight away.
-     * 2. If that is not enough: a fresh network reading and, with precise permission, the GPS, together, not one after the
-     *    other. The first that is good enough ends the search; each is passed to [onReading] as it comes.
-     * Precise looking readings are counted at twice their claim unless they agree with the [anchor] (QiblaRules.confirm).
+     * 2. If that is not enough: a fresh network reading and, with precise permission, the GPS: together when [gpsAtOnce]
+     *    (near Makkah, where only the GPS can be good enough), otherwise the GPS only if the network reading falls short
+     *    (review round 3, restored after the review of 30 Dec 2026: far from Makkah nothing precise is read). The first that
+     *    is good enough ends the search; each is passed to [onReading] as it comes.
+     * Precise looking readings are counted at twice their claim (QiblaRules.lone). Only GPS readings may keep their claim by
+     * agreeing with the [anchor] (QiblaRules.confirm): a network reading stamped now can come from a Wi-Fi scan taken at
+     * the anchor's own spot, since Android throttles scans, so its agreement proves nothing (review, 30 Dec 2026).
      * Nothing is saved: the result lives in the view model's memory.
      */
     @SuppressLint("MissingPermission")
     suspend fun qiblaFix(
         timeoutMs: Long = 20_000,
         anchor: QiblaFix? = null,
+        gpsAtOnce: Boolean = false,
         goodEnough: (QiblaFix) -> Boolean = { false },
         onReading: (QiblaFix) -> Unit = {},
     ): QiblaFix? {
@@ -226,6 +231,7 @@ class LocationRepository(private val context: Context) {
         val precise = hasPrecisePermission()
         fun Location.asFix() = QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L)
         val rules = com.sajdatime.app.ui.qibla.QiblaRules
+        fun Location.judged() = asFix().let { if (provider == LocationManager.GPS_PROVIDER) rules.confirm(it, anchor) else rules.lone(it) }
         val providers = buildList {
             add(LocationManager.GPS_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
@@ -235,7 +241,7 @@ class LocationRepository(private val context: Context) {
         val readings = providers
             .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
             .filter { it.hasAccuracy() && ageMs(it) < KNOWN_MAX_MS }
-            .map { rules.confirm(it.asFix(), anchor) }
+            .map { it.judged() }
             .toMutableList()
         rules.pick(readings, goodEnough)?.let { known ->
             onReading(known)
@@ -248,12 +254,18 @@ class LocationRepository(private val context: Context) {
                 onReading(fix)
                 if (goodEnough(fix)) first.complete(fix)
             }
+            val useGps = precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            // Shorter when the GPS waits for it, so the whole search stays near half a minute (review round 3).
+            val ordinaryWait = if (useGps && !gpsAtOnce) ORDINARY_WAIT_BEFORE_GPS_MS else timeoutMs
             val ordinary = launch {
-                withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.let { offer(rules.confirm(it.asFix(), anchor)) }
+                withTimeoutOrNull(ordinaryWait) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.let { offer(it.judged()) }
             }
-            // The GPS only with precise permission, which is asked for only near Makkah: far away nothing precise is read.
-            val gps = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                launch { settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor) { it.asFix() }?.let(::offer) }
+            val gps = if (useGps) {
+                launch {
+                    // A good ordinary reading ends the search first, and this is cancelled before the GPS is ever asked.
+                    if (!gpsAtOnce) ordinary.join()
+                    settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor) { it.asFix() }?.let(::offer)
+                }
             } else {
                 null
             }
@@ -274,6 +286,7 @@ class LocationRepository(private val context: Context) {
     private companion object {
         const val STALE_FIX_MS = 24L * 60 * 60 * 1000
         const val GPS_SETTLE_MS = 20_000L
+        const val ORDINARY_WAIT_BEFORE_GPS_MS = 10_000L
 
         /** Older than this, what the phone knows is not even offered: aged, it could not point the way anywhere. */
         const val KNOWN_MAX_MS = 30L * 60 * 1000

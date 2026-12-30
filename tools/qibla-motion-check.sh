@@ -8,10 +8,9 @@
 # Needs: the debug app installed and past setup (a saved place), precise location allowed, the app in English.
 #   tools/qibla-motion-check.sh [emulator-serial]          (default emulator-5554)
 #   TURNS=4 tools/qibla-motion-check.sh                     (fewer turns, for a quick look)
-#   PARTS=turn|magnet|move|everyday tools/qibla-motion-check.sh   (default turn magnet move; everyday once its test is here)
+#   PARTS=turn|magnet|move|everyday tools/qibla-motion-check.sh   (one part only; default all four)
 #
-# `everyday` (Ali, 30 Dec 2026) runs QiblaEverydayDeviceTest (written on `claude/qibla-everyday-fixes`; only once it is merged
-# here), which watches the real app ten times a second (a UI dump
+# `everyday` (Ali, 30 Dec 2026) runs QiblaEverydayDeviceTest, which watches the real app ten times a second (a UI dump
 # from here takes 2.5 s): London points at once, the Ajyad hotel's second opening within 3 s, a jump from Madinah to Makkah
 # shows no arrow until a fresh reading, nothing said in the first 3 s. It needs the test APK installed
 # (`ANDROID_SERIAL=<emulator> ./gradlew :app:installDebug :app:installDebugAndroidTest`, never without the serial: lesson 193); this script sets the field and the permission for each.
@@ -23,7 +22,7 @@
 set -u
 SERIAL="${1:-emulator-5554}"
 case "$SERIAL" in emulator-*) ;; *) echo "Refusing $SERIAL: this script is for an emulator only."; exit 2 ;; esac
-export SERIAL TURNS="${TURNS:-20}" PARTS="${PARTS:-turn magnet move}"
+export SERIAL TURNS="${TURNS:-20}" PARTS="${PARTS:-turn magnet move everyday}"
 exec python3 - <<'PY'
 import math, os, re, socket, struct, subprocess, sys, threading, time
 
@@ -301,11 +300,14 @@ if "everyday" in PARTS:
         ("ajyadSecondOpeningPointsWithinThreeSeconds", MAKKAH_FIELD, True),
         ("madinahToMakkahShowsNoArrowUntilAFreshReading", MAKKAH_FIELD, True),   # Madinah's field is within the checks too
         ("nothingIsSaidInTheFirstThreeSeconds", MAKKAH_FIELD, True),
+        ("theScreenKeepsAnsweringWhileTheReadingIsRenewed", MAKKAH_FIELD, True),
+        ("aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)
         adb("shell", "pm", "grant" if precise else "revoke", PKG, "android.permission.ACCESS_FINE_LOCATION")
         pose(heading, H_V=HV); time.sleep(2)
         out = adb("shell", "am", "instrument", "-w", "-e", "class", f"{TEST}#{method}",
+                  "-e", "everydayField", "london" if HV is LONDON_FIELD else "makkah",
                   f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner")
         for line in out.splitlines():
             if line.startswith("everyday:"): print("      " + line[len("everyday: "):], flush=True)

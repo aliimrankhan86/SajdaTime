@@ -241,4 +241,50 @@ class QiblaRulesTest {
         assertFalse(QiblaRules.finding(null, QiblaGuidance.Verdict.NEED_PRECISE, searching = true)) // a real ask, said at once
         assertFalse(QiblaRules.finding(null, QiblaGuidance.Verdict.AT_HARAM, searching = true))
     }
+
+    // --- Review of the everyday change (30 Dec 2026) -------------------------------------------------------------------
+
+    @Test
+    fun `the GPS does not stop on a passing reading that disagrees with the last trusted one`() {
+        val anchor = QiblaFix(Coordinates(21.4155, 39.8320), 15.0, true, 0L)
+        val settler = QiblaRules.Settler({ it.accuracyM < 30.0 }, anchor)
+        // About 200 m north: passing on its own claim, but not where the trusted reading was, so it needs a second.
+        assertFalse(settler.offer(QiblaFix(Coordinates(21.4173, 39.8320), 12.0, true, 1_000L)))
+        assertNull(settler.confirmed)
+    }
+
+    @Test
+    fun `a reading stopped only by its age counts as none, so far away it never asks for precise location`() {
+        val london = QiblaFix(Coordinates(51.507, -0.128), 2_000.0, false, 0L)
+        assertTrue(QiblaRules.usable(london, 61_000L) != null) // a minute old in London still points (no 60 s cut-off)
+        assertEquals(QiblaGuidance.Verdict.SHOW, QiblaRules.usable(london, 61_000L)!!.let {
+            QiblaGuidance.verdict(it.coordinates, it.accuracyM, false, false)
+        })
+        assertNull(QiblaRules.usable(london, 20 * 60_000L)) // 20 minutes old: no arrow, and no "allow precise location"
+        assertNull(QiblaRules.usable(london, 31 * 60_000L)) // past the cap
+        val haram = QiblaFix(Coordinates(21.4210, 39.8262), 5.0, true, 0L)
+        assertTrue(QiblaRules.usable(haram, 0L) != null)
+        assertNull(QiblaRules.usable(haram, 120_000L)) // was "at the Haram" only while fresh
+        // Rough from the start is kept, so "not good enough" can be said about it.
+        val rough = QiblaFix(Coordinates(21.4155, 39.8320), 150.0, true, 0L)
+        assertEquals(150.0, QiblaRules.usable(rough, 0L)!!.accuracyM, 1e-9)
+        assertNull(QiblaRules.usable(null, 0L))
+    }
+
+    @Test
+    fun `once a search has failed with nothing usable, the screen says it could not read the position`() {
+        assertEquals(Blocker.UNAVAILABLE, QiblaRules.blocker(false, false, QiblaFixStatus.HAVE, searchFailed = true))
+        assertEquals(Blocker.FINDING, QiblaRules.blocker(false, false, QiblaFixStatus.HAVE, searchFailed = false))
+        assertNull(QiblaRules.blocker(true, false, QiblaFixStatus.HAVE, searchFailed = true))
+        assertNull(QiblaRules.blocker(false, true, QiblaFixStatus.HAVE, searchFailed = true))
+    }
+
+    @Test
+    fun `the GPS starts at once only near Makkah, where an approximate reading cannot point`() {
+        assertTrue(QiblaRules.approximateCannotPoint(Coordinates(21.4155, 39.8320))) // Ajyad
+        assertTrue(QiblaRules.approximateCannotPoint(Coordinates(21.3549, 39.9841))) // Arafat, 18 km
+        assertFalse(QiblaRules.approximateCannotPoint(Coordinates(21.5433, 39.1728))) // Jeddah, 70 km
+        assertFalse(QiblaRules.approximateCannotPoint(Coordinates(24.4672, 39.6111))) // Madinah
+        assertFalse(QiblaRules.approximateCannotPoint(Coordinates(51.5074, -0.1278))) // London
+    }
 }

@@ -204,8 +204,13 @@ data class UiState(
     val qiblaFixStatus: QiblaFixStatus = QiblaFixStatus.FINDING,
     /** A search for a reading is running. */
     val qiblaSearching: Boolean = false,
-    /** When (elapsed realtime) the screen last started waiting with nothing to point from: quiet for QiblaRules.QUIET_MS. */
-    val qiblaWaitingSince: Long = 0L,
+    /**
+     * A search since the screen opened ended without a reading good enough to point from. Until a good one comes, automatic
+     * retries keep the message that search ended with (review, 30 Dec 2026: it flickered back to "finding" every 5 s).
+     */
+    val qiblaSearchFailed: Boolean = false,
+    /** When (elapsed realtime) the compass last started; its first readings are not called doubtful (QiblaScreen). */
+    val compassStartedAt: Long = 0L,
     /** The person chose to point from the saved place after a fresh fix could not be read. This visit only. */
     val qiblaUseSaved: Boolean = false,
     val precisePermission: Boolean = false,
@@ -247,7 +252,6 @@ data class UiState(
 /** Where the Qibla screen's fresh position stands. FINDING is the default so nothing points before the first answer. */
 enum class QiblaFixStatus { FINDING, HAVE, FAILED, NOT_ALLOWED }
 
-/** How often the Qibla screen retakes its fix, and how old a fix may be before it is dropped (review, 20 Dec 2026). */
 /** How often the Qibla screen checks whether its reading is still good enough. Nothing is read when it is. */
 private const val QIBLA_CHECK_MS = 1_000L
 
@@ -257,8 +261,6 @@ private const val QIBLA_LEAD_MS = 8_000L
 /** After a search that found nothing good enough, the next try starts this much later, quietly. */
 private const val QIBLA_RETRY_MS = 5_000L
 
-/** A reading older than this is dropped from memory: aged, it could not point the way from anywhere. */
-private const val QIBLA_FIX_KEPT_MAX_MS = 30L * 60 * 1000
 
 class SajdaViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -296,6 +298,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
             var first = true
             settingsRepository.settings.collect { settings ->
                 _state.update { it.copy(settings = settings, loading = false) }
+                followCompassModel()
                 publishTracker()
                 // Re-applies the saved choice on every launch. A user who never opted in
                 // causes no Firebase call here at all.
@@ -697,8 +700,9 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         if (!visible || coordinates == null) {
             qiblaFixJob?.cancel()
             // The reading is kept in memory and judged by its age next time (30 Dec 2026), so reopening points at once.
-            // "Use saved place" is for this visit only.
-            _state.update { it.copy(compassHeading = null, qiblaSearching = false, qiblaUseSaved = false) }
+            // "Use saved place" and how the last search ended are for this visit only, so the next opening does not flash
+            // an old "could not read" before its own search starts (review, 30 Dec 2026).
+            _state.update { it.copy(compassHeading = null, qiblaUseSaved = false).closedQibla() }
             return
         }
         // Before the compass check: a phone with no compass still shows the written bearing, which needs a good position too.
@@ -711,9 +715,37 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        _state.update { it.copy(compassHeading = null, compassAccuracy = CompassAccuracy.UNKNOWN) }
+        startCompass(qiblaPlace() ?: coordinates)
+    }
+
+    /**
+     * Where the Qibla screen points from: its own reading while that is usable, otherwise the saved place. The compass
+     * takes its declination and its field check from here too, so the heading and the bearing come from one place. Since
+     * 1.8.3 they could differ: the bearing came from the fresh reading, the declination from the saved place, which after
+     * travel can still be the last city (on the emulator 2.3° apart, London read and Makkah saved, 30 Dec 2026).
+     */
+    private fun qiblaPlace(): Coordinates? =
+        com.sajdatime.app.ui.qibla.QiblaRules.usable(_state.value.qiblaFix, android.os.SystemClock.elapsedRealtime())?.coordinates
+            ?: _state.value.settings.coordinates
+
+    /** The place the running compass took its model from. */
+    private var compassModelAt: Coordinates? = null
+
+    /** Starts the compass again from where the screen now points from, after a real move only (both change by about a degree per 100 km). */
+    private fun followCompassModel() {
+        val model = compassModelAt ?: return
+        val now = qiblaPlace() ?: return
+        if (compassJob?.isActive == true && QiblaEngine.distanceKm(model, now) > 50.0) startCompass(now)
+    }
+
+    private fun startCompass(at: Coordinates) {
+        compassJob?.cancel()
+        compassModelAt = at
+        _state.update {
+            it.copy(compassHeading = null, compassAccuracy = CompassAccuracy.UNKNOWN, compassStartedAt = android.os.SystemClock.elapsedRealtime())
+        }
         compassJob = viewModelScope.launch {
-            compassRepository.headings(coordinates).collect { reading ->
+            compassRepository.headings(at).collect { reading ->
                 _state.update {
                     it.copy(
                         // UNAVAILABLE carries a placeholder heading of zero. Passing that
@@ -747,7 +779,10 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
      * - A new reading is taken only when the one in hand would stop being good enough within [QIBLA_LEAD_MS], so the hand
      *   does not drop out while walking round the Haram, and never again far away until it has aged past use.
      * - While a search runs with nothing to point from, the screen stays quiet for a moment, then says it is finding the
-     *   position. After a failed search it tries again every [QIBLA_RETRY_MS], quietly.
+     *   position. After a failed search it tries again every [QIBLA_RETRY_MS], quietly, and the screen keeps saying how
+     *   that search ended ([UiState.qiblaSearchFailed]).
+     * - The GPS starts at once only near Makkah, where an approximate reading cannot point; elsewhere only if the ordinary
+     *   reading falls short (review, 30 Dec 2026, restoring review round 3), so far away nothing precise is read.
      * - Without location permission (a searched city) there is nothing to read, and the saved place is judged with an
      *   unknown accuracy. Stopped when the app goes to the background. Nothing is saved.
      */
@@ -762,44 +797,66 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (!force && qiblaFixJob?.isActive == true) return
         qiblaFixJob?.cancel()
+        // Started by the person (opening, Try again, an answer to the precise location question): a fresh search, so the screen
+        // says it is finding, not how the last one ended (second review, 30 Dec 2026). A reading that still holds is not
+        // read again: Try again is offered only when none does.
+        _state.update {
+            it.copy(
+                qiblaSearchFailed = false,
+                qiblaFixStatus = if (it.qiblaFixStatus == QiblaFixStatus.FAILED) QiblaFixStatus.FINDING else it.qiblaFixStatus,
+            )
+        }
         qiblaFixJob = viewModelScope.launch {
             var lastFailed = false
-            // The first pass is forced only by "Try again"; opening the screen does not force a read when the reading in hand
-            // is still good enough.
-            var forced = force && _state.value.qiblaFixStatus == QiblaFixStatus.FAILED
             while (true) {
                 val now = android.os.SystemClock.elapsedRealtime()
                 val held = _state.value.qiblaFix
                 val holds = held != null && qiblaVerdict(held, now + QIBLA_LEAD_MS).let {
                     it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM
                 }
-                if (holds && !forced) {
+                if (holds) {
                     kotlinx.coroutines.delay(QIBLA_CHECK_MS)
                     continue
                 }
                 val anchor = qiblaAnchor?.takeIf { now - it.atElapsedMs < com.sajdatime.app.ui.qibla.QiblaRules.ANCHOR_MAX_MS }
+                // Only a usable reading counts: a Makkah reading still in memory after the flight home must not start the GPS.
+                val nearMakkah = listOfNotNull(_state.value.settings.coordinates, com.sajdatime.app.ui.qibla.QiblaRules.usable(held, now)?.coordinates).any {
+                    com.sajdatime.app.ui.qibla.QiblaRules.approximateCannotPoint(it)
+                }
                 _state.update {
-                    val pointing = it.qiblaFix?.let { f -> qiblaVerdict(f, now) == QiblaGuidance.Verdict.SHOW } == true
                     it.copy(
                         qiblaSearching = true,
-                        qiblaWaitingSince = if (pointing || (it.qiblaSearching && it.qiblaWaitingSince > 0)) it.qiblaWaitingSince else now,
                         qiblaFixStatus = if (it.qiblaFix == null && !lastFailed) QiblaFixStatus.FINDING else it.qiblaFixStatus,
                         precisePermission = locationRepository.hasPrecisePermission(),
                     )
                 }
                 fun keep(reading: com.sajdatime.app.data.QiblaFix?) = _state.update { s ->
                     val t = android.os.SystemClock.elapsedRealtime()
-                    val kept = com.sajdatime.app.ui.qibla.QiblaRules.keptFix(reading, s.qiblaFix, t, QIBLA_FIX_KEPT_MAX_MS) {
+                    val kept = com.sajdatime.app.ui.qibla.QiblaRules.keptFix(reading, s.qiblaFix, t, com.sajdatime.app.ui.qibla.QiblaRules.SHOWN_MAX_MS) {
                         qiblaVerdict(it, t) == QiblaGuidance.Verdict.SHOW
                     }
-                    if (kept != null && qiblaVerdict(kept, t) == QiblaGuidance.Verdict.SHOW) qiblaAnchor = kept
-                    s.copy(qiblaFix = kept, qiblaFixStatus = if (kept != null) QiblaFixStatus.HAVE else s.qiblaFixStatus)
-                }
+                    val points = kept?.let { qiblaVerdict(it, t) }
+                    if (points == QiblaGuidance.Verdict.SHOW) qiblaAnchor = kept
+                    s.copy(
+                        qiblaFix = kept,
+                        qiblaFixStatus = if (kept != null) QiblaFixStatus.HAVE else s.qiblaFixStatus,
+                        // A reading that points ends the last failure: if it ages out before this search ends, the screen
+                        // says it is finding again, not "could not read" (second review, 30 Dec 2026).
+                        qiblaSearchFailed = s.qiblaSearchFailed && points != QiblaGuidance.Verdict.SHOW && points != QiblaGuidance.Verdict.AT_HARAM,
+                    )
+                }.also { followCompassModel() }
                 // "Good enough" also stops the search at the Haram, where nothing will ever be good enough for a hand, so the
-                // GPS is not kept running there (review round 4).
+                // GPS is not kept running there (review round 4). Judged [QIBLA_LEAD_MS] ahead, as `holds` is (review, 30 Dec
+                // 2026): judged at now, the phone's cached copy of the reading in hand ended the search at once, and the loop
+                // came straight back to it without ever suspending, freezing the screen for up to 8 s.
                 val fix = locationRepository.qiblaFix(
                     anchor = anchor,
-                    goodEnough = { f -> qiblaVerdict(f).let { it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM } },
+                    gpsAtOnce = nearMakkah,
+                    goodEnough = { f ->
+                        qiblaVerdict(f, android.os.SystemClock.elapsedRealtime() + QIBLA_LEAD_MS).let {
+                            it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM
+                        }
+                    },
                     onReading = ::keep,
                 )
                 keep(fix)
@@ -810,12 +867,12 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update {
                     it.copy(
                         qiblaSearching = false,
-                        qiblaWaitingSince = if (good) 0L else it.qiblaWaitingSince,
+                        qiblaSearchFailed = !good,
                         qiblaFixStatus = if (it.qiblaFix == null) QiblaFixStatus.FAILED else QiblaFixStatus.HAVE,
                     )
                 }
-                forced = false
-                if (!good) kotlinx.coroutines.delay(QIBLA_RETRY_MS)
+                // Always a pause before the next pass, so this loop can never spin on the main thread (review, 30 Dec 2026).
+                kotlinx.coroutines.delay(if (good) QIBLA_CHECK_MS else QIBLA_RETRY_MS)
             }
         }
     }
@@ -833,9 +890,15 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
             qiblaFixJob?.cancel()
             // Back in front the phone may be somewhere else (a taxi across Makkah): the reading is kept but judged by its age
             // (QiblaRules.aged), which a taxi ride outgrows; a "use saved place" choice is not kept (review round 3).
-            _state.update { it.copy(compassHeading = null, qiblaSearching = false, qiblaUseSaved = false) }
+            _state.update { it.copy(compassHeading = null, qiblaUseSaved = false).closedQibla() }
         }
     }
+
+    private fun UiState.closedQibla() = copy(
+        qiblaSearching = false,
+        qiblaSearchFailed = false,
+        qiblaFixStatus = if (qiblaFixStatus == QiblaFixStatus.FAILED) QiblaFixStatus.FINDING else qiblaFixStatus,
+    )
 
     override fun onCleared() {
         super.onCleared()

@@ -22,6 +22,7 @@ import com.sajdatime.app.data.AppSettings
 import com.sajdatime.app.data.QiblaFix
 import com.sajdatime.app.ui.UiState
 import com.sajdatime.app.ui.qibla.QiblaBody
+import com.sajdatime.app.ui.qibla.QiblaRules
 import com.sajdatime.app.ui.theme.SajdaTimeTheme
 import com.sajdatime.app.ui.theme.ThemeChoice
 import com.sajdatime.core.CompassAccuracy
@@ -59,7 +60,8 @@ class QiblaGuidanceDeviceTest {
         theme: ThemeChoice = ThemeChoice.LIGHT,
         fontScale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr,
-        waitingSince: Long = 0L,
+        searching: Boolean = false,
+        searchFailed: Boolean = false,
     ) {
         compose.setContent {
             val density = LocalDensity.current
@@ -78,8 +80,8 @@ class QiblaGuidanceDeviceTest {
                                 qiblaBearing = QiblaEngine.bearingToKaaba(stored),
                                 qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(stored),
                                 qiblaFix = fix,
-                                qiblaSearching = waitingSince > 0L,
-                                qiblaWaitingSince = waitingSince,
+                                qiblaSearching = searching,
+                                qiblaSearchFailed = searchFailed,
                                 precisePermission = precisePermission,
                                 qiblaFixStatus = status,
                             ),
@@ -180,6 +182,7 @@ class QiblaGuidanceDeviceTest {
     fun whileFindingAFixItSaysSoAndShowsNoDirection() {
         show(aziziyah, precisePermission = true, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING)
         noDirection()
+        compose.mainClock.advanceTimeBy(QiblaRules.QUIET_MS) // said after the quiet first moments (30 Dec 2026)
         assertEquals(1, count(R.string.qibla_finding_fix))
     }
 
@@ -187,12 +190,26 @@ class QiblaGuidanceDeviceTest {
     @Test
     fun whileFindingItStaysQuietAtFirstThenSaysSo() {
         compose.mainClock.autoAdvance = false
-        show(london, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, waitingSince = android.os.SystemClock.elapsedRealtime())
+        show(london, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, searching = true)
         noDirection()
         assertEquals(0, count(R.string.qibla_finding_fix))
         compose.mainClock.autoAdvance = true
         compose.waitUntil(6_000) { count(R.string.qibla_finding_fix) == 1 }
-        assertEquals(1, count(R.string.qibla_use_saved))
+        // No saved place while it looks (review, 30 Dec 2026): it may be another city. Offered once the search fails.
+        assertEquals(0, count(R.string.qibla_use_saved))
+    }
+
+    @Test
+    fun aQuietRetryAfterAFailedSearchKeepsItsMessage() {
+        // Second review, 30 Dec 2026: every automatic retry flipped "not good enough" back to "finding" and Try again
+        // vanished under the finger. While retrying after a failed search, the failed search's message stays.
+        val rough = QiblaFix(aziziyah, 400.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime())
+        show(aziziyah, fix = rough, precisePermission = true, searching = true, searchFailed = true)
+        compose.mainClock.advanceTimeBy(QiblaRules.QUIET_MS)
+        noDirection()
+        assertEquals(1, count(R.string.qibla_try_again))
+        assertEquals(0, count(R.string.qibla_finding_fix))
+        assertEquals(0, count(R.string.qibla_finding_fix_near))
     }
 
     @Test
