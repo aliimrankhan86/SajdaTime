@@ -6586,7 +6586,7 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 30 Dec 2026, evening: 1.8.3 (16) READY FOR ALI'S MERGES. Everyday fixes merged and retested, a movement fault found and fixed, S23 run passed and the phone cleaned. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 30 Dec 2026, evening: 1.8.3 (16) tested on the emulator and on the S23 (arrow shown, bearing exact, takbir heard through a real notification); WAITING for an independent review of the final commit, then Ali's merges. NOT released. 1.8.2 is live
 
 **What is true now (30 Dec 2026, one session; the second Mac session that made the everyday fixes is closed).** Everything for
 1.8.3 is on `claude/adhan-madinah-app` (PR 32, stacked on PR 30 and PR 29; PR 31 is notes only): the Qibla fix, the sun
@@ -6604,7 +6604,18 @@ wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drop
 - The two jumps Ali asked about, recorded every poll: before the fix the old arrow stayed (Jeddah to 30 km north 79° wrong for
   56 s; Ajyad to the Clock Towers 59° wrong for 35 s); after it, "Finding your position…" and the Haram notice at the first
   poll, no wrong arrow at any poll.
-- **S23 Ultra, hands off (`com.sajdatime.app.sideload` only, on the build before the movement fix):** the 61 Qibla, adhan and
+- **S23 Ultra, second hands-off run (30 Dec 2026, 18:20 to 18:30; the app built from `034c07d`, the test package one opt-in
+  test newer; phone moved by Ali away from the Mac and metal):** the field read 79 µT first (something magnetic beside it;
+  the app rightly showed its calibrate notice), then 38.5 µT after Ali moved it, accepted. With the test copy allowed
+  location: **the arrow showed at the first screen read, 2.4 s after opening the Qibla tab** (a read takes about 2 s);
+  a fresh GPS reading of 8 m; **the app's bearing 118.479°, an independent calculation from the same position 118.479°**;
+  the app's heading equal to the raw compass to 0.07° while still, compass HIGH; the Kaaba mark 0.5 px from where the
+  sensor puts it (2° is 15 px); "You are now facing the Kaaba" at 0.9° off. **The short Allahu Akbar played through a real
+  prayer notification** (`BuiltInAdhanDeviceTest#a_real_prayer_notification_plays_the_short_takbir`, opt in with
+  `-e realNotification true`): Android's RingtonePlayer, usage NOTIFICATION, 9.5 s. Then both test packages removed, stay
+  awake off, only `com.sajdatime.app` (15) left, Ali's settings unchanged. Not checked: whether the S23's compass points to
+  true north (needs a second reference); the movement check on a real phone (the phone did not move).
+- **S23 Ultra, first hands-off run (`com.sajdatime.app.sideload` only, on the build before the movement fix):** the 61 Qibla, adhan and
   large text device tests pass (the dial tests after a rerun with the screen free; the buzz test after reading Samsung's log
   format, lesson 212); the app's heading equals the phone's raw compass to 0.01° over 30 s still; the magnet reads about 16 to
   17 times a second (not 5); the desk's field measured about 28 µT against Earth's 49, so the app rightly showed its
@@ -6614,12 +6625,12 @@ wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drop
   played on its channel (cut at 70 s by the other session's install); played to Ali on the Mac on 30 Dec 2026.
 - Store text in six languages and version 1.8.3 (16), reviewed; privacy page updated for the movement reading.
 
-**Not tested:** the movement fix on a real phone (Android's real network and GPS cache windows; the emulator feeds every source
-each second, lesson 213); the short Allahu Akbar through a live notification (the emulator muted every notification sound,
-lesson 209); approximate-only users get no movement check (Android gives them a new reading at most every 10 minutes); a
+**Not tested:** the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
+every source each second, lesson 213); whether the S23's compass points to true north (needs a second reference); approximate-only users get no movement check (Android gives them a new reading at most every 10 minutes); a
 wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 
 **Next, in order (Ali's hands only where marked):**
+0. An independent review of the final commit (Ali's word, 30 Dec 2026), before any Merge.
 1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session).
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Ali uploads the bundle, pastes the store text from `docs/store/LISTING.md` and `LISTING-LOCALES.md` (1.8.3), answers Data

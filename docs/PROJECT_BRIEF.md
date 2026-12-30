@@ -1,4 +1,4 @@
-# SajdaTime: project brief (snapshot 30 Dec 2026 evening; 1.8.2 is LIVE; 1.8.3 tested, waiting for a last S23 run, a review and Ali's merges)
+# SajdaTime: project brief (snapshot 30 Dec 2026 evening; 1.8.2 is LIVE; 1.8.3 tested on the emulator and the S23, waiting for a final review and Ali's merges)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
@@ -19,10 +19,10 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **Fixed 30 Dec evening:** with the Qibla screen open, a sudden change of position (a car, the train) could leave the old arrow
   pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds and drops the
   arrow at once if the phone has moved. Checked by script on the emulator (32 of 32), reviewed three times.
-- **S23 Ultra:** device tests passed and the phone was cleaned (30 Dec). The arrow was not seen there because the desk's metal
-  disturbed the compass; a second hands-off run, away from metal, is next.
-- **Not yet:** that second S23 run, the short Allahu Akbar through a real notification on the S23, an independent review of the
-  final commit.
+- **S23 Ultra (30 Dec, hands off, test copy only, then removed):** away from metal the arrow showed 2.4 s after opening the
+  Qibla tab, its bearing equal to an independent calculation (118.479°), the heading equal to the phone's compass; the
+  short Allahu Akbar played through a real prayer notification (9.5 s). Not checked: the movement check on a moving phone.
+- **Next:** an independent review of the final commit, then Ali's merges.
 - **Then Ali:** Merge PR 31, 32, 30, 29 in that order, then upload the bundle and Submit in Play Console (Data safety: one
   question about precise location, answered at that screen).
 

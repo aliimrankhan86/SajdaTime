@@ -5,14 +5,17 @@ import android.media.AudioAttributes
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sajdatime.app.data.AlertStyle
 import com.sajdatime.app.data.BuiltInAdhan
 import com.sajdatime.app.data.SettingsRepository
 import com.sajdatime.app.notify.Notifications
+import com.sajdatime.core.PrayerSlot
 import com.sajdatime.core.Sect
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,5 +101,26 @@ class BuiltInAdhanDeviceTest {
         // Choosing the adhan again must not overwrite the remembered phone sound with the adhan.
         repository.setBuiltInAdhan(BuiltInAdhan.ADHAN)
         assertEquals(phone, repository.current().phoneAlarmSoundUri)
+    }
+
+    /**
+     * Only with `-e realNotification true`, for a person listening (Ali, 30 Dec 2026: hear the short Allahu Akbar through a
+     * real notification on his S23). Posts an Asr notification through the app's own path with the short takbir as the
+     * notification sound, and Android plays it as at prayer time. Skipped in every ordinary run, so the suite stays silent.
+     */
+    @Test
+    fun a_real_prayer_notification_plays_the_short_takbir() {
+        assumeTrue("only with -e realNotification true", InstrumentationRegistry.getArguments().getString("realNotification") == "true")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        Notifications.postPrayerAlert(
+            context,
+            PrayerSlot.ASR,
+            java.time.Instant.now(),
+            AlertStyle.NOTIFICATION,
+            alarmSoundUri = "",
+            respectSilent = true,
+            notificationSoundUri = BuiltInAdhan.TAKBIR.uri(context.packageName),
+        )
+        Thread.sleep(12_000) // the 9 s takbir plays out
     }
 }
