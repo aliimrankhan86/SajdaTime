@@ -38,8 +38,8 @@ import org.junit.runner.RunWith
  * position can be trusted, a plain instruction everywhere else, never a guessed direction, never a distance or bearing figure
  * from a position that cannot be trusted.
  *
- * NOT RUN when it was written (no emulator in the cloud session). Run it, and take screenshots of each state in light, dark,
- * 2.0 text and Urdu right to left, before the release.
+ * Written without a device (20 Dec 2026); first run on an API 36 emulator on 30 Dec 2026. The everyday change merged the same day
+ * (QiblaRules.aged): 15 of 15 on the merged code; rerun after the everyday fixes are merged, before release.
  */
 @RunWith(AndroidJUnit4::class)
 class QiblaGuidanceDeviceTest {
@@ -96,12 +96,13 @@ class QiblaGuidanceDeviceTest {
     }
 
     private fun text(id: Int) = context.getString(id)
-    private fun count(id: Int) = compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().size
+    private fun count(id: Int, vararg args: Any) = compose.onAllNodesWithText(context.getString(id, *args)).fetchSemanticsNodes().size
     private fun dials() = compose.onAllNodesWithTag("qibla_dial", useUnmergedTree = true).fetchSemanticsNodes().size
 
     private val clockTowers = Coordinates(21.4194, 39.8265) // where Ali stood, about 350 m south of the Kaaba
     private val aziziyah = Coordinates(21.4100, 39.8840)
     private val london = Coordinates(51.5074, -0.1278)
+    private val ajyad = Coordinates(21.4155, 39.8320) // the hotel Ali stayed in, about 970 m from the Kaaba
 
     private fun noDirection() {
         assertEquals(0, dials())
@@ -113,6 +114,41 @@ class QiblaGuidanceDeviceTest {
         show(london, fix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime()))
         assertEquals(1, dials())
         assertEquals(0, count(R.string.qibla_need_precise))
+    }
+
+    /** The fresh fix, not the saved place, is what the hand points from (review, 30 Dec 2026: no test failed without it). */
+    @Test
+    fun aFreshFixInLondonPointsFromLondonNotFromASavedMadinah() {
+        val madinah = Coordinates(24.4672, 39.6111)
+        show(madinah, fix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime()))
+        fun turnTo(place: Coordinates) =
+            Math.round(QiblaEngine.relativeTurn(40.0, QiblaEngine.wholeDegrees(QiblaEngine.bearingToKaaba(place)).toDouble())).toInt()
+        assertEquals(1, dials())
+        assertTrue(count(R.string.qibla_turn_right, turnTo(london)) >= 1)
+        assertEquals(0, count(R.string.qibla_turn_right, turnTo(madinah)))
+    }
+
+    /**
+     * A reading is judged by its age on screen, before any new reading comes (QiblaRules.aged, 30 Dec 2026): a 10 m reading at
+     * the Ajyad hotel points while fresh; 61 s later it may be 380 m out, which at 970 m from the Kaaba no longer points.
+     */
+    @Test
+    fun aFreshReadingAtTheAjyadHotelPoints() {
+        show(ajyad, fix = QiblaFix(ajyad, 10.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime()), precisePermission = true)
+        assertEquals(1, dials())
+    }
+
+    /** Far away an older reading still points (QiblaRules.aged): catches a return of the old 60 s cut-off (review, 30 Dec 2026). */
+    @Test
+    fun aLondonReadingAMinuteOldStillPoints() {
+        show(london, fix = QiblaFix(london, 2000.0, precise = false, atElapsedMs = android.os.SystemClock.elapsedRealtime() - 61_000))
+        assertEquals(1, dials())
+    }
+
+    @Test
+    fun theSameReadingAMinuteOldNoLongerPoints() {
+        show(ajyad, fix = QiblaFix(ajyad, 10.0, precise = true, atElapsedMs = android.os.SystemClock.elapsedRealtime() - 61_000), precisePermission = true)
+        noDirection()
     }
 
     @Test
@@ -188,6 +224,9 @@ class QiblaGuidanceDeviceTest {
         show(london, status = com.sajdatime.app.ui.QiblaFixStatus.NOT_ALLOWED)
         noDirection()
         compose.onNodeWithText(text(R.string.qibla_use_saved)).assertExists()
+        // Says it is not allowed and where to allow it, never "turn on location" (the phone's location is on).
+        assertEquals(1, count(R.string.qibla_fix_not_allowed, "Here"))
+        assertEquals(0, count(R.string.qibla_fix_unavailable, "Here"))
     }
 
     @Test

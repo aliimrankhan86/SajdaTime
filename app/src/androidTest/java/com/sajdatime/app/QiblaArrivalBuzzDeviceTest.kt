@@ -75,6 +75,8 @@ class QiblaArrivalBuzzDeviceTest {
                             compassAccuracy = accuracy,
                             qiblaBearing = qibla,
                             qiblaDistanceKm = 4788.0,
+                            // Since 1.8.3 the hand and the buzz wait for a fresh fix or the saved place (QiblaRules.blocker).
+                            qiblaUseSaved = true,
                         ),
                         onUseGps = {},
                         onSearchCity = {},

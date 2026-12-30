@@ -1,0 +1,321 @@
+#!/bin/bash
+# Turning and moving the Qibla screen by machine, on an EMULATOR (HANDOVER §11 step 3b; Ali, 24 Dec 2026: testing by hand
+# is sometimes accurate, sometimes not). Exact and repeatable: the emulator's virtual sensors and its test location
+# providers are driven from here, and what the screen says is read through the accessibility tree, as TalkBack reads it.
+#
+# Never on a phone: it sets mock locations and fake sensor values. It refuses any serial that is not an emulator.
+#
+# Needs: the debug app installed and past setup (a saved place), precise location allowed, the app in English.
+#   tools/qibla-motion-check.sh [emulator-serial]          (default emulator-5554)
+#   TURNS=4 tools/qibla-motion-check.sh                     (fewer turns, for a quick look)
+#   PARTS=turn|magnet|move|everyday tools/qibla-motion-check.sh   (default turn magnet move; everyday once its test is here)
+#
+# `everyday` (Ali, 30 Dec 2026) runs QiblaEverydayDeviceTest (written on `claude/qibla-everyday-fixes`; only once it is merged
+# here), which watches the real app ten times a second (a UI dump
+# from here takes 2.5 s): London points at once, the Ajyad hotel's second opening within 3 s, a jump from Madinah to Makkah
+# shows no arrow until a fresh reading, nothing said in the first 3 s. It needs the test APK installed
+# (`ANDROID_SERIAL=<emulator> ./gradlew :app:installDebug :app:installDebugAndroidTest`, never without the serial: lesson 193); this script sets the field and the permission for each.
+#
+# Why the gyroscope is turned too, not only the magnet: the emulator's rotation vector is Android's own fusion of the
+# gyroscope, accelerometer and magnet. Moving the magnet alone, the fused heading takes 5 to 8 s to follow (measured
+# 30 Dec 2026), which would be the emulator's lag, not the app's. A real phone turns all three together; so does this.
+# Why the test providers and not `adb emu geo fix`: geo fix cannot set the accuracy, and the Qibla rule is all about it.
+set -u
+SERIAL="${1:-emulator-5554}"
+case "$SERIAL" in emulator-*) ;; *) echo "Refusing $SERIAL: this script is for an emulator only."; exit 2 ;; esac
+export SERIAL TURNS="${TURNS:-20}" PARTS="${PARTS:-turn magnet move}"
+exec python3 - <<'PY'
+import math, os, re, socket, struct, subprocess, sys, threading, time
+
+SERIAL = os.environ["SERIAL"]; PORT = int(SERIAL.split("-")[1]); TURNS = int(os.environ["TURNS"]); PARTS = os.environ["PARTS"].split()
+PKG = "com.sajdatime.app"
+results = []
+
+def adb(*a, check=False):
+    return subprocess.run(["adb", "-s", SERIAL, *a], capture_output=True, text=True, check=check).stdout
+
+class Console:
+    """The emulator console over one socket: about a millisecond a command, so 50 updates a second keep their timing."""
+    def __init__(self):
+        self.s = socket.create_connection(("127.0.0.1", PORT)); self.f = self.s.makefile("rb")
+        self._until_ok()
+        token = open(os.path.expanduser("~/.emulator_console_auth_token")).read().strip()
+        self.cmd(f"auth {token}")
+    def _until_ok(self):
+        while True:
+            line = self.f.readline().decode(errors="replace").strip()
+            if line == "OK" or line.startswith("KO"): return line
+    def cmd(self, c):
+        self.s.sendall((c + "\n").encode()); r = self._until_ok()
+        if r.startswith("KO"): sys.exit(f"console refused '{c}': {r}")
+
+con = Console()
+
+# Earth's field as the phone lying flat sees it, at magnetic heading h (clockwise from magnetic north). World field
+# (0, H, V) with V negative (pointing down) in the north; device x = (cos h, -sin h), y = (sin h, cos h).
+def field(H, V, h):
+    t = math.radians(h); return (-H * math.sin(t), H * math.cos(t), V)
+LONDON_FIELD = (19.3, -45.3)   # about 49 uT, dip 67 down (WMM 2025 near London)
+MAKKAH_FIELD = (37.3, -21.0)   # about 43 uT, dip 29 down (WMM 2025 near Makkah)
+
+def pose(h, H_V=LONDON_FIELD, extra=(0.0, 0.0, 0.0), gyro_z=0.0):
+    x, y, z = field(*H_V, h)
+    con.cmd(f"sensor set magnetic-field {x + extra[0]:.4f}:{y + extra[1]:.4f}:{z + extra[2]:.4f}")
+    # Both: Android's fusion reads the UNCALIBRATED gyroscope when there is one (seen in dumpsys sensorservice, 30 Dec 2026).
+    con.cmd(f"sensor set gyroscope 0:0:{gyro_z:.5f}")
+    con.cmd(f"sensor set gyroscope-uncalibrated 0:0:{gyro_z:.5f}")
+
+def screen():
+    adb("shell", "uiautomator", "dump", "/sdcard/qmc.xml")
+    xml = adb("shell", "cat", "/sdcard/qmc.xml")
+    return [t for t in re.findall(r'(?:text|content-desc)="([^"]*)"', xml) if t]
+
+LONDON_BEARING = 118.99   # the app's Qibla bearing from London (QiblaDialDeviceTest)
+
+def hand_heading(bearing=LONDON_BEARING):
+    """The heading the dial shows, read off the screen's own pixels at this moment (well under a second, unlike a UI
+    dump): the dial's centre and radius from its face colour, the hand's angle from its green pixels between a quarter
+    and three quarters of the radius (clear of the pivot, the tail and the Kaaba mark). The hand lies at the bearing minus
+    the heading, clockwise from straight up (QiblaDialDeviceTest measures the same drawing). Light theme, 1.0 text."""
+    raw = subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap"], capture_output=True).stdout
+    w, h, _ = struct.unpack_from("<III", raw, 0); hdr = len(raw) - w * h * 4
+    fx = fy = fn = 0; pts = []
+    for y in range(300, h - 300, 3):
+        row = hdr + y * w * 4
+        for x in range(0, w, 3):
+            i = row + x * 4; r, g, b = raw[i], raw[i + 1], raw[i + 2]
+            if abs(r - 237) <= 4 and abs(g - 239) <= 4 and abs(b - 232) <= 4: fx += x; fy += y; fn += 1
+            elif abs(r - 11) <= 12 and abs(g - 90) <= 14 and abs(b - 67) <= 14: pts.append((x, y))
+    if fn < 1000: return None
+    cx, cy = fx / fn, fy / fn; radius = math.sqrt(fn * 9 / math.pi)
+    sx = sy = 0.0; n = 0
+    for x, y in pts:
+        d = math.hypot(x - cx, y - cy)
+        if 0.25 * radius < d < 0.75 * radius: sx += x - cx; sy += y - cy; n += 1
+    if n < 20: return None
+    angle = math.degrees(math.atan2(sx, -sy))
+    return (bearing - angle) % 360
+
+def sensor_heading():
+    """The emulator's own fused heading now (Android's rotation vector, last event in dumpsys), lying flat: the
+    quaternion's turn about the screen's normal. The app can only be as right as this; the gap between the two is the app's."""
+    out = adb("shell", "dumpsys", "sensorservice")
+    m = re.search(r"Rotation Vector Sensor: last \d+ events\s*\n\s*\d+ \(ts=[^)]*\) ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+)", out)
+    if not m: return None
+    _, _, z, w = map(float, m.groups())
+    return (-2 * math.degrees(math.atan2(z, w))) % 360
+
+def facing(words):
+    for w in words:
+        m = re.fullmatch(r"Facing (\d+)°", w)
+        if m: return int(m.group(1))
+    return None
+
+CALIBRATE = "The compass needs calibrating"
+def calibrating(words): return any(w.startswith(CALIBRATE) for w in words)
+def hand(words): return facing(words) is not None or any(w == "You are now facing the Kaaba" for w in words)
+def haram(words): return "You are at or near Masjid al-Haram" in words
+def close(words): return "You are close to the Kaaba" in words
+
+def record(name, ok, detail):
+    results.append((name, ok)); print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
+
+def where(lat, lon, gps, net):
+    for p, acc in (("gps", gps), ("network", net)):
+        if acc is not None:
+            adb("shell", "cmd", "location", "providers", "set-test-provider-location", p, "--location", f"{lat},{lon}", "--accuracy", str(acc))
+
+# Where the phone is: sent once a second all the time, as a GPS would. Without it the screen rightly stops pointing once
+# its reading is too old to trust (the first full run, 30 Dec 2026, lost the hand from turn 12 that way; since the everyday
+# change a reading ages by QiblaRules.aged instead of a fixed 60 s).
+here = [51.5074, -0.1278, 8, 30]
+feeding = True   # off while a device test feeds its own readings
+def feeder():
+    while True:
+        if feeding: where(*here)
+        time.sleep(1)
+threading.Thread(target=feeder, daemon=True).start()
+
+def open_qibla():
+    adb("shell", "am", "force-stop", PKG); time.sleep(1)
+    adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(4)
+    xml = adb("shell", "uiautomator", "dump", "/sdcard/qmc.xml") and adb("shell", "cat", "/sdcard/qmc.xml")
+    m = re.search(r'text="Qibla"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if not m: sys.exit("no Qibla tab on screen")
+    x1, y1, x2, y2 = map(int, m.groups()); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+
+# ---- setup: providers on, the phone flat, London, a healthy compass -----------------------------------------------------
+adb("shell", "appops", "set", "2000", "android:mock_location", "allow")
+for p in ("gps", "network"):
+    adb("shell", "cmd", "location", "providers", "add-test-provider", p)
+    adb("shell", "cmd", "location", "providers", "set-test-provider-enabled", p, "true")
+adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION")
+adb("shell", "cmd", "locale", "set-app-locales", PKG, "--locales", "en")
+adb("shell", "cmd", "uimode", "night", "no"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
+con.cmd("sensor set acceleration 0:0:9.81")
+heading = 0.0
+pose(heading)
+time.sleep(2)
+open_qibla()
+
+# ---- turning ------------------------------------------------------------------------------------------------------------
+if "turn" in PARTS:
+    time.sleep(25)                            # the fix, and the fusion settling on the first pose
+    words = screen(); base = facing(words)
+    if base is None or calibrating(words):
+        record("turn: baseline", False, f"no settled heading at the start: {words[:6]}")
+    else:
+        decl = round(base - heading)            # Android's declination here, as the app applies it (about +1 in London)
+        record("turn: baseline", True, f"facing {base}° at magnetic 0°, so declination about {decl:+d}°")
+        stops = [1.0, 2.0, 3.0]; false_notices = 0; late = 0; worst = 0; lag = 0; worst_app = 0
+        for i in range(TURNS):
+            fast = i % 2 == 1; step = 90.0 if i % 4 < 2 else -90.0
+            seconds = 0.3 if fast else 2.0; ticks = max(2, int(seconds * 50)); rate = math.radians(step) / seconds
+            start = heading; t0 = time.time()
+            for k in range(1, ticks + 1):
+                pose(start + step * k / ticks, gyro_z=-rate)   # clockwise is a negative turn about the screen's normal
+                while time.time() < t0 + k / 50: time.sleep(0.001)
+            heading = (start + step) % 360; pose(heading)
+            stop = stops[i % 3]; stopped = time.time()
+            while time.time() < stopped + 1.0: time.sleep(0.005)   # "settles within about 1 s"
+            fused = sensor_heading()                                   # read just before the picture, within ~0.3 s
+            shown = hand_heading(); at = time.time() - stopped        # the screenshot is taken in the first ~0.3 s of this
+            words = screen()
+            want = (heading + decl) % 360
+            gap = None if shown is None else abs((shown - want + 180) % 360 - 180)
+            if calibrating(words): false_notices += 1
+            app_gap = None if shown is None or fused is None else abs((shown - (fused + decl) % 360 + 180) % 360 - 180)
+            if gap is None or gap > 2: late += 1
+            if app_gap is None or app_gap > 1.5: lag += 1
+            worst = max(worst, gap if gap is not None else 999)
+            worst_app = max(worst_app, app_gap if app_gap is not None else 999)
+            print(f"      turn {i + 1:2d}: {'fast' if fast else 'slow'} {step:+.0f}° to {heading:5.1f}°: at 1.0 s the hand shows "
+                  f"{'none' if shown is None else f'{shown:5.1f}°'} (want {want:5.1f}°, {'?' if gap is None else f'{gap:.1f}'}° off; "
+                  f"the emulator's own fused heading {'?' if fused is None else f'{(fused + decl) % 360:5.1f}°'}, app {'?' if app_gap is None else f'{app_gap:.1f}'}° from it), "
+                  f"words then: facing {facing(words)}°{'  CALIBRATING' if calibrating(words) else ''}", flush=True)
+            rest = stop - (time.time() - stopped)
+            if rest > 0: time.sleep(rest)
+        record("turn: no calibrating notice on a healthy field", false_notices == 0, f"{false_notices} of {TURNS} stops showed it")
+        record("turn: the hand agrees with the emulator's own fused heading 1.0 s after each stop (within 1.5°)", lag == 0,
+               f"{TURNS - lag} of {TURNS}, worst {worst_app:.1f}° apart")
+        # Information, not a pass mark: the emulator's fusion itself can trail a 0.3 s turn by a degree or two, which no app can fix.
+        print(f"INFO  turn: against the true heading at 1.0 s: {TURNS - late} of {TURNS} within 2°, worst {worst:.1f}° off", flush=True)
+
+# ---- a magnet nearby ----------------------------------------------------------------------------------------------------
+def wait_for(cond, seconds, every=1.5):
+    t0 = time.time()
+    while time.time() - t0 < seconds:
+        w = screen()
+        if cond(w): return time.time() - t0, w
+        time.sleep(every)
+    return None, screen()
+
+if "magnet" in PARTS:
+    pose(heading); time.sleep(6)
+    # A magnet beside the phone: 50 uT added straight up, so the field's dip flips and its strength falls (the strength
+    # and dip checks), while the horizontal part, and so the heading, is unchanged.
+    pose(heading, extra=(0.0, 0.0, 50.0))
+    took, w = wait_for(calibrating, 15)
+    record("magnet: the notice appears", took is not None, f"after {took:.1f} s" if took is not None else f"not within 15 s: {w[:5]}")
+    pose(heading)
+    took, w = wait_for(lambda w: not calibrating(w) and hand(w), 20)
+    record("magnet: the notice clears once the field is healthy", took is not None,
+           f"after {took:.1f} s" if took is not None else f"still there after 20 s: {w[:5]}")
+    # A field tilted the wrong way at its normal strength (the dip check alone): 20° down instead of 67.
+    total = math.hypot(*LONDON_FIELD); tilted = (total * math.cos(math.radians(20)), -total * math.sin(math.radians(20)))
+    pose(heading, H_V=tilted)
+    took, w = wait_for(calibrating, 15)
+    record("magnet: a tilted field at normal strength raises the notice", took is not None,
+           f"after {took:.1f} s" if took is not None else f"not within 15 s: {w[:5]}")
+    pose(heading)
+    took, w = wait_for(lambda w: not calibrating(w) and hand(w), 20)
+    record("magnet: and it clears again", took is not None, f"after {took:.1f} s" if took is not None else f"still there: {w[:5]}")
+
+# ---- moving -------------------------------------------------------------------------------------------------------------
+KAABA = (21.4225, 39.826167)
+def km(a, b):
+    p1, p2 = math.radians(a[0]), math.radians(b[0]); dl = math.radians(b[1] - a[1]); dp = p2 - p1
+    h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 6371.0088 * 2 * math.asin(math.sqrt(h))
+
+if "move" in PARTS:
+    # Each step: where the phone is, GPS and network accuracy in metres, what the screen must come to, the field there.
+    # The fix is retaken every 20 s while the screen is open, so each step allows 45 s.
+    M = MAKKAH_FIELD; L = LONDON_FIELD
+    walk = [
+        ("London, good GPS",                       (51.5074, -0.1278), 8, 30,     "hand",   L),
+        ("Jeddah, 70 km, good GPS",                (21.5433, 39.1728), 8, 30,     "hand",   M),
+        # Rough: 2000 m, Android's own approximate blur. "Close" needs distance + 2 x accuracy within 25 km.
+        ("30 km north, rough position only",       (21.6925, 39.8262), 2000, 2000, "nohand_notclose", M),
+        ("Arafat, 18 km, rough position only",     (21.3549, 39.9841), 2000, 2000, "close",  M),
+        ("Arafat, good GPS",                       (21.3549, 39.9841), 8, 30,     "hand",   M),
+        ("Aziziyah, 6 km, good GPS",               (21.4100, 39.8840), 8, 30,     "hand",   M),
+        ("Ajyad hotel, 970 m, good GPS",           (21.4155, 39.8320), 8, 30,     "hand",   M),
+        ("Clock Towers, 350 m, walking in",        (21.4194, 39.8265), 8, 30,     "haram",  M),
+        ("Inside the Haram",                       (21.4228, 39.8262), 8, 30,     "haram",  M),
+        # Indoors straight after the Haram: a poor reading never inherits a hand (no passing fix to keep).
+        ("Back to Ajyad, indoors, poor GPS",       (21.4155, 39.8320), 150, 300,  "nohand", M),
+        ("Ajyad, by the window, good GPS",         (21.4155, 39.8320), 8, 30,     "hand",   M),
+        ("A jump of 6 km to Aziziyah, good GPS",   (21.4100, 39.8840), 8, 30,     "hand",   M),
+        ("Home to London",                         (51.5074, -0.1278), 8, 30,     "hand",   L),
+    ]
+    want = {
+        "hand": hand,
+        "nohand": lambda w: not hand(w),
+        "nohand_notclose": lambda w: not hand(w) and not close(w) and not haram(w),
+        "close": lambda w: not hand(w) and close(w),
+        "haram": lambda w: not hand(w) and haram(w),
+    }
+    region = "L"
+    for name, (lat, lon), gps, net, expect, HV in walk:
+        here[:] = [lat, lon, gps, net]
+        pose(heading, H_V=HV)
+        if (HV is M) != (region == "M"):
+            # A new country: opened afresh on arrival, as a traveller would, so the saved place (and with it the magnetic
+            # model the compass checks against) is where the phone now is.
+            region = "M" if HV is M else "L"; time.sleep(3); open_qibla()
+        # The fix is retaken every 20 s, and a search that finds nothing good enough runs up to 30 s, so up to 75 s.
+        t0 = time.time(); ok = False; w = []
+        while time.time() - t0 < 75:
+            time.sleep(3); w = screen()
+            if want[expect](w): ok = True; break
+        took = time.time() - t0
+        shown = "hand" if hand(w) else "haram notice" if haram(w) else "close notice" if close(w) else "no hand"
+        record(f"move: {name} ({km((lat, lon), KAABA):.1f} km from the Kaaba)", ok,
+               f"{expect} after {took:.0f} s" if ok else f"wanted {expect}, screen shows {shown}: {[x for x in w if len(x) > 3][:4]}")
+        # Hold a hand-free state a little longer: it must not flicker back on from a single reading.
+        if ok and expect != "hand":
+            flicker = False
+            for _ in range(4):
+                time.sleep(2.5)
+                if hand(screen()): flicker = True
+            record(f"move: {name}, stays without a hand for 10 s more", not flicker, "a hand appeared" if flicker else "steady")
+
+# ---- everyday use: the device test watches, this sets what only the computer can -----------------------------------------
+if "everyday" in PARTS:
+    feeding = False
+    TEST = "com.sajdatime.app.QiblaEverydayDeviceTest"
+    # (test, the field there, precise location allowed). London is approximate only, as the app asks far from Makkah.
+    for method, HV, precise in [
+        ("londonPointsAtOnce", LONDON_FIELD, False),
+        ("ajyadSecondOpeningPointsWithinThreeSeconds", MAKKAH_FIELD, True),
+        ("madinahToMakkahShowsNoArrowUntilAFreshReading", MAKKAH_FIELD, True),   # Madinah's field is within the checks too
+        ("nothingIsSaidInTheFirstThreeSeconds", MAKKAH_FIELD, True),
+    ]:
+        adb("shell", "am", "force-stop", PKG)
+        adb("shell", "pm", "grant" if precise else "revoke", PKG, "android.permission.ACCESS_FINE_LOCATION")
+        pose(heading, H_V=HV); time.sleep(2)
+        out = adb("shell", "am", "instrument", "-w", "-e", "class", f"{TEST}#{method}",
+                  f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner")
+        for line in out.splitlines():
+            if line.startswith("everyday:"): print("      " + line[len("everyday: "):], flush=True)
+        failed = re.search(r"(?s)There (?:was|were) \d+ failures?:\n1\) \w+\(.*?\)\n(.*?)\n", out)
+        record(f"everyday: {method}", "OK (1 test)" in out,
+               "passed" if "OK (1 test)" in out else (failed.group(1) if failed else out.strip()[-300:]))
+    adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION")
+    feeding = True
+
+passed = sum(1 for _, ok in results if ok)
+print(f"\n{passed} of {len(results)} checks passed")
+sys.exit(0 if passed == len(results) else 1)
+PY

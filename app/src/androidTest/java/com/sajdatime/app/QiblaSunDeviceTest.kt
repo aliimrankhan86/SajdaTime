@@ -23,7 +23,7 @@ import java.time.Instant
 /**
  * The sun checks on the Qibla screen (20 Dec 2026, HANDOVER 5.48): the sun on the dial with its key and check line, the
  * words for finding the Qibla from the sun when the compass cannot be used, and the Rasd al-Qibla notice.
- * NOT RUN when written (no emulator in the cloud). Run it, with screenshots in light, dark, 2.0 text and Urdu RTL.
+ * Written without a device (20 Dec 2026); first run on an API 36 emulator on 30 Dec 2026, 4 of 4 after test fixes (merged code too).
  */
 @RunWith(AndroidJUnit4::class)
 class QiblaSunDeviceTest {
@@ -53,8 +53,10 @@ class QiblaSunDeviceTest {
         compose.waitForIdle()
     }
 
+    // Unmerged: the dial's key is cleared from the spoken tree on purpose (the direction line says the way; the key only
+    // names the marks).
     private fun count(id: Int, vararg args: Any) =
-        compose.onAllNodesWithText(context.getString(id, *args)).fetchSemanticsNodes().size
+        compose.onAllNodesWithText(context.getString(id, *args), useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
     fun middayInLondonShowsTheSunOnTheDialWithItsKeyAndCheck() {
@@ -72,6 +74,8 @@ class QiblaSunDeviceTest {
     @Test
     fun anUncalibratedCompassGetsDirectionsFromTheSun() {
         show(Instant.parse("2026-12-20T12:00:00Z"), CompassAccuracy.LOW)
+        // Past the compass's settling time (QiblaScreen COMPASS_START_MS, 2.5 s, 30 Dec 2026): no notice before it.
+        compose.mainClock.advanceTimeBy(3_000)
         val words = compose.onAllNodesWithText(context.getString(R.string.qibla_sun_left, 0).substringBefore("0"), substring = true)
             .fetchSemanticsNodes().size + compose.onAllNodesWithText(
                 context.getString(R.string.qibla_sun_right, 0).substringBefore("0"), substring = true,
@@ -81,9 +85,11 @@ class QiblaSunDeviceTest {
 
     @Test
     fun twoDaysBeforeRasdAlQiblaTheScreenSaysWhen() {
+        val rasdWords = context.getString(R.string.qibla_rasd, "\u0000", "\u0000").substringAfterLast("\u0000")
         show(Instant.parse("2026-05-26T10:00:00Z"), CompassAccuracy.HIGH)
         assertTrue(
-            compose.onAllNodesWithText(context.getString(R.string.qibla_rasd, "", "").take(12), substring = true)
+            // The words after the time, in whatever language: the date and time themselves vary. Never empty, or any text matches.
+            compose.onAllNodesWithText(rasdWords.also { assertTrue(it.isNotBlank()) }, substring = true)
                 .fetchSemanticsNodes().isNotEmpty(),
         )
     }

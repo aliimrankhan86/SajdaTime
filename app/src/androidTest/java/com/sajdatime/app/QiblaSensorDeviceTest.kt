@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sajdatime.app.ui.QiblaFixStatus
 import com.sajdatime.app.ui.SajdaViewModel
 import com.sajdatime.app.ui.qibla.KAABA_DISTANCE
 import com.sajdatime.app.ui.qibla.KAABA_SIZE
@@ -332,16 +333,29 @@ class QiblaSensorDeviceTest {
         val sensor = listen()
         assumeTrue("no rotation vector sensor", sensor != null)
 
-        val at = settings.coordinates!!
+        // Since 1.8.3 the screen points from a fresh fix, or from the saved place once the person chooses it after the
+        // fix fails or without location permission (QiblaRules.blocker), and the fix replaces the saved place for the
+        // bearing (QiblaScreen, `located`). So wait for one or the other, choose the saved place as a person would, and
+        // check the bearing from the place the screen really points from.
+        openQibla()
+        // Until the search ends: the first reading in hand can be a cached one the search then replaces (review, 30 Dec 2026).
+        waitUntil("the position search to end", 45_000) {
+            model().state.value.let { !it.qiblaSearching && it.qiblaFixStatus in setOf(QiblaFixStatus.HAVE, QiblaFixStatus.FAILED, QiblaFixStatus.NOT_ALLOWED) }
+        }
+        val fix = model().state.value.qiblaFix
+        if (fix == null) model().useSavedQiblaPlace()
+        val at = fix?.coordinates ?: settings.coordinates!!
+        Thread.sleep(2_000) // the screen redraws from that place
         val bearing = bearingByVectors(at.latitude, at.longitude)
+        val shownBearing = if (fix == null) appBearing!! else QiblaEngine.bearingToKaaba(at)
         val declination = GeomagneticField(at.latitude.toFloat(), at.longitude.toFloat(), 0f, System.currentTimeMillis())
             .declination.toDouble()
-        report("place=${settings.cityName} bearing app=${"%.3f".format(appBearing)} " +
+        report("place=${settings.cityName} from=${if (fix == null) "saved place" else "fresh fix, ${fix.accuracyM.roundToInt()} m"} " +
+            "bearing app=${"%.3f".format(shownBearing)} " +
             "independent=${"%.3f".format(bearing)} declination=${"%.2f".format(declination)} " +
             "sensor=${sensor!!.name} (${sensor.vendor})")
-        assertEquals("the bearing to the Kaaba", bearing, appBearing!!, 0.05)
+        assertEquals("the bearing to the Kaaba", bearing, shownBearing, 0.05)
 
-        openQibla()
         compare(Surface.ROTATION_0, bearing, declination, seconds)
         if (model().state.value.compassAccuracy.allowsArrival) {
             measureMark(bearing, declination)

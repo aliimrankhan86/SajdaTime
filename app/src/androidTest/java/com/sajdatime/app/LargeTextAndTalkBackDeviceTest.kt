@@ -48,6 +48,7 @@ import com.sajdatime.app.ui.home.LocationHeader
 import com.sajdatime.app.data.AppSettings
 import com.sajdatime.app.ui.UiState
 import com.sajdatime.core.CompassAccuracy
+import com.sajdatime.core.Coordinates
 import com.sajdatime.app.ui.qibla.QiblaBody
 import com.sajdatime.app.ui.qibla.QiblaScreen
 import com.sajdatime.app.ui.components.LocalBottomBarClearance
@@ -339,7 +340,9 @@ class LargeTextAndTalkBackDeviceTest {
     }
 
     /** Facing 60 degrees with the Kaaba at 118: a turn of 58 to the right, compass working, in London. */
-    private fun qiblaState(settings: AppSettings = AppSettings(cityName = "London"), bearing: Double = 118.0, km: Double = 4794.0, heading: Double = 60.0) =
+    // Since 1.8.3 the hand, key and Details wait for a trusted position (QiblaGuidance) and for a fresh fix or the saved
+    // place (QiblaRules.blocker): London's coordinates, and the saved place chosen, which keeps the bearing given here.
+    private fun qiblaState(settings: AppSettings = AppSettings(coordinates = Coordinates(51.5074, -0.1278), cityName = "London"), bearing: Double = 118.0, km: Double = 4794.0, heading: Double = 60.0) =
         UiState(
             loading = false,
             settings = settings,
@@ -347,6 +350,7 @@ class LargeTextAndTalkBackDeviceTest {
             qiblaDistanceKm = km,
             compassHeading = heading,
             compassAccuracy = CompassAccuracy.HIGH,
+            qiblaUseSaved = true,
         )
 
     /**

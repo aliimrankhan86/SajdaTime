@@ -94,6 +94,10 @@ class QiblaDialDeviceTest {
                                 compassAccuracy = accuracy,
                                 qiblaBearing = bearing,
                                 qiblaDistanceKm = 4788.0,
+                                // Since 1.8.3 the hand waits for a fresh fix or the saved place (QiblaRules.blocker). This
+                                // test measures the drawing, so it chooses the saved place, which keeps its own bearing;
+                                // QiblaGuidanceDeviceTest covers the fresh fix path.
+                                qiblaUseSaved = true,
                             ),
                             onUseGps = {},
                             onSearchCity = {},
@@ -229,6 +233,8 @@ class QiblaDialDeviceTest {
     @Test
     fun low_accuracy_hides_the_heading_and_aligned_dial_even_at_the_bearing() {
         show(heading = qibla, accuracy = CompassAccuracy.LOW)
+        // Past the compass's settling time (QiblaScreen COMPASS_START_MS, 2.5 s, 30 Dec 2026): no notice before it.
+        compose.mainClock.advanceTimeBy(3_000)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.onNodeWithText(context.getString(R.string.qibla_calibrate)).assertExists()
         compose.onNodeWithText(context.getString(R.string.qibla_facing)).assertDoesNotExist()
