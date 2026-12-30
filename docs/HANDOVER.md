@@ -2480,6 +2480,28 @@ Sunni or Shia, and the madhab).
   notice that withholds the hand near Makkah now has a title ("You are close to the Kaaba", or at the Haram "You are at or near
   Masjid al-Haram"), a one sentence instruction, the Kaaba as its mark, and folded details saying why there is no arrow. "Close" is
   said only from a fresh fix that is certainly within 50 km (`QiblaRules.nearKaaba`), never from a saved place. Six languages.
+- **Everyday use, 30 Dec 2026 (Ali: "who's gonna hold the app and wait 30 seconds ... they just want to know where the
+  Qibla is"; messages only when it is really hard, with levels of fallback; design by Fable).** Before: every opening, also
+  in London, showed no arrow and "Hold the phone still for up to 30 seconds" until a fresh reading came, because the reading
+  was thrown away when the screen closed. Now, on branch `claude/qibla-everyday`:
+  - A reading is kept in memory (never saved) and judged by its age (`QiblaRules.aged`): its error grows 2 m/s for a
+    minute (walking), then 250 m/s (a plane), then the same 5 degree rule. London: a reading up to about 10 minutes old
+    points at once. Hotel 1 km from the Kaaba: a 10 m reading points, and is renewed 8 s before it would stop. Madinah
+    reading after the train, or London after a flight: never points.
+  - Ladder in `LocationRepository.qiblaFix`: what the phone already knows (GPS, network, fused on Android 12+, passive),
+    then a network reading and the GPS together, not one after the other. Nothing is read while the reading in hand is good.
+  - Anchor (`QiblaRules.confirm`, Settler `anchor`): a reading that agrees with the last trusted one in this app session
+    keeps its claim, so a hotel guest's second and later openings point on the first reading.
+  - Screen: nothing said for the first 3 s of a search; then "Finding your position…" (far, with "Use saved place" at
+    once) or "Getting a more exact position. Near a window or outdoors is quicker." (near the Kaaba). "Not good enough"
+    only after the search ended. No "hold the phone still", no "30 seconds". At the Haram unchanged.
+  - Compass: no calibration notice in its first 2.5 s after opening (it flashed on every opening, before any reading).
+    Nothing points during that time.
+  - Privacy page reworded (no "every 20 seconds"; position kept only in memory while the app runs), dated 30 Dec 2026.
+  - Tests: core 320, app 409, 0 failures; lint 0 errors; device tests compile (one new: quiet first, then says so).
+    Four planted bugs (plane speed, anchor without agreeing, age ignored, "not good enough" while searching) all caught.
+  - Not run: on a device or emulator. Indoor Wi-Fi timing near the Haram cannot be shown on an emulator (no network
+    provider); the first ever opening near the Haram still needs a GPS settle (two agreeing readings).
 - **Field check far from the Kaaba, Madinah, 24 Dec 2026 18:09 (live 1.8.2, S23 Ultra, Ali at Masjid an-Nabawi, west side):**
   the app said "You are now facing the Kaaba", facing 178°. True Qibla there is 176.2° (great circle to 21.4225, 39.826167),
   so 2° off, inside the facing tolerance. Google Maps' beam pointed the same way (about due south). A town level position is
@@ -6437,6 +6459,10 @@ Field screenshots: `docs/research/2026-12-2*`. Test evidence: `docs/research/tes
   APK keeps all four sounds. Details and rights: `docs/licences/ADHAN.md`, `docs/research/2026-12-28-adhan-madinah/`.
 - PR 31 `claude/notes-1-8-3-pointer` into `main`: AI notes only, so a session starting from `main` finds all this.
 - Six independent Fable reviews (§5.47, §5.48), all findings fixed. 20 planted bugs, all caught by the tests.
+
+**30 Dec 2026: merge `claude/qibla-everyday` into this work before step 2** (everyday Qibla without waiting, §5.47, last
+bullet group). Its emulator checks join step 3: London opens with the arrow at once, the Ajyad hotel point second
+opening within 3 s, Madinah to Makkah jump shows no arrow until a fresh reading, no text in the first 3 s.
 
 **Decisions already made (do not re-ask Ali):** 1.8.3 ships all three, built from PR 32's branch, if the device tests below pass.
 If a part fails and cannot be fixed quickly, drop that part and ship the rest: the Qibla fix (PR 29) must not wait. Ali decided

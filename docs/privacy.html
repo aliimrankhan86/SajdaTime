@@ -38,7 +38,7 @@
 <body>
 
 <h1>Privacy Policy for SajdaTime</h1>
-<p class="updated">Last updated: 20 December 2026 · <a href="#disclaimer">Disclaimer</a></p>
+<p class="updated">Last updated: 30 December 2026 · <a href="#disclaimer">Disclaimer</a></p>
 
 <p class="lede">SajdaTime has no accounts, shows no advertising and runs no server. Your prayer
 times are worked out on your phone and your location is never sent to us. To show the name of
@@ -59,9 +59,10 @@ Qibla, but close to the Kaaba it could turn the direction the wrong way. So when
 screen and the approximate position is too rough to point the way from where you are (with a current
 approximate position, that means within about 45 km of the Kaaba), the app offers to use your
 <strong>precise location</strong> (<code>ACCESS_FINE_LOCATION</code>). While the Qibla screen is open
-and the app is in front, it reads a fresh position every 20 seconds to point to the Kaaba (the precise one only when the
-approximate one is not good enough), works it out
-on your phone, never saves it, never reads it in the background and never sends it to us. Once you have
+and the app is in front, it uses the position your phone already has when that is recent enough, and reads a new one
+when it is not (the precise one only when the approximate one is not good enough). It works out the direction on your
+phone, keeps the position only in the app's memory while the app is running, never saves it, never reads it in the
+background and never sends it to us. Once you have
 allowed precise location, Android may also give the app precise readings when it refreshes your
 location for prayer times; the app rounds those to about 2 km before it uses or saves them. Prayer times keep using your approximate location: the position the app saves stays
 approximate (rounded to about 2 km) even after you allow precise location. Close to Masjid al-Haram the

@@ -19,6 +19,51 @@ internal object QiblaRules {
         else -> Blocker.FINDING
     }
 
+    /**
+     * Everyday use (Ali, 30 Dec 2026: "they just want to know where the Qibla is", no waiting, messages only when it is
+     * really hard; design by Fable the same day). A reading is not thrown away when the screen closes or the app goes to
+     * the background. Instead it is judged as it ages: its error grows by [WALK_MPS] a second for the first [WALK_S]
+     * (someone walking round a hotel or a mosque) and by [TRAVEL_MPS] a second after that (an airliner, so a train from
+     * Madinah or a flight to Jeddah can never leave an old reading trusted). Then the same [QiblaGuidance] verdict as any
+     * fresh reading. In London (5 degrees is about 150 km) a reading under about 10 minutes old points at once; near the
+     * Haram (5 degrees is tens of metres) a 20 m reading lasts about 10 seconds, so there a fresh one is always taken.
+     */
+    fun aged(fix: QiblaFix, nowElapsedMs: Long): QiblaFix {
+        val ageS = (nowElapsedMs - fix.atElapsedMs).coerceAtLeast(0L) / 1000.0
+        val extra = WALK_MPS * minOf(ageS, WALK_S) + TRAVEL_MPS * maxOf(0.0, ageS - WALK_S)
+        return fix.copy(accuracyM = fix.accuracyM + extra)
+    }
+
+    const val WALK_MPS = 2.0
+    const val WALK_S = 60.0
+    const val TRAVEL_MPS = 250.0
+
+    /** The anchor is forgotten after this, whatever else happens (Fable, 30 Dec 2026). */
+    const val ANCHOR_MAX_MS = 12L * 60 * 60 * 1000
+
+    /**
+     * A new reading checked against the [anchor], the last reading that pointed the way in this app session (kept in
+     * memory only, never saved). Agreeing with it, a precise looking reading keeps its claim at the larger of the two
+     * errors, as two agreeing GPS readings do in [Settler]; a hotel guest's second and later openings then point on the
+     * first Wi-Fi or GPS reading instead of a full settle. Otherwise it is counted as a [lone] reading.
+     */
+    fun confirm(fix: QiblaFix, anchor: QiblaFix?): QiblaFix =
+        if (anchor != null && fix.accuracyM < LONE_LIMIT_M && agree(anchor, fix)) {
+            fix.copy(accuracyM = maxOf(fix.accuracyM, anchor.accuracyM))
+        } else {
+            lone(fix)
+        }
+
+    /**
+     * While a search is still running and nothing points yet, the screen stays quiet for [QUIET_MS] and then says only that
+     * it is finding the position (Ali, 30 Dec 2026). A reading that is merely not good enough yet counts as finding too:
+     * "not good enough" is said only once the search has ended.
+     */
+    fun finding(blocker: Blocker?, verdict: QiblaGuidance.Verdict, searching: Boolean): Boolean =
+        blocker == Blocker.FINDING || (searching && verdict == QiblaGuidance.Verdict.IMPROVE_FIX)
+
+    const val QUIET_MS = 3_000L
+
     /** True when the hand, written bearing, distance, "facing" text and buzz must all be withheld. */
     fun withheld(blocker: Blocker?, verdict: QiblaGuidance.Verdict): Boolean =
         blocker != null || verdict != QiblaGuidance.Verdict.SHOW
@@ -61,7 +106,7 @@ internal object QiblaRules {
      * confirmed fix carries the larger of the two errors. Without confirmation, [result] is the most accurate reading counted
      * as a [lone] one. No averaging: errors among tall buildings are not independent.
      */
-    class Settler(private val passes: (QiblaFix) -> Boolean) {
+    class Settler(private val passes: (QiblaFix) -> Boolean, private val anchor: QiblaFix? = null) {
         private var lastPassing: QiblaFix? = null
         private var best: QiblaFix? = null
         var confirmed: QiblaFix? = null
@@ -74,6 +119,11 @@ internal object QiblaRules {
             if (!passes(fix)) {
                 lastPassing = null
                 return false
+            }
+            // One reading that agrees with the last trusted one is as good as two agreeing with each other (30 Dec 2026).
+            if (anchor != null && agree(anchor, fix)) {
+                confirmed = fix.copy(accuracyM = maxOf(fix.accuracyM, anchor.accuracyM))
+                return true
             }
             val previous = lastPassing
             if (previous != null && agree(previous, fix)) {

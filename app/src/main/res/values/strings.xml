@@ -283,7 +283,7 @@
     <string name="qibla_calibrate">The compass needs calibrating. Keep your phone away from magnets and metal, and move it in a figure of eight a few times.</string>
     <string name="qibla_need_precise">Your position is too rough to point to the Kaaba from here. Allow precise location for the Qibla, or face the Kaaba if you can see it.</string>
     <string name="qibla_use_precise">Use precise location</string>
-    <string name="qibla_finding_fix">Finding your exact position. Hold the phone still for up to 30 seconds. Outdoors or near a window works best.</string>
+    <string name="qibla_finding_fix">Finding your position…</string>
     <string name="qibla_fix_not_good">Your position is not exact enough yet to point to the Kaaba. Move outdoors or near a window, then try again. If you can see the Kaaba, face it.</string>
     <string name="qibla_try_again">Try again</string>
     <string name="qibla_fix_unavailable">Could not read your current position. Turn on location, or use your saved place, %1$s, if you are still there.</string>
@@ -298,7 +298,7 @@
     <string name="qibla_at_haram">Face the Kaaba, or follow the prayer rows or carpet lines, which face it.</string>
     <string name="qibla_near_why">Close to the Kaaba, a rough position can point the wrong way, so no arrow is shown until your position is exact enough. Precise location is used only for the Qibla, on your phone, and your exact position is never saved.</string>
     <string name="qibla_fix_not_good_near">Move outdoors or near a window and try again, or face the Kaaba if you can see it.</string>
-    <string name="qibla_finding_fix_near">Hold the phone still for up to 30 seconds while the app finds your exact position.</string>
+    <string name="qibla_finding_fix_near">Getting a more exact position. Near a window or outdoors is quicker.</string>
     <string name="qibla_need_precise_near">Allow precise location for an exact direction, or face the Kaaba if you can see it.</string>
     <string name="qibla_near_title">You are close to the Kaaba</string>
     <string name="qibla_haram_why">This close to the Kaaba, a phone\'s location is not reliable enough to point the way, so no arrow is shown. The Kaaba and the prayer rows are the surest guide here, on every floor. In a hotel room, look for the Qibla sign or ask the staff.</string>

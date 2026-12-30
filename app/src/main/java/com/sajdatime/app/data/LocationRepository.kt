@@ -12,7 +12,12 @@ import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import com.sajdatime.core.AppLocale
 import com.sajdatime.core.Coordinates
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -151,16 +156,18 @@ class LocationRepository(private val context: Context) {
 
     /**
      * Listens to the GPS for up to [windowMs] while it settles and returns its most accurate reading, stopping early once that
-     * is good enough to point the way (`QiblaRules.Settler`, 24 Dec 2026). One reading a second, removed on return or cancel.
+     * is good enough to point the way (`QiblaRules.Settler`, 24 Dec 2026), or on the first reading that agrees with the
+     * [anchor] (30 Dec 2026). One reading a second, removed on return or cancel.
      */
     @SuppressLint("MissingPermission")
     private suspend fun settleGps(
         manager: LocationManager,
         windowMs: Long,
         goodEnough: (QiblaFix) -> Boolean,
+        anchor: QiblaFix?,
         asFix: (Location) -> QiblaFix,
     ): QiblaFix? {
-        val settler = com.sajdatime.app.ui.qibla.QiblaRules.Settler(goodEnough)
+        val settler = com.sajdatime.app.ui.qibla.QiblaRules.Settler(goodEnough, anchor)
         var listener: android.location.LocationListener? = null
         try {
             withTimeoutOrNull(windowMs) {
@@ -197,38 +204,68 @@ class LocationRepository(private val context: Context) {
             PackageManager.PERMISSION_GRANTED
 
     /**
-     * A fresh position for the Qibla only, with Android's own accuracy figure. Never the stored position and never a fix
-     * older than [QIBLA_RECENT_MS] unless no new reading comes: on 20 Dec 2026 a stale or blurred fix put Ali on the wrong side of the Kaaba. With precise
-     * permission the GPS is asked only after the ordinary reading falls short, and listened to until it settles. Nothing is kept: the result
-     * lives in the screen's state and goes when the Qibla screen closes.
+     * A position for the Qibla only, with Android's own accuracy figure and its own time. A ladder, all of it on the phone
+     * (Ali, 30 Dec 2026: "they just want to know where the Qibla is", messages only when it is really hard; design by Fable):
+     * 1. What the phone already knows (`getLastKnownLocation`, from the GPS, the network and, on Android 12+, the fused
+     *    provider), each judged with its age by the caller ([goodEnough] ages it, QiblaRules.aged). In everyday use this
+     *    points at once. It is passed to [onReading] straight away.
+     * 2. If that is not enough: a fresh network reading and, with precise permission, the GPS, together, not one after the
+     *    other. The first that is good enough ends the search; each is passed to [onReading] as it comes.
+     * Precise looking readings are counted at twice their claim unless they agree with the [anchor] (QiblaRules.confirm).
+     * Nothing is saved: the result lives in the view model's memory.
      */
     @SuppressLint("MissingPermission")
-    suspend fun qiblaFix(timeoutMs: Long = 20_000, goodEnough: (QiblaFix) -> Boolean = { false }): QiblaFix? {
+    suspend fun qiblaFix(
+        timeoutMs: Long = 20_000,
+        anchor: QiblaFix? = null,
+        goodEnough: (QiblaFix) -> Boolean = { false },
+        onReading: (QiblaFix) -> Unit = {},
+    ): QiblaFix? {
         if (!hasPermission()) return null
         val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
         val precise = hasPrecisePermission()
-        val recent = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-            .filter { it.hasAccuracy() && ageMs(it) < QIBLA_RECENT_MS }
-            .minByOrNull { it.accuracy }
         fun Location.asFix() = QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L)
-        // The ordinary (network) reading first. The GPS is asked only when that is not good enough to point the way from
-        // here, which in practice means near Makkah (review round 3, 20 Dec 2026): far away nothing precise is read. A lone
-        // precise-looking network reading (Wi-Fi) is counted at twice its claim (QiblaRules.lone, review round 4). Its wait
-        // is shorter when the GPS may follow, so the whole search stays near half a minute.
-        val ordinaryWait = if (precise) ORDINARY_WAIT_BEFORE_GPS_MS else timeoutMs
-        val ordinary = withTimeoutOrNull(ordinaryWait) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }
-            ?.asFix()?.let(com.sajdatime.app.ui.qibla.QiblaRules::lone)
-        if (ordinary != null && goodEnough(ordinary)) return ordinary
-        val gps = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            settleGps(manager, GPS_SETTLE_MS, goodEnough) { it.asFix() }
-        } else {
-            null
+        val rules = com.sajdatime.app.ui.qibla.QiblaRules
+        val providers = buildList {
+            add(LocationManager.GPS_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
+            add(LocationManager.PASSIVE_PROVIDER)
         }
-        // A new reading wins; a recent one only when none came, and only if it is still recent now, after the waits.
-        // Every fix carries its own time, never "now" (review rounds 2 and 3).
-        return com.sajdatime.app.ui.qibla.QiblaRules.pick(listOfNotNull(gps, ordinary), goodEnough)
-            ?: recent?.takeIf { ageMs(it) < QIBLA_RECENT_MS }?.asFix()?.let(com.sajdatime.app.ui.qibla.QiblaRules::lone)
+        val readings = providers
+            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .filter { it.hasAccuracy() && ageMs(it) < KNOWN_MAX_MS }
+            .map { rules.confirm(it.asFix(), anchor) }
+            .toMutableList()
+        rules.pick(readings, goodEnough)?.let { known ->
+            onReading(known)
+            if (goodEnough(known)) return known
+        }
+        return coroutineScope {
+            val first = CompletableDeferred<QiblaFix?>()
+            fun offer(fix: QiblaFix) {
+                readings += fix
+                onReading(fix)
+                if (goodEnough(fix)) first.complete(fix)
+            }
+            val ordinary = launch {
+                withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.let { offer(rules.confirm(it.asFix(), anchor)) }
+            }
+            // The GPS only with precise permission, which is asked for only near Makkah: far away nothing precise is read.
+            val gps = if (precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                launch { settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor) { it.asFix() }?.let(::offer) }
+            } else {
+                null
+            }
+            launch {
+                listOfNotNull(ordinary, gps).joinAll()
+                first.complete(null)
+            }
+            val found = first.await()
+            coroutineContext.cancelChildren()
+            // A good reading wins; otherwise the most accurate, which the caller judges and keeps searching after.
+            found ?: rules.pick(readings, goodEnough)
+        }
     }
 
     private fun ageMs(location: Location): Long =
@@ -236,9 +273,10 @@ class LocationRepository(private val context: Context) {
 
     private companion object {
         const val STALE_FIX_MS = 24L * 60 * 60 * 1000
-        const val QIBLA_RECENT_MS = 10_000L
         const val GPS_SETTLE_MS = 20_000L
-        const val ORDINARY_WAIT_BEFORE_GPS_MS = 10_000L
+
+        /** Older than this, what the phone knows is not even offered: aged, it could not point the way anywhere. */
+        const val KNOWN_MAX_MS = 30L * 60 * 1000
         const val SAVED_GRID_DEGREES = 0.02
     }
 }
