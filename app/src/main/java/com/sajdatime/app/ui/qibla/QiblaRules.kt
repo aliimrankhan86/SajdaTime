@@ -118,6 +118,36 @@ internal object QiblaRules {
         return youngNew
     }
 
+    /**
+     * The phone has moved beyond the reading in hand (30 Dec 2026): with the Qibla screen open in a car or on the train, the
+     * ageing ([aged], walking pace for a minute) fell behind and an instant jump left the old arrow up to 59° wrong. Only a
+     * NEWER reading counts (a cached copy of the one in hand proves nothing), the held one is aged to that reading's own
+     * time, and the new one is judged as the search judges a lone reading ([lone]), so one optimistic tower reading does
+     * not drop a confirmed fix.
+     */
+    fun movedAway(held: QiblaFix, check: QiblaFix): Boolean =
+        check.atElapsedMs > held.atElapsedMs && !agree(aged(held, check.atElapsedMs), lone(check))
+
+    /**
+     * After a move was seen, a reading that still describes the old place: it agrees with the reading the phone moved away
+     * [from] but not with the one that showed the move ([to]). A network reading stamped after the move can come from a Wi-Fi
+     * scan taken before it (Android throttles scans), and would point the old arrow again (review, 30 Dec 2026). Applied for
+     * [BACK_AT_OLD_MS] after the move only, so a phone that really goes back is not refused for long.
+     */
+    fun backAtOld(from: QiblaFix, to: QiblaFix, reading: QiblaFix): Boolean =
+        reading.atElapsedMs - to.atElapsedMs < BACK_AT_OLD_MS && agree(from, reading) && !agree(to, reading)
+
+    const val BACK_AT_OLD_MS = 120_000L
+
+    /**
+     * Where the screen keeps checking for movement. Beyond this the ageing outruns any ground vehicle within a minute and a
+     * few km move the arrow under 1°, so far away nothing more is read (review, 30 Dec 2026).
+     */
+    fun checksMovement(at: Coordinates): Boolean =
+        com.sajdatime.core.QiblaEngine.distanceToKaabaKm(at) * 1000 <= MOVE_CHECK_RADIUS_M
+
+    const val MOVE_CHECK_RADIUS_M = 300_000.0
+
     /** Two readings agree when each lies inside the other's error: their distance is at most the sum of their accuracies. */
     fun agree(a: QiblaFix, b: QiblaFix): Boolean = metresBetween(a.coordinates, b.coordinates) <= a.accuracyM + b.accuracyM
 

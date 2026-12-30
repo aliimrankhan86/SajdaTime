@@ -287,4 +287,62 @@ class QiblaRulesTest {
         assertFalse(QiblaRules.approximateCannotPoint(Coordinates(24.4672, 39.6111))) // Madinah
         assertFalse(QiblaRules.approximateCannotPoint(Coordinates(51.5074, -0.1278))) // London
     }
+
+    // Movement while the screen is open (30 Dec 2026): an instant jump left the old arrow up to 59° wrong.
+    private val ajyadHotel = Coordinates(21.4155, 39.8320)
+    private val clockTowersMove = Coordinates(21.4194, 39.8265)
+
+    @Test
+    fun a_newer_reading_650_m_away_means_the_phone_has_moved() {
+        val held = QiblaFix(ajyadHotel, 8.0, precise = true, atElapsedMs = 100_000)
+        assertTrue(QiblaRules.movedAway(held, QiblaFix(clockTowersMove, 8.0, precise = true, atElapsedMs = 102_000)))
+    }
+
+    @Test
+    fun the_same_place_read_again_has_not_moved() {
+        val held = QiblaFix(ajyadHotel, 8.0, precise = true, atElapsedMs = 100_000)
+        assertFalse(QiblaRules.movedAway(held, QiblaFix(Coordinates(21.41555, 39.83205), 10.0, precise = true, atElapsedMs = 102_000)))
+    }
+
+    @Test
+    fun a_cached_copy_or_older_reading_proves_nothing() {
+        val held = QiblaFix(ajyadHotel, 8.0, precise = true, atElapsedMs = 100_000)
+        assertFalse(QiblaRules.movedAway(held, QiblaFix(clockTowersMove, 8.0, precise = true, atElapsedMs = 100_000)))
+        assertFalse(QiblaRules.movedAway(held, QiblaFix(clockTowersMove, 8.0, precise = true, atElapsedMs = 90_000)))
+    }
+
+    @Test
+    fun one_optimistic_tower_reading_does_not_drop_a_confirmed_fix() {
+        // Claims 38 m, really 70 m off: counted at twice its claim (lone), it still agrees with the held reading.
+        val held = QiblaFix(ajyadHotel, 8.0, precise = true, atElapsedMs = 100_000)
+        val nearby = Coordinates(21.4155 + 70.0 / 111_320.0, 39.8320)
+        assertFalse(QiblaRules.movedAway(held, QiblaFix(nearby, 38.0, precise = true, atElapsedMs = 101_000)))
+    }
+
+    @Test
+    fun walking_pace_is_allowed_by_the_ageing_but_a_car_is_not() {
+        val held = QiblaFix(ajyadHotel, 8.0, precise = true, atElapsedMs = 100_000)
+        fun north(m: Double) = Coordinates(21.4155 + m / 111_320.0, 39.8320)
+        // 10 s later: walking 14 m agrees; a car at 20 m/s, 200 m, does not.
+        assertFalse(QiblaRules.movedAway(held, QiblaFix(north(14.0), 8.0, precise = true, atElapsedMs = 110_000)))
+        assertTrue(QiblaRules.movedAway(held, QiblaFix(north(200.0), 8.0, precise = true, atElapsedMs = 110_000)))
+    }
+
+    @Test
+    fun after_a_move_a_reading_that_still_describes_the_old_place_is_refused_for_two_minutes() {
+        val from = QiblaFix(ajyadHotel, 8.0, precise = true, atElapsedMs = 100_000)
+        val to = QiblaFix(clockTowersMove, 8.0, precise = true, atElapsedMs = 102_000)
+        val staleWifi = QiblaFix(ajyadHotel, 30.0, precise = true, atElapsedMs = 104_000)
+        assertTrue(QiblaRules.backAtOld(from, to, staleWifi))
+        assertFalse(QiblaRules.backAtOld(from, to, QiblaFix(clockTowersMove, 20.0, precise = true, atElapsedMs = 104_000)))
+        assertFalse(QiblaRules.backAtOld(from, to, staleWifi.copy(atElapsedMs = 102_000 + QiblaRules.BACK_AT_OLD_MS)))
+    }
+
+    @Test
+    fun movement_is_checked_within_300_km_of_the_kaaba_only() {
+        assertTrue(QiblaRules.checksMovement(ajyadHotel))
+        assertTrue(QiblaRules.checksMovement(Coordinates(21.5433, 39.1728))) // Jeddah
+        assertFalse(QiblaRules.checksMovement(Coordinates(24.4672, 39.6111))) // Madinah, about 340 km
+        assertFalse(QiblaRules.checksMovement(Coordinates(51.5074, -0.1278))) // London
+    }
 }

@@ -49,7 +49,8 @@ class QiblaArrivalBuzzDeviceTest {
     private fun buzzes(): Set<String> {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         return DeviceSupport.shell("dumpsys vibrator_manager").lines()
-            .filter { "$app (uid" in it && "original: Step=70ms" in it && "finished" in it }
+            // Android writes "original: Step=70ms"; Samsung's One UI writes "played: Step=70ms" (the S23, 30 Dec 2026).
+            .filter { "$app (uid" in it && ("original: Step=70ms" in it || "played: Step=70ms" in it) && "finished" in it }
             .map { it.trim().substringBefore(" |") } // the time it was asked for
             .toSet()
     }

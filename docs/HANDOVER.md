@@ -2490,7 +2490,9 @@ Sunni or Shia, and the madhab).
     reading after the train, or London after a flight: never points.
   - Ladder in `LocationRepository.qiblaFix`: what the phone already knows (GPS, network, fused on Android 12+, passive),
     then a network reading and the GPS: together near Makkah, elsewhere the GPS only if the network reading falls short
-    (changed by the code review below; the design said together everywhere). Nothing is read while the reading in hand is good.
+    (changed by the code review below; the design said together everywhere). While the reading in hand is good nothing
+    is searched for, but within 300 km of the Kaaba a quick new reading checks for movement (see "Movement while the screen
+    is open" below).
   - Anchor (`QiblaRules.confirm`, Settler `anchor`): a GPS reading that agrees with the last trusted one in this app session
     keeps its claim, so a hotel guest's second and later openings point on the first GPS reading (GPS only since the review).
   - Screen: nothing said for the first 3 s of a search; then "Finding your position…" (far) or "Getting a more exact
@@ -2538,8 +2540,8 @@ Sunni or Shia, and the madhab).
   8. LOW, fixed: the calibration notice no longer flashes on coming back from the background or on reopening the tab (its
      2.5 s grace is timed from `compassStartedAt`, set by the view model whenever the compass starts, and starts false on the
      first frame); stale comments naming removed constants.
-  9. LOW, recorded, not changed: the first minute ages a reading at walking speed (2 m/s), so a 15 m reading 59 s old in a
-     taxi at 15 m/s could be up to 8° out near Aziziyah; not new (the old code used 59 s fixes with no ageing). Using
+  9. LOW, recorded, then FIXED the same evening ("Movement while the screen is open" below): the first minute ages a
+     reading at walking speed (2 m/s), so a 15 m reading 59 s old in a taxi at 15 m/s could be up to 8° out near Aziziyah; not new (the old code used 59 s fixes with no ageing). Using
      `Location.getSpeed` is the upgrade if it matters. iPhone: `QiblaRules` and the loop policy live in `:app` (plain Kotlin
      but using `app.data.QiblaFix`), as the earlier Qibla rules already did; move them to `:core` with any iPhone work.
   10. Consequence, recorded: "good enough" is now judged 8 s ahead, so it needs a little more than before to end a search;
@@ -2582,8 +2584,8 @@ Sunni or Shia, and the madhab).
   position" came at 3.2 s. 20 s without readings, screen open: answering throughout, the arrow lasted 10.8 s, then pointed
   again 0.1 s after readings came back. Ajyad second opening with network readings only (indoors, no GPS): no arrow, as the
   GPS-only anchor rule says. Recorded, not a fault: an INSTANT jump from Madinah to Makkah with the screen open
-  keeps the Madinah arrow for about 2 minutes, because a reading is trusted for travel up to 250 m/s and nothing is read
-  while it holds; no phone moves 340 km in seconds. How these are measured: the test reads Compose's own semantics on the
+  keeps the Madinah arrow for about 2 minutes, because a reading is trusted for travel up to 250 m/s and Madinah is beyond
+  the 300 km movement check; no phone moves 340 km in seconds. How these are measured: the test reads Compose's own semantics on the
   main thread ten times a second (a UI dump from the computer takes 2.5 s); reading through `ActivityScenario.onActivity`
   waited for the app to fall idle, which a turning dial seldom does, and looked like a 12 s freeze (lesson below).
 - **Field check far from the Kaaba, Madinah, 24 Dec 2026 18:09 (live 1.8.2, S23 Ultra, Ali at Masjid an-Nabawi, west side):**
@@ -2694,6 +2696,42 @@ Sunni or Shia, and the madhab).
   path as fallback. Needs a Play services dependency in a privacy first app and changes what counts as the chip's report.
   Revisit only if a recording on the S23 still shows false notices after this change.
 
+- **Movement while the screen is open, 30 Dec 2026 evening (found by recording every poll of the walk in
+  `tools/qibla-motion-check.sh`, at Ali's request; fixed, reviewed).** After the everyday change, an instant position jump with
+  the Qibla screen open kept the OLD arrow: Jeddah to 30 km north showed the Jeddah arrow 79° wrong for 56 s, Ajyad to the
+  Clock Towers 59° wrong for 35 s, Arafat to Aziziyah 12° wrong. A phone cannot jump, but a car or the Haramain train with
+  the screen open moves faster than the ageing assumes (2 m/s for a minute; item 9 of the review above).
+  - Fix: while the reading in hand still points and it is within 300 km of the Kaaba (`QiblaRules.checksMovement`; beyond, the
+    ageing outruns any ground vehicle within a minute and a few km move the arrow under 1°), the loop takes one NEW reading
+    every 2 s near Makkah (`approximateCannotPoint`; the GPS with precise permission) or every 5 s further out (network)
+    through `LocationRepository.qiblaCheck`, which listens until a reading newer than the one in hand comes (up to 4 s), so a
+    cached copy is never taken for a new reading. `QiblaRules.movedAway`: a newer reading that does not agree with the one in
+    hand aged to its own time, judged as a lone reading (twice its claim under 500 m, so one optimistic tower reading does
+    not drop a confirmed fix). Then the arrow goes at once. At every step of the search that follows (the phone's saved
+    readings, the fresh network reading, the GPS settle) no reading older than the one that showed the move is taken
+    (`qiblaFix(notBeforeMs)`), and for 120 s none that agrees with the old place but not the new one
+    (`QiblaRules.backAtOld`: a network reading stamped after the move can come from a Wi-Fi scan taken before it); that
+    guard clears once a search ends with a good reading. The anchor is kept. Privacy page updated.
+  - Reviewed three times. First version "not OK": the search could take the old reading straight back from the phone's cache,
+    the check could be answered from cache, it read the network worldwide, it could flicker against a good fix, the privacy
+    text was untrue. Second: the search's own fresh network reading could still be the old place's cache. Both fixed as above;
+    third review "code OK".
+  - Recorded, safe direction: `backAtOld` does not age the move reading, so in a moving car still inside a rough old reading's
+    circle (a 300 m network reading counts as 600 m) later readings can be refused and the arrow stay away up to 120 s, never
+    a wrong one; after the guard clears, a late stale Wi-Fi reading of the old place can be taken and is dropped by the next
+    2 s check (a brief flicker at worst).
+  - Measured on the final code (emulator `SajdaWidgetReview`, API 36, 30 Dec 2026 evening): `tools/qibla-motion-check.sh` 32 of
+    32 (20 turns, no calibrating notice, hand within 1.0° of the emulator's fused heading 1.0 s after every stop, 19 of 20
+    within 2° of the true heading, worst 2.6°; magnet 4 of 4; the walk with no arrow more than 5° from the true bearing at
+    any poll, Jeddah to 30 km north "Finding your position…" and Ajyad to the Clock Towers the Haram notice at the first poll;
+    Ali's everyday cases 6 of 6); Qibla, adhan and large text device tests 61 of 61; unit tests core 320, app 420 (seven new
+    in `QiblaRulesTest`: moved 650 m; same place not; a cached or older reading proves nothing; an optimistic 38 m reading
+    70 m off does not drop the fix; walking allowed, a car not; checked within 300 km only; the old place refused for
+    120 s), wear 27, 0 failures; lint 0 errors.
+  - Not covered, recorded: approximate-only users get no movement check (Android gives them a new reading at most every
+    10 minutes; near Makkah they get no arrow anyway); a phone with no network location provider gets none beyond the GPS
+    range; near Makkah with the screen open the GPS is on most of the time (a 2 s check); a wrong arrow shorter than a poll
+    (about 5 s) would not be seen by the script.
 - **Emulator and machine checks, 30 Dec 2026 (API 36 emulator `sajda`, debug build; steps 3 and 3b on the code BEFORE the
   everyday merge, so they are repeated on the combined code before release):**
   - Bearings shown against hand calculation (great circle to 21.4225, 39.826167): Ajyad hotel 322° (322.2), Aziziyah 283°,
@@ -6548,7 +6586,54 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 30 Dec 2026, 15:45: 1.8.3 TESTED ON THE EMULATOR, store text and version 1.8.3 (16) ready; the everyday Qibla change is merged but has review fixes pending; S23 run NOT done; NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 30 Dec 2026, evening: 1.8.3 (16) READY FOR ALI'S MERGES. Everyday fixes merged and retested, a movement fault found and fixed, S23 run passed and the phone cleaned. NOT released. 1.8.2 is live
+
+**What is true now (30 Dec 2026, one session; the second Mac session that made the everyday fixes is closed).** Everything for
+1.8.3 is on `claude/adhan-madinah-app` (PR 32, stacked on PR 30 and PR 29; PR 31 is notes only): the Qibla fix, the sun
+checks, the Madinah adhan and short Allahu Akbar, "Qibla for everyday use" with its review fixes (`0043bce`), and tonight's
+movement fix (§5.47 "Movement while the screen is open": with the screen open an instant jump kept the old arrow up to 79°
+wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drops it at once).
+
+**Checked (counts in §5.47 and in the commit messages):**
+- Unit tests, lint, both signed bundles: pass on the combined code (gate `clean test lint :app:bundleRelease
+  :wear:bundleRelease`, "jar verified", no advertising ID).
+- Full device suite on the emulator (API 36): 124 of 124, 25 skipped by design (widget picture generators, the everyday
+  tests that only the script runs, one Do Not Disturb test).
+- `tools/qibla-motion-check.sh`, all four parts: turning, a magnet, the walk through Makkah with every poll's arrow compared
+  with the true bearing, Ali's four everyday cases: 32 of 32 on the final code (§5.47 "Movement while the screen is open").
+- The two jumps Ali asked about, recorded every poll: before the fix the old arrow stayed (Jeddah to 30 km north 79° wrong for
+  56 s; Ajyad to the Clock Towers 59° wrong for 35 s); after it, "Finding your position…" and the Haram notice at the first
+  poll, no wrong arrow at any poll.
+- **S23 Ultra, hands off (`com.sajdatime.app.sideload` only, on the build before the movement fix):** the 61 Qibla, adhan and
+  large text device tests pass (the dial tests after a rerun with the screen free; the buzz test after reading Samsung's log
+  format, lesson 212); the app's heading equals the phone's raw compass to 0.01° over 30 s still; the magnet reads about 16 to
+  17 times a second (not 5); the desk's field measured about 28 µT against Earth's 49, so the app rightly showed its
+  calibrate notice and no arrow. Then both test packages removed, stay awake off, `pm list packages sajdatime` shows only
+  `com.sajdatime.app` (15), Ali's rotation, font 0.9 and dark mode as they were.
+- The two sounds: as alarms on the emulator in full (Allahu Akbar 9.4 s, Madinah adhan 110.8 s); Madinah as a notification
+  played on its channel (cut at 70 s by the other session's install); played to Ali on the Mac on 30 Dec 2026.
+- Store text in six languages and version 1.8.3 (16), reviewed; privacy page updated for the movement reading.
+
+**Not tested:** the movement fix on a real phone (Android's real network and GPS cache windows; the emulator feeds every source
+each second, lesson 213); the short Allahu Akbar through a live notification (the emulator muted every notification sound,
+lesson 209); approximate-only users get no movement check (Android gives them a new reading at most every 10 minutes); a
+wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
+
+**Next, in order (Ali's hands only where marked):**
+1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session).
+2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
+3. **Ali uploads the bundle, pastes the store text from `docs/store/LISTING.md` and `LISTING-LOCALES.md` (1.8.3), answers Data
+   safety (precise location: Google's rule says data that never leaves the phone is not "collected") and presses Submit.**
+4. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block, also deleting `claude/qibla-everyday`
+   and `claude/qibla-everyday-fixes`.
+
+**For Ali, open (not decided):** far from Makkah with no reading at all, "Use saved place" now shows only after the search fails
+(up to about 20 to 30 s), not after 3 s as the everyday design had it, because that offer did not name the place and could be
+another city; naming the place in the finding notice would restore the 3 s offer safely. Also still open: "Use my current
+location" does nothing visible after two refusals; the Qibla place row can show a stale town for up to 10 minutes; the compass
+check now follows the place the arrow points from, with no reliable test for it (it only shows while the saved place lags).
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 30 Dec 2026, 15:45: 1.8.3 TESTED ON THE EMULATOR, store text and version 1.8.3 (16) ready; the everyday Qibla change is merged but has review fixes pending; S23 run NOT done; NOT released. 1.8.2 is live
 
 **What changed today (30 Dec 2026).** Two Mac sessions worked at once. Session A (this block) did steps 1 to 6 of the 28 Dec
 block below. Session B, at Ali's word the same day, merged `claude/qibla-everyday` ("Qibla for everyday use": point at once
@@ -13167,3 +13252,11 @@ matters more than the stable hashes, that is the trade being made.
      For timing what the screen shows, keep the activity from one `onActivity` call and read Compose's semantics with
      `instrumentation.runOnMainSync`, which only queues behind the app's work (a real freeze still shows as a long gap:
      `QiblaEverydayDeviceTest`). Plant the bug once to prove the check sees it.
+212. **Samsung's vibration log differs from Android's** (30 Dec 2026, S23 Ultra). `dumpsys vibrator_manager` on One UI writes a
+     finished vibration as `played: Step=70ms`, where stock Android writes `original: Step=70ms`; a test counting only the
+     latter saw no buzz although the phone buzzed. Read the real log on the phone before calling a haptic missing.
+213. **An emulator feeder that refreshes every location source each second hides cache bugs** (30 Dec 2026). With GPS and
+     network both moved every second, a search that took the phone's cached old reading, and a check answered from cache,
+     both looked right; a reviewer reading the code found them. Also: record every poll of a moving check (what the screen
+     showed and the bearing it implied), not only whether the end state came: the end state came, but a wrong arrow had
+     stood for up to a minute on the way.

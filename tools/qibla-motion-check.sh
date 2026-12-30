@@ -148,6 +148,9 @@ adb("shell", "appops", "set", "2000", "android:mock_location", "allow")
 for p in ("gps", "network"):
     adb("shell", "cmd", "location", "providers", "add-test-provider", p)
     adb("shell", "cmd", "location", "providers", "set-test-provider-enabled", p, "true")
+# Approximate too: Android never holds precise without it, and the app asks for approximate (a fresh emulator once
+# failed here with precise alone, 30 Dec 2026).
+adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
 adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION")
 adb("shell", "cmd", "locale", "set-app-locales", PKG, "--locales", "en")
 adb("shell", "cmd", "uimode", "night", "no"); adb("shell", "settings", "put", "system", "font_scale", "1.0")
@@ -232,6 +235,31 @@ if "magnet" in PARTS:
 
 # ---- moving -------------------------------------------------------------------------------------------------------------
 KAABA = (21.4225, 39.826167)
+def bearing_to_kaaba(lat, lon):
+    p1, p2 = math.radians(lat), math.radians(KAABA[0]); dl = math.radians(KAABA[1] - lon)
+    return math.degrees(math.atan2(math.sin(dl) * math.cos(p2), math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl))) % 360
+
+def arrow_bearing(words):
+    """The bearing an arrow on screen points to: the heading it says plus its turn, the bearing itself when the turn rounds
+    to nothing ("N° from north"), or None when there is no arrow. "You are now facing the Kaaba" gives the heading, which
+    may be up to 4° (QiblaEngine's release) from the arrow: see ARROW_SLACK."""
+    f = facing(words)
+    if f is None: return None
+    if "You are now facing the Kaaba" in words: return f
+    for w in words:
+        m = re.fullmatch(r"Turn (left|right) (\d+)°", w)
+        if m: return (f + (int(m.group(2)) if m.group(1) == "right" else -int(m.group(2)))) % 360
+        m = re.fullmatch(r"(\d+)° from north", w)
+        if m: return int(m.group(1)) % 360
+    return None
+
+def arrow_slack(words):
+    """How far an arrow may be from the true bearing and still be right: 5° by the rule, plus 4° when only "facing" says it."""
+    return 9 if "You are now facing the Kaaba" in words else 5
+
+wrong_arrows = []
+here_bearing = [0.0]
+
 def km(a, b):
     p1, p2 = math.radians(a[0]), math.radians(b[0]); dl = math.radians(b[1] - a[1]); dp = p2 - p1
     h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
@@ -259,7 +287,8 @@ if "move" in PARTS:
         ("Home to London",                         (51.5074, -0.1278), 8, 30,     "hand",   L),
     ]
     want = {
-        "hand": hand,
+        # An arrow counts only when it points the true way from here (within 5°), not an old arrow from the last place.
+        "hand": lambda w: arrow_bearing(w) is not None and abs((arrow_bearing(w) - here_bearing[0] + 180) % 360 - 180) <= arrow_slack(w),
         "nohand": lambda w: not hand(w),
         "nohand_notclose": lambda w: not hand(w) and not close(w) and not haram(w),
         "close": lambda w: not hand(w) and close(w),
@@ -275,8 +304,20 @@ if "move" in PARTS:
             region = "M" if HV is M else "L"; time.sleep(3); open_qibla()
         # The fix is retaken every 20 s, and a search that finds nothing good enough runs up to 30 s, so up to 75 s.
         t0 = time.time(); ok = False; w = []
+        true_bearing = bearing_to_kaaba(lat, lon); here_bearing[0] = true_bearing
         while time.time() - t0 < 75:
             time.sleep(3); w = screen()
+            # What the screen shows meanwhile, every poll (Ali, 30 Dec 2026: what does it show in the seconds after a jump?).
+            # An arrow's bearing is "Facing" plus the turn; more than 5° from the true bearing here is a wrong arrow.
+            seen = arrow_bearing(w)
+            if seen is not None:
+                off = abs((seen - true_bearing + 180) % 360 - 180)
+                wrong = off > arrow_slack(w)
+                if wrong: wrong_arrows.append(f"{name} +{time.time() - t0:.0f}s: arrow {seen}°, true {true_bearing:.0f}°")
+                what = f"arrow to {seen}° (true here {true_bearing:.0f}°, {off:.0f}° off{', WRONG' if wrong else ''})"
+            else:
+                what = "no arrow: " + next((x for x in w if x.startswith(("You are", "Finding", "Getting", "Your position", "Could not", "The compass", "SajdaTime is not"))), "nothing said")[:70]
+            print(f"      +{time.time() - t0:3.0f}s {what}", flush=True)
             if want[expect](w): ok = True; break
         took = time.time() - t0
         shown = "hand" if hand(w) else "haram notice" if haram(w) else "close notice" if close(w) else "no hand"
@@ -304,6 +345,7 @@ if "everyday" in PARTS:
         ("aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)
+        adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
         adb("shell", "pm", "grant" if precise else "revoke", PKG, "android.permission.ACCESS_FINE_LOCATION")
         pose(heading, H_V=HV); time.sleep(2)
         out = adb("shell", "am", "instrument", "-w", "-e", "class", f"{TEST}#{method}",
@@ -316,6 +358,11 @@ if "everyday" in PARTS:
                "passed" if "OK (1 test)" in out else (failed.group(1) if failed else out.strip()[-300:]))
     adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION")
     feeding = True
+
+if "move" in PARTS:
+    # Polls are about 5 s apart (3 s pause, 2.5 s UI dump): an arrow wrong for less than that can be missed.
+    record("move: no arrow more than 5° from the true bearing at any poll", not wrong_arrows,
+           "none" if not wrong_arrows else "; ".join(wrong_arrows[:6]))
 
 passed = sum(1 for _, ok in results if ok)
 print(f"\n{passed} of {len(results)} checks passed")

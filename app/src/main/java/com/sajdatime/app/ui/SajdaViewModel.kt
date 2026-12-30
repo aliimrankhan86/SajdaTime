@@ -252,7 +252,7 @@ data class UiState(
 /** Where the Qibla screen's fresh position stands. FINDING is the default so nothing points before the first answer. */
 enum class QiblaFixStatus { FINDING, HAVE, FAILED, NOT_ALLOWED }
 
-/** How often the Qibla screen checks whether its reading is still good enough. Nothing is read when it is. */
+/** How often the Qibla screen checks whether its reading is still good enough by its age (movement: [QIBLA_MOVE_CHECK_MS]). */
 private const val QIBLA_CHECK_MS = 1_000L
 
 /** A new reading is taken this long before the one in hand would stop being good enough, so the hand does not drop out. */
@@ -260,6 +260,12 @@ private const val QIBLA_LEAD_MS = 8_000L
 
 /** After a search that found nothing good enough, the next try starts this much later, quietly. */
 private const val QIBLA_RETRY_MS = 5_000L
+
+/** While the reading in hand still points, a quick reading this often checks the phone has not moved beyond it (30 Dec 2026). */
+private const val QIBLA_MOVE_CHECK_MS = 5_000L
+
+/** The same check near Makkah, where the position matters most (QiblaRules.approximateCannotPoint). */
+private const val QIBLA_MOVE_CHECK_NEAR_MS = 2_000L
 
 
 class SajdaViewModel(application: Application) : AndroidViewModel(application) {
@@ -808,6 +814,10 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         }
         qiblaFixJob = viewModelScope.launch {
             var lastFailed = false
+            var lastMoveCheck = 0L
+            var movedAt = 0L
+            var movedFrom: com.sajdatime.app.data.QiblaFix? = null
+            var movedTo: com.sajdatime.app.data.QiblaFix? = null
             while (true) {
                 val now = android.os.SystemClock.elapsedRealtime()
                 val held = _state.value.qiblaFix
@@ -815,6 +825,26 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM
                 }
                 if (holds) {
+                    // Still look where the phone is, within QiblaRules.MOVE_CHECK_RADIUS_M of the Kaaba (30 Dec 2026): the ageing
+                    // assumes walking pace for a minute, so with the screen open in a car or on the train an instant jump left
+                    // the old arrow 59° wrong. A newer reading that does not agree (QiblaRules.movedAway) drops the arrow at
+                    // once, and the search below ignores what the phone knew before that reading.
+                    val h = held!!
+                    if (com.sajdatime.app.ui.qibla.QiblaRules.checksMovement(h.coordinates)) {
+                        // Every 2 s near Makkah, where 5 s in a car is 100 m and up to 5° by the Haram; every 5 s further out.
+                        val near = com.sajdatime.app.ui.qibla.QiblaRules.approximateCannotPoint(h.coordinates)
+                        if (now - lastMoveCheck >= if (near) QIBLA_MOVE_CHECK_NEAR_MS else QIBLA_MOVE_CHECK_MS) {
+                            lastMoveCheck = now
+                            val here = locationRepository.qiblaCheck(gps = near, newerThanMs = h.atElapsedMs)
+                            if (here != null && com.sajdatime.app.ui.qibla.QiblaRules.movedAway(h, here)) {
+                                movedAt = here.atElapsedMs
+                                movedFrom = h
+                                movedTo = here
+                                _state.update { it.copy(qiblaFix = null, qiblaFixStatus = QiblaFixStatus.FINDING) }
+                                continue
+                            }
+                        }
+                    }
                     kotlinx.coroutines.delay(QIBLA_CHECK_MS)
                     continue
                 }
@@ -858,12 +888,23 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     },
                     onReading = ::keep,
+                    notBeforeMs = movedAt,
+                    rejects = { r ->
+                        val from = movedFrom
+                        val to = movedTo
+                        from != null && to != null && com.sajdatime.app.ui.qibla.QiblaRules.backAtOld(from, to, r)
+                    },
                 )
                 keep(fix)
                 val good = _state.value.qiblaFix?.let {
                     qiblaVerdict(it).let { v -> v == QiblaGuidance.Verdict.SHOW || v == QiblaGuidance.Verdict.AT_HARAM }
                 } == true
                 lastFailed = !good
+                // A good reading after the move: the guard against the old place has done its work.
+                if (good) {
+                    movedFrom = null
+                    movedTo = null
+                }
                 _state.update {
                     it.copy(
                         qiblaSearching = false,

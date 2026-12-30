@@ -333,7 +333,7 @@ class QiblaEverydayDeviceTest {
             Thread.sleep(200)
         }
         report("INFO, an instant jump with the screen open (not possible on a phone): the Madinah arrow was still shown " +
-            "${stillMadinah / 1000.0} s after it, by design (nothing is read while the reading in hand holds; it is renewed " +
+            "${stillMadinah / 1000.0} s after it, by design (Madinah is beyond QiblaRules.MOVE_CHECK_RADIUS_M, so nothing more is read while the reading in hand holds; it is renewed " +
             "8 s before its age stops it, about 2 minutes after it was taken)")
 
         tap(R.string.nav_times)

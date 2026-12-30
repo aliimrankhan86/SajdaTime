@@ -165,6 +165,7 @@ class LocationRepository(private val context: Context) {
         windowMs: Long,
         goodEnough: (QiblaFix) -> Boolean,
         anchor: QiblaFix?,
+        accept: (QiblaFix) -> Boolean = { true },
         asFix: (Location) -> QiblaFix,
     ): QiblaFix? {
         val settler = com.sajdatime.app.ui.qibla.QiblaRules.Settler(goodEnough, anchor)
@@ -174,7 +175,7 @@ class LocationRepository(private val context: Context) {
                 suspendCancellableCoroutine<Unit> { continuation ->
                     val l = object : android.location.LocationListener {
                         override fun onLocationChanged(location: Location) {
-                            if (location.hasAccuracy() && settler.offer(asFix(location)) && continuation.isActive) {
+                            if (location.hasAccuracy() && asFix(location).let { accept(it) && settler.offer(it) } && continuation.isActive) {
                                 continuation.resume(Unit)
                             }
                         }
@@ -216,6 +217,8 @@ class LocationRepository(private val context: Context) {
      * Precise looking readings are counted at twice their claim (QiblaRules.lone). Only GPS readings may keep their claim by
      * agreeing with the [anchor] (QiblaRules.confirm): a network reading stamped now can come from a Wi-Fi scan taken at
      * the anchor's own spot, since Android throttles scans, so its agreement proves nothing (review, 30 Dec 2026).
+     * After a move was seen: no reading from before [notBeforeMs] (the phone's cache included), and none [rejects] refuses
+     * (QiblaRules.backAtOld), is offered at any step (review, 30 Dec 2026).
      * Nothing is saved: the result lives in the view model's memory.
      */
     @SuppressLint("MissingPermission")
@@ -225,6 +228,8 @@ class LocationRepository(private val context: Context) {
         gpsAtOnce: Boolean = false,
         goodEnough: (QiblaFix) -> Boolean = { false },
         onReading: (QiblaFix) -> Unit = {},
+        notBeforeMs: Long = 0L,
+        rejects: (QiblaFix) -> Boolean = { false },
     ): QiblaFix? {
         if (!hasPermission()) return null
         val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
@@ -241,7 +246,11 @@ class LocationRepository(private val context: Context) {
         val readings = providers
             .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
             .filter { it.hasAccuracy() && ageMs(it) < KNOWN_MAX_MS }
+            // After the phone was seen to move, nothing it knew from before is used again (review, 30 Dec 2026): the old
+            // reading would point the old arrow straight back.
+            .filter { it.elapsedRealtimeNanos / 1_000_000L >= notBeforeMs }
             .map { it.judged() }
+            .filterNot(rejects)
             .toMutableList()
         rules.pick(readings, goodEnough)?.let { known ->
             onReading(known)
@@ -250,6 +259,8 @@ class LocationRepository(private val context: Context) {
         return coroutineScope {
             val first = CompletableDeferred<QiblaFix?>()
             fun offer(fix: QiblaFix) {
+                // A fresh request can still be answered from the provider's cache of the old place (review, 30 Dec 2026).
+                if (fix.atElapsedMs < notBeforeMs || rejects(fix)) return
                 readings += fix
                 onReading(fix)
                 if (goodEnough(fix)) first.complete(fix)
@@ -264,7 +275,9 @@ class LocationRepository(private val context: Context) {
                 launch {
                     // A good ordinary reading ends the search first, and this is cancelled before the GPS is ever asked.
                     if (!gpsAtOnce) ordinary.join()
-                    settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor) { it.asFix() }?.let(::offer)
+                    settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor, accept = { it.atElapsedMs >= notBeforeMs && !rejects(it) }) {
+                        it.asFix()
+                    }?.let(::offer)
                 }
             } else {
                 null
@@ -277,6 +290,52 @@ class LocationRepository(private val context: Context) {
             coroutineContext.cancelChildren()
             // A good reading wins; otherwise the most accurate, which the caller judges and keeps searching after.
             found ?: rules.pick(readings, goodEnough)
+        }
+    }
+
+    /**
+     * One NEW reading while the Qibla screen already points, only to see whether the phone has moved beyond the reading in
+     * hand (QiblaRules.movedAway; 30 Dec 2026). Listens, one reading a second, until a reading newer than [newerThanMs]
+     * comes, so a cached copy of the reading in hand is never taken for a new one (review, 30 Dec 2026). The GPS when [gps]
+     * and precise location is allowed, otherwise the network. Null if none comes within [timeoutMs]. Never saved.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun qiblaCheck(gps: Boolean, newerThanMs: Long, timeoutMs: Long = 4_000): QiblaFix? {
+        if (!hasPermission()) return null
+        val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
+        val precise = hasPrecisePermission()
+        val provider = when {
+            gps && precise && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            else -> return null
+        }
+        var listener: android.location.LocationListener? = null
+        try {
+            return withTimeoutOrNull(timeoutMs) {
+                suspendCancellableCoroutine<QiblaFix?> { continuation ->
+                    val l = object : android.location.LocationListener {
+                        override fun onLocationChanged(location: Location) {
+                            val at = location.elapsedRealtimeNanos / 1_000_000L
+                            if (location.hasAccuracy() && at > newerThanMs && continuation.isActive) {
+                                continuation.resume(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), precise, at))
+                            }
+                        }
+
+                        @Deprecated("Needed below Android 10")
+                        override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) = Unit
+                        override fun onProviderEnabled(p: String) = Unit
+                        override fun onProviderDisabled(p: String) = Unit
+                    }
+                    listener = l
+                    try {
+                        manager.requestLocationUpdates(provider, 1_000L, 0f, l, context.mainLooper)
+                    } catch (_: SecurityException) {
+                        if (continuation.isActive) continuation.resume(null)
+                    }
+                }
+            }
+        } finally {
+            listener?.let { manager.removeUpdates(it) }
         }
     }
 
