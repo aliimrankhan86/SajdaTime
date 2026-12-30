@@ -194,8 +194,18 @@ class QiblaGuidanceDeviceTest {
         noDirection()
         assertEquals(0, count(R.string.qibla_finding_fix))
         compose.mainClock.autoAdvance = true
-        compose.waitUntil(6_000) { count(R.string.qibla_finding_fix) == 1 }
-        // No saved place while it looks (review, 30 Dec 2026): it may be another city. Offered once the search fails.
+        // London is over 240 km from the Kaaba: after the quiet moments the saved place is offered, named (Ali, 30 Dec 2026).
+        compose.waitUntil(6_000) { count(R.string.qibla_finding_saved, "Here") == 1 }
+        assertEquals(1, count(R.string.qibla_use_saved))
+    }
+
+    /** Nearer than 240 km (Jeddah, 73 km) the saved place is not offered while it looks, only once the search fails. */
+    @Test
+    fun nearMakkahTheSavedPlaceIsNotOfferedWhileFinding() {
+        show(Coordinates(21.5433, 39.1728), status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, searching = true)
+        compose.mainClock.advanceTimeBy(QiblaRules.QUIET_MS + 500)
+        compose.waitForIdle()
+        assertEquals(1, count(R.string.qibla_finding_fix))
         assertEquals(0, count(R.string.qibla_use_saved))
     }
 

@@ -42,7 +42,8 @@ enum class LocationSource {
  * very trap [WearSettingsStore.useMakkahUntilLocated] exists to avoid (independent review, 22 Oct 2026).
  */
 fun isRealPlace(coordinates: Coordinates?): Boolean =
-    coordinates != null && coordinates != QiblaEngine.KAABA
+    // Either Makkah point is the fallback, not a real place (review of fab53b0): the phone's fallback is the old point.
+    coordinates != null && !QiblaEngine.isMakkahPoint(coordinates)
 
 /**
  * Whether a location the phone sends becomes the one the watch uses. Automatic follows the phone,
@@ -72,7 +73,7 @@ fun acceptsWatchFix(source: LocationSource?, phoneHasRealPlace: Boolean): Boolea
  */
 fun shownSource(settings: WearSettings): LocationSource? = settings.locationSource ?: when {
     isRealPlace(settings.phoneCoordinates) -> LocationSource.PHONE
-    settings.coordinates == QiblaEngine.KAABA -> LocationSource.MAKKAH
+    settings.coordinates?.let(QiblaEngine::isMakkahPoint) == true -> LocationSource.MAKKAH
     settings.coordinates != null -> LocationSource.WATCH
     else -> null
 }
@@ -91,7 +92,7 @@ sealed interface PlaceLabel {
  */
 fun placeLabel(coordinates: Coordinates?, name: String): PlaceLabel? = when {
     coordinates == null -> null
-    coordinates == QiblaEngine.KAABA -> PlaceLabel.Makkah
+    QiblaEngine.isMakkahPoint(coordinates) -> PlaceLabel.Makkah
     name.isNotBlank() -> PlaceLabel.Named(name)
     else -> PlaceLabel.Unnamed
 }

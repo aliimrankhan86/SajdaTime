@@ -112,4 +112,13 @@ class WearLocationTest {
         assertEquals(PlaceLabel.Makkah, placeLabel(QiblaEngine.KAABA, "Makkah"))
         assertEquals(PlaceLabel.Makkah, placeLabel(QiblaEngine.KAABA, ""))
     }
+
+    /** Review of fab53b0: watches before 1.8.3 and the phone's fallback use the old Makkah point. */
+    @Test
+    fun the_old_makkah_point_is_the_fallback_too_never_a_real_place() {
+        assertFalse(isRealPlace(QiblaEngine.MAKKAH_FALLBACK))
+        assertTrue(acceptsPhoneLocation(null, QiblaEngine.MAKKAH_FALLBACK, current = null))
+        assertFalse(acceptsPhoneLocation(null, QiblaEngine.MAKKAH_FALLBACK, current = Coordinates(53.4808, -2.2426)))
+        assertEquals(PlaceLabel.Makkah, placeLabel(QiblaEngine.MAKKAH_FALLBACK, "Makkah"))
+    }
 }

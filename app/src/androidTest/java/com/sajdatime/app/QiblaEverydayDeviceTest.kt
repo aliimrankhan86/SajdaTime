@@ -279,9 +279,9 @@ class QiblaEverydayDeviceTest {
 
     /**
      * The Ajyad hotel, precise location allowed. The first opening points from a good reading. The second, after the first
-     * reading has aged past use, gets readings of 25 m: alone each counts as 50 m (QiblaRules.lone), too rough this close
-     * (about 42 m is the limit at 970 m), but agreeing with the last trusted one it keeps its 25 m (QiblaRules.confirm). So an
-     * arrow within 3 s here is the anchor working, not a lucky reading.
+     * reading has aged past use, gets readings of 15 m. Within 5 km of the Kaaba a reading keeps twice its claim even when it
+     * agrees with the last trusted one (QiblaRules.amongTowers, review of fab53b0: 25 m readings, 50 m doubled, no longer
+     * point here, where about 42 m is the limit), so the 15 m readings count as 30 m and must stay so.
      */
     @Test
     fun ajyadSecondOpeningPointsWithinThreeSeconds() {
@@ -297,16 +297,16 @@ class QiblaEverydayDeviceTest {
         // phone's last known one have both aged past use (QiblaRules.aged: 2 m/s), so the second opening must ask anew.
         tap(R.string.nav_times)
         paused = true
-        feed(ajyad, 25.0, 25.0)
+        feed(ajyad, 15.0, 15.0)
         Thread.sleep(30_000)
         paused = false
         val second = openQiblaAndWatch(8_000)
         val again = firstArrow(second, bearingFrom(ajyad))
         val claim = model().state.value.qiblaFix?.accuracyM
-        report("Ajyad, second opening 30 s later, readings of 25 m: arrow at ${again ?: "never"} ms, reading in hand claims $claim m; ${timeline(second)}")
+        report("Ajyad, second opening 30 s later, readings of 15 m: arrow at ${again ?: "never"} ms, reading in hand claims $claim m; ${timeline(second)}")
         assertQuietFirst(second, "Ajyad, second opening")
         assertTrue("Ajyad, second opening: an arrow within 3 s, first at $again ms", again != null && again <= 3_000)
-        assertEquals("the 25 m reading kept its claim by agreeing with the anchor", 25.0, claim!!, 0.5)
+        assertEquals("within 5 km the 15 m reading keeps twice its claim, anchor or not", 30.0, claim!!, 0.5)
     }
 
     /**

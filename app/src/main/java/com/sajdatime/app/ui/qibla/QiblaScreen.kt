@@ -291,16 +291,28 @@ private fun QiblaLocated(
         val kaabaMark = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_kaaba_notice)
         when {
             finding && !quietOver -> Unit
-            finding -> Notice(
-                title = nearTitle,
-                brief = stringResource(if (near) R.string.qibla_finding_fix_near else R.string.qibla_finding_fix),
-                details = if (near) stringResource(R.string.qibla_near_why) else null,
-                tone = NoticeTone.QUIET,
-                icon = if (near) kaabaMark else Icons.Outlined.Info,
-                // No "Use saved place" while it looks (review, 30 Dec 2026, reverting the same day's design): with no reading
-                // yet, "far away" cannot be told, and the saved place may be Madinah while the phone is in Makkah. It is
-                // offered once the search fails, in the notice that names the place and says "if you are still there".
-            )
+            finding -> {
+                // "Use saved place" while it looks only when the saved place is over 240 km from the Kaaba, and named (Ali,
+                // 30 Dec 2026, after the review of fab53b0): from there an unknown accuracy still points within 5°, and a
+                // person who is somewhere else, Makkah after Madinah, sees the name is wrong. Nearer, only once the search fails.
+                val offerSaved = !near && blocker == Blocker.FINDING && QiblaRules.offersSavedPlace(state.settings.coordinates)
+                val savedName = state.settings.placeName(context).ifBlank {
+                    state.settings.coordinates?.let { String.format(java.util.Locale.ROOT, "%.2f, %.2f", it.latitude, it.longitude) }.orEmpty()
+                }
+                Notice(
+                    title = nearTitle,
+                    brief = when {
+                        near -> stringResource(R.string.qibla_finding_fix_near)
+                        offerSaved -> stringResource(R.string.qibla_finding_saved, savedName)
+                        else -> stringResource(R.string.qibla_finding_fix)
+                    },
+                    details = if (near) stringResource(R.string.qibla_near_why) else null,
+                    tone = NoticeTone.QUIET,
+                    icon = if (near) kaabaMark else Icons.Outlined.Info,
+                    actionLabel = if (offerSaved) stringResource(R.string.qibla_use_saved) else null,
+                    onAction = if (offerSaved) onUseSaved else null,
+                )
+            }
             blocker == Blocker.UNAVAILABLE -> Notice(
                 brief = stringResource(
                     // Not allowed is not "location off" (30 Dec 2026): the phone's location is on, only this app was refused,

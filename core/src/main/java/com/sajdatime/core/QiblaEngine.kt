@@ -29,6 +29,17 @@ object QiblaEngine {
     val KAABA = Coordinates(latitude = 21.4225, longitude = 39.826167)
 
     /**
+     * The OLD point, kept only as the phone's "no location yet" Makkah fallback (SettingsRepository): the live watch
+     * 1003 (1.7.0) recognises that fallback by comparing coordinates with this exact point, and a watch is not released
+     * with 1.8.3 (review of fab53b0, 30 Dec 2026). Never used for a bearing; the Qibla screen treats the fallback as no
+     * location at all.
+     */
+    val MAKKAH_FALLBACK = Coordinates(latitude = 21.4224779, longitude = 39.8251832)
+
+    /** True for either Makkah point, old or corrected: what a watch must recognise as "the Makkah fallback". */
+    fun isMakkahPoint(at: Coordinates): Boolean = at == KAABA || at == MAKKAH_FALLBACK
+
+    /**
      * Initial great-circle bearing from [from] to the Kaaba, in degrees clockwise from
      * **true** north, normalised to 0..360.
      *

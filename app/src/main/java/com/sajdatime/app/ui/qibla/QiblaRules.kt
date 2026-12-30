@@ -83,10 +83,45 @@ internal object QiblaRules {
      */
     fun confirm(fix: QiblaFix, anchor: QiblaFix?): QiblaFix =
         if (anchor != null && fix.accuracyM < LONE_LIMIT_M && agree(anchor, fix)) {
-            fix.copy(accuracyM = maxOf(fix.accuracyM, anchor.accuracyM))
+            // The anchor is already a judged reading: double only the new one, never the anchor again.
+            amongTowers(fix).let { it.copy(accuracyM = maxOf(it.accuracyM, anchor.accuracyM)) }
         } else {
             lone(fix)
         }
+
+    /**
+     * Within [TOWERS_M] of the Kaaba a confirmed reading keeps the doubled count too (review of fab53b0, 30 Dec 2026): among
+     * the towers two agreeing readings, or one agreeing with the anchor, can share the same reflection, so the bare claim
+     * is never restored there. Further out a confirmed reading keeps its claim, as before.
+     */
+    fun amongTowers(fix: QiblaFix): QiblaFix =
+        if (com.sajdatime.core.QiblaEngine.distanceToKaabaKm(fix.coordinates) * 1000 <= TOWERS_M) lone(fix) else fix
+
+    const val TOWERS_M = 5_000.0
+
+    /**
+     * Without precise location Android blurs the position to about 2 km, whatever accuracy figure it reports, so a reading
+     * is never counted as better than that (review of fab53b0, 30 Dec 2026).
+     */
+    fun honest(fix: QiblaFix): QiblaFix =
+        if (!fix.precise && fix.accuracyM < APPROXIMATE_M) fix.copy(accuracyM = APPROXIMATE_M) else fix
+
+    /**
+     * What the screen keeps when it closes or the app goes to the background: near Makkah nothing (review of fab53b0, 30 Dec
+     * 2026: a taxi across Makkah can outrun the ageing while the screen is closed and nothing is read); elsewhere the
+     * reading, judged by its age next time. The anchor is kept either way.
+     */
+    fun keptOnClose(fix: QiblaFix?): QiblaFix? = fix?.takeUnless { approximateCannotPoint(it.coordinates) }
+
+    /**
+     * While it is finding, "Use saved place" is offered after the quiet time only when the saved place is over
+     * [SAVED_OFFER_KM] from the Kaaba (Ali, 30 Dec 2026), and the notice names it: there an unknown accuracy still points
+     * within 5°, and a person who is not there can see the name is wrong.
+     */
+    fun offersSavedPlace(saved: Coordinates?): Boolean =
+        saved != null && com.sajdatime.core.QiblaEngine.distanceToKaabaKm(saved) > SAVED_OFFER_KM
+
+    const val SAVED_OFFER_KM = 240.0
 
     /**
      * While a search is still running and nothing points yet, the screen stays quiet for [QUIET_MS] and then says only that
@@ -181,18 +216,19 @@ internal object QiblaRules {
         fun offer(fix: QiblaFix): Boolean {
             val current = best
             if (current == null || fix.accuracyM < current.accuracyM) best = fix
-            if (!passes(fix)) {
+            // Among the towers a reading is judged at its doubled count even once confirmed ([amongTowers]).
+            if (!passes(amongTowers(fix))) {
                 lastPassing = null
                 return false
             }
             // One reading that agrees with the last trusted one is as good as two agreeing with each other (30 Dec 2026).
             if (anchor != null && agree(anchor, fix)) {
-                confirmed = fix.copy(accuracyM = maxOf(fix.accuracyM, anchor.accuracyM))
+                confirmed = amongTowers(fix).let { it.copy(accuracyM = maxOf(it.accuracyM, anchor.accuracyM)) }
                 return true
             }
             val previous = lastPassing
             if (previous != null && agree(previous, fix)) {
-                confirmed = fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM))
+                confirmed = amongTowers(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
                 return true
             }
             lastPassing = fix

@@ -157,4 +157,14 @@ class QiblaEngineTest {
         assertEquals(119, QiblaEngine.wholeDegrees(118.5))
         assertEquals(118, QiblaEngine.wholeDegrees(118.49))
     }
+
+    /** Review of fab53b0: the live watch 1003 knows the phone's Makkah fallback only by the old point, exactly. */
+    @Test
+    fun the_makkah_fallback_is_the_old_point_and_both_points_count_as_makkah() {
+        assertEquals(21.4224779, QiblaEngine.MAKKAH_FALLBACK.latitude, 0.0)
+        assertEquals(39.8251832, QiblaEngine.MAKKAH_FALLBACK.longitude, 0.0)
+        assertTrue(QiblaEngine.isMakkahPoint(QiblaEngine.MAKKAH_FALLBACK))
+        assertTrue(QiblaEngine.isMakkahPoint(QiblaEngine.KAABA))
+        assertFalse(QiblaEngine.isMakkahPoint(Coordinates(21.4155, 39.8320))) // the Ajyad hotel is a real place
+    }
 }

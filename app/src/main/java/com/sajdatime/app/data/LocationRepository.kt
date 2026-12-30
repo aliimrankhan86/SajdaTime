@@ -234,8 +234,9 @@ class LocationRepository(private val context: Context) {
         if (!hasPermission()) return null
         val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
         val precise = hasPrecisePermission()
-        fun Location.asFix() = QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L)
         val rules = com.sajdatime.app.ui.qibla.QiblaRules
+        // Never better than Android's own 2 km blur without precise location (QiblaRules.honest, review of fab53b0).
+        fun Location.asFix() = rules.honest(QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L))
         fun Location.judged() = asFix().let { if (provider == LocationManager.GPS_PROVIDER) rules.confirm(it, anchor) else rules.lone(it) }
         val providers = buildList {
             add(LocationManager.GPS_PROVIDER)
@@ -249,8 +250,9 @@ class LocationRepository(private val context: Context) {
             // After the phone was seen to move, nothing it knew from before is used again (review, 30 Dec 2026): the old
             // reading would point the old arrow straight back.
             .filter { it.elapsedRealtimeNanos / 1_000_000L >= notBeforeMs }
+            // The old-place guard is for network readings only (review of fab53b0): a GPS fix is taken now, not from a scan.
+            .filter { it.provider == LocationManager.GPS_PROVIDER || !rejects(it.judged()) }
             .map { it.judged() }
-            .filterNot(rejects)
             .toMutableList()
         rules.pick(readings, goodEnough)?.let { known ->
             onReading(known)
@@ -258,9 +260,10 @@ class LocationRepository(private val context: Context) {
         }
         return coroutineScope {
             val first = CompletableDeferred<QiblaFix?>()
-            fun offer(fix: QiblaFix) {
-                // A fresh request can still be answered from the provider's cache of the old place (review, 30 Dec 2026).
-                if (fix.atElapsedMs < notBeforeMs || rejects(fix)) return
+            fun offer(fix: QiblaFix, gps: Boolean) {
+                // A fresh request can still be answered from the provider's cache of the old place (review, 30 Dec 2026); the
+                // old-place guard is for network readings only (review of fab53b0).
+                if (fix.atElapsedMs < notBeforeMs || (!gps && rejects(fix))) return
                 readings += fix
                 onReading(fix)
                 if (goodEnough(fix)) first.complete(fix)
@@ -269,15 +272,15 @@ class LocationRepository(private val context: Context) {
             // Shorter when the GPS waits for it, so the whole search stays near half a minute (review round 3).
             val ordinaryWait = if (useGps && !gpsAtOnce) ORDINARY_WAIT_BEFORE_GPS_MS else timeoutMs
             val ordinary = launch {
-                withTimeoutOrNull(ordinaryWait) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.let { offer(it.judged()) }
+                withTimeoutOrNull(ordinaryWait) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.let { offer(it.judged(), it.provider == LocationManager.GPS_PROVIDER) }
             }
             val gps = if (useGps) {
                 launch {
                     // A good ordinary reading ends the search first, and this is cancelled before the GPS is ever asked.
                     if (!gpsAtOnce) ordinary.join()
-                    settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor, accept = { it.atElapsedMs >= notBeforeMs && !rejects(it) }) {
+                    settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor, accept = { it.atElapsedMs >= notBeforeMs }) {
                         it.asFix()
-                    }?.let(::offer)
+                    }?.let { offer(it, gps = true) }
                 }
             } else {
                 null
@@ -317,7 +320,9 @@ class LocationRepository(private val context: Context) {
                         override fun onLocationChanged(location: Location) {
                             val at = location.elapsedRealtimeNanos / 1_000_000L
                             if (location.hasAccuracy() && at > newerThanMs && continuation.isActive) {
-                                continuation.resume(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), precise, at))
+                                continuation.resume(
+                                    com.sajdatime.app.ui.qibla.QiblaRules.honest(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), precise, at)),
+                                )
                             }
                         }
 

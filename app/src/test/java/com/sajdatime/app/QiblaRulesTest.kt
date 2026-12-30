@@ -79,21 +79,22 @@ class QiblaRulesTest {
 
     @Test
     fun `the settler stops only on two passing readings in a row that agree`() {
+        // At the hotel, within 5 km of the Kaaba, a reading passes only at twice its claim (review of fab53b0).
         val settler = QiblaRules.Settler(shows)
         assertFalse(settler.offer(at(120.0, 1)))
-        assertFalse(settler.offer(at(35.0, 2))) // passes, but alone
+        assertFalse(settler.offer(at(18.0, 2))) // passes (36 m), but alone
         assertFalse(settler.offer(at(60.0, 3))) // fails: the run is broken
-        assertFalse(settler.offer(at(30.0, 4)))
-        assertTrue(settler.offer(at(32.0, 5))) // second passing reading in a row, same place
-        assertEquals(32.0, settler.result()!!.accuracyM, 0.0) // carries the larger of the two errors
+        assertFalse(settler.offer(at(16.0, 4)))
+        assertTrue(settler.offer(at(17.0, 5))) // second passing reading in a row, same place
+        assertEquals(34.0, settler.result()!!.accuracyM, 0.0) // twice the larger of the two errors
     }
 
     @Test
     fun `two passing readings that disagree do not confirm each other`() {
         val settler = QiblaRules.Settler(shows)
-        assertFalse(settler.offer(at(30.0, 1)))
-        assertFalse(settler.offer(at(30.0, 2, moved(150.0)))) // 150 m apart, more than 30 + 30
-        assertTrue(settler.offer(at(30.0, 3, moved(150.0)))) // the later pair agrees
+        assertFalse(settler.offer(at(15.0, 1)))
+        assertFalse(settler.offer(at(15.0, 2, moved(100.0)))) // 100 m apart, more than 15 + 15
+        assertTrue(settler.offer(at(15.0, 3, moved(100.0)))) // the later pair agrees
     }
 
     @Test
@@ -138,12 +139,15 @@ class QiblaRulesTest {
     }
 
     @Test
-    fun `the 24 Dec hotel case, indoors about 1 km from the Kaaba, points once two readings under about 40 m agree`() {
+    fun `the 24 Dec hotel case, indoors about 1 km from the Kaaba, points once two readings under about 21 m agree`() {
+        // Since the review of fab53b0 a confirmed reading within 5 km keeps twice its claim: the 38 m indoor readings of
+        // 24 Dec no longer point (76 m), two of about 20 m do (40 m, inside the 43 m the 5 degree rule allows here).
         val settler = QiblaRules.Settler(shows)
         assertFalse(settler.offer(at(120.0, 1)))
-        assertFalse(settler.offer(at(60.0, 2)))
-        assertFalse(settler.offer(at(38.0, 3)))
-        assertTrue(settler.offer(at(36.0, 4)))
+        assertFalse(settler.offer(at(38.0, 2)))
+        assertFalse(settler.offer(at(36.0, 3)))
+        assertFalse(settler.offer(at(20.0, 4)))
+        assertTrue(settler.offer(at(19.0, 5)))
         assertTrue(shows(settler.result()!!))
     }
 
@@ -215,7 +219,8 @@ class QiblaRulesTest {
     fun `a reading that agrees with the last trusted one keeps its claim, one that does not is counted twice`() {
         val anchor = QiblaFix(Coordinates(21.4155, 39.8320), 15.0, true, 0L)
         val wifi = QiblaFix(Coordinates(21.41565, 39.83205), 20.0, true, 600_000L) // about 17 m away
-        assertEquals(20.0, QiblaRules.confirm(wifi, anchor).accuracyM, 1e-9)
+        // Within 5 km of the Kaaba the doubled count stays even when it agrees (review of fab53b0): 2 x 20, not 20.
+        assertEquals(40.0, QiblaRules.confirm(wifi, anchor).accuracyM, 1e-9)
         val elsewhere = QiblaFix(Coordinates(21.4165, 39.8320), 20.0, true, 600_000L) // about 110 m away
         assertEquals(40.0, QiblaRules.confirm(elsewhere, anchor).accuracyM, 1e-9)
         assertEquals(40.0, QiblaRules.confirm(wifi, null).accuracyM, 1e-9)
@@ -228,7 +233,8 @@ class QiblaRulesTest {
         val anchor = QiblaFix(Coordinates(21.4155, 39.8320), 15.0, true, 0L)
         val settler = QiblaRules.Settler({ it.accuracyM < 30.0 }, anchor)
         assertTrue(settler.offer(QiblaFix(Coordinates(21.41555, 39.83202), 12.0, true, 1_000L)))
-        assertEquals(15.0, settler.confirmed!!.accuracyM, 1e-9)
+        // Within 5 km: the new reading at twice its claim (24 m) against the anchor's judged 15 m (review of fab53b0).
+        assertEquals(24.0, settler.confirmed!!.accuracyM, 1e-9)
         val fresh = QiblaRules.Settler({ it.accuracyM < 30.0 }) // no anchor: two agreeing readings, as before
         assertFalse(fresh.offer(QiblaFix(Coordinates(21.41555, 39.83202), 12.0, true, 1_000L)))
     }
@@ -344,5 +350,61 @@ class QiblaRulesTest {
         assertTrue(QiblaRules.checksMovement(Coordinates(21.5433, 39.1728))) // Jeddah
         assertFalse(QiblaRules.checksMovement(Coordinates(24.4672, 39.6111))) // Madinah, about 340 km
         assertFalse(QiblaRules.checksMovement(Coordinates(51.5074, -0.1278))) // London
+    }
+
+    // Review of fab53b0, 30 Dec 2026.
+    @Test
+    fun the_phone_default_stays_the_old_point_the_live_watch_knows() {
+        fun field(name: String) = com.sajdatime.app.data.SettingsRepository::class.java.getDeclaredField(name)
+            .apply { isAccessible = true }.getDouble(null)
+        assertEquals(QiblaEngine.MAKKAH_FALLBACK.latitude, field("DEFAULT_LATITUDE"), 0.0)
+        assertEquals(QiblaEngine.MAKKAH_FALLBACK.longitude, field("DEFAULT_LONGITUDE"), 0.0)
+    }
+
+    @Test
+    fun within_5_km_two_agreeing_gps_readings_keep_the_doubled_count() {
+        val settler = QiblaRules.Settler(passes = { true })
+        assertFalse(settler.offer(QiblaFix(ajyadHotel, 10.0, precise = true, atElapsedMs = 1_000)))
+        assertTrue(settler.offer(QiblaFix(ajyadHotel, 10.0, precise = true, atElapsedMs = 2_000)))
+        assertEquals(20.0, settler.confirmed!!.accuracyM, 0.0)
+    }
+
+    @Test
+    fun beyond_5_km_two_agreeing_gps_readings_keep_their_claim() {
+        val aziziyahHere = Coordinates(21.4100, 39.8840)
+        val settler = QiblaRules.Settler(passes = { true })
+        settler.offer(QiblaFix(aziziyahHere, 10.0, precise = true, atElapsedMs = 1_000))
+        assertTrue(settler.offer(QiblaFix(aziziyahHere, 10.0, precise = true, atElapsedMs = 2_000)))
+        assertEquals(10.0, settler.confirmed!!.accuracyM, 0.0)
+    }
+
+    @Test
+    fun within_5_km_agreeing_with_the_anchor_doubles_the_new_reading_never_the_anchor_again() {
+        val anchor = QiblaFix(ajyadHotel, 20.0, precise = true, atElapsedMs = 1_000) // already a judged, doubled reading
+        assertEquals(20.0, QiblaRules.confirm(QiblaFix(ajyadHotel, 10.0, precise = true, atElapsedMs = 2_000), anchor).accuracyM, 0.0)
+        assertEquals(30.0, QiblaRules.confirm(QiblaFix(ajyadHotel, 15.0, precise = true, atElapsedMs = 2_000), anchor).accuracyM, 0.0)
+    }
+
+    @Test
+    fun without_precise_location_a_reading_is_never_better_than_2_km() {
+        assertEquals(2_000.0, QiblaRules.honest(QiblaFix(ajyadHotel, 30.0, precise = false, atElapsedMs = 0)).accuracyM, 0.0)
+        assertEquals(30.0, QiblaRules.honest(QiblaFix(ajyadHotel, 30.0, precise = true, atElapsedMs = 0)).accuracyM, 0.0)
+        assertEquals(3_000.0, QiblaRules.honest(QiblaFix(ajyadHotel, 3_000.0, precise = false, atElapsedMs = 0)).accuracyM, 0.0)
+    }
+
+    @Test
+    fun near_makkah_a_reading_is_dropped_when_the_screen_closes_elsewhere_kept() {
+        assertNull(QiblaRules.keptOnClose(QiblaFix(ajyadHotel, 10.0, precise = true, atElapsedMs = 0)))
+        val london = QiblaFix(Coordinates(51.5074, -0.1278), 2_000.0, precise = false, atElapsedMs = 0)
+        assertEquals(london, QiblaRules.keptOnClose(london))
+        assertNull(QiblaRules.keptOnClose(null))
+    }
+
+    @Test
+    fun the_saved_place_is_offered_while_finding_only_beyond_240_km() {
+        assertTrue(QiblaRules.offersSavedPlace(Coordinates(51.5074, -0.1278))) // London
+        assertTrue(QiblaRules.offersSavedPlace(Coordinates(24.4672, 39.6111))) // Madinah, about 340 km
+        assertFalse(QiblaRules.offersSavedPlace(Coordinates(21.5433, 39.1728))) // Jeddah, about 73 km
+        assertFalse(QiblaRules.offersSavedPlace(null))
     }
 }

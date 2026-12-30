@@ -705,7 +705,8 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         val coordinates = _state.value.settings.coordinates
         if (!visible || coordinates == null) {
             qiblaFixJob?.cancel()
-            // The reading is kept in memory and judged by its age next time (30 Dec 2026), so reopening points at once.
+            // The reading is kept in memory and judged by its age next time (30 Dec 2026), so reopening points at once; near
+            // Makkah it is dropped (closedQibla).
             // "Use saved place" and how the last search ended are for this visit only, so the next opening does not flash
             // an old "could not read" before its own search starts (review, 30 Dec 2026).
             _state.update { it.copy(compassHeading = null, qiblaUseSaved = false).closedQibla() }
@@ -929,17 +930,27 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             compassJob?.cancel()
             qiblaFixJob?.cancel()
-            // Back in front the phone may be somewhere else (a taxi across Makkah): the reading is kept but judged by its age
-            // (QiblaRules.aged), which a taxi ride outgrows; a "use saved place" choice is not kept (review round 3).
+            // Back in front the phone may be somewhere else (a taxi across Makkah): near Makkah the reading is dropped
+            // (closedQibla), elsewhere kept and judged by its age; a "use saved place" choice is not kept (review round 3).
             _state.update { it.copy(compassHeading = null, qiblaUseSaved = false).closedQibla() }
         }
     }
 
-    private fun UiState.closedQibla() = copy(
-        qiblaSearching = false,
-        qiblaSearchFailed = false,
-        qiblaFixStatus = if (qiblaFixStatus == QiblaFixStatus.FAILED) QiblaFixStatus.FINDING else qiblaFixStatus,
-    )
+    private fun UiState.closedQibla(): UiState {
+        // Near Makkah the reading is not carried past a closed screen or the background (QiblaRules.keptOnClose, review of
+        // fab53b0); the anchor (qiblaAnchor) is kept, so a hotel guest's next opening still confirms quickly.
+        val kept = com.sajdatime.app.ui.qibla.QiblaRules.keptOnClose(qiblaFix)
+        return copy(
+            qiblaFix = kept,
+            qiblaSearching = false,
+            qiblaSearchFailed = false,
+            qiblaFixStatus = when {
+                qiblaFixStatus == QiblaFixStatus.FAILED -> QiblaFixStatus.FINDING
+                kept == null && qiblaFixStatus == QiblaFixStatus.HAVE -> QiblaFixStatus.FINDING
+                else -> qiblaFixStatus
+            },
+        )
+    }
 
     override fun onCleared() {
         super.onCleared()
