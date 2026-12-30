@@ -310,6 +310,34 @@ class QiblaEverydayDeviceTest {
     }
 
     /**
+     * Final review, 30 Dec 2026: near Makkah the reading is dropped when the screen closes, but Android's last known GPS
+     * position still holds it. 3 km south of the Kaaba, closed for 40 s with no new readings (a taxi ride), the reopened
+     * screen must not point from that cached reading: no arrow until a fresh one comes.
+     */
+    @Test
+    fun nearMakkahAClosedScreenDoesNotPointFromTheCachedReading() {
+        fieldSetFor("makkah")
+        val south3km = Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        feed(south3km, 10.0, 30.0)
+        launchAt(south3km)
+        val first = openQiblaAndWatch(30_000)
+        assertTrue("3 km: an arrow on the first opening", firstArrow(first, bearingFrom(south3km)) != null)
+        // Paused before the close, so no reading lands after it (one in flight would be newer than the close, and rightly used).
+        paused = true
+        Thread.sleep(1_500)
+        tap(R.string.nav_times)
+        Thread.sleep(40_000)
+        val again = openQiblaAndWatch(8_000)
+        val arrow = again.firstOrNull { s -> arrowBearing(s.texts) != null }
+        report("3 km, reopened after 40 s closed with no new readings: ${if (arrow == null) "no arrow" else "an arrow at ${arrow.atMs} ms"}; ${timeline(again)}")
+        paused = false
+        assertTrue("an arrow from the cached, dropped reading at ${arrow?.atMs} ms: ${arrow?.texts}", arrow == null)
+        // Not a hollow pass: with fresh readings again the arrow comes back, so the compass and the screen were ready.
+        val fresh = openWatchFor(20_000)
+        assertTrue("3 km: an arrow once fresh readings come again", firstArrow(fresh, bearingFrom(south3km)) != null)
+    }
+
+    /**
      * Madinah, then Makkah. A phone cannot cover the 340 km in seconds, and the rule ages a kept reading at airliner speed
      * (250 m/s after a minute), so the jump here is given the time it takes the Madinah reading to age past use (about two
      * minutes there; a train takes two and a half hours). Every arrow after the jump must point from Makkah, never from Madinah.

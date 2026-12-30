@@ -83,11 +83,16 @@ internal object QiblaRules {
      */
     fun confirm(fix: QiblaFix, anchor: QiblaFix?): QiblaFix =
         if (anchor != null && fix.accuracyM < LONE_LIMIT_M && agree(anchor, fix)) {
-            // The anchor is already a judged reading: double only the new one, never the anchor again.
-            amongTowers(fix).let { it.copy(accuracyM = maxOf(it.accuracyM, anchor.accuracyM)) }
+            // The anchor is already a judged reading: double only the new one, never the anchor again. And never worse than
+            // the new reading counted alone (final review, 30 Dec 2026): a rough anchor must not pin a good reading down.
+            anchored(fix, anchor)
         } else {
             lone(fix)
         }
+
+    /** A reading confirmed by the [anchor]: the larger of the two counts, but never worse than the reading alone ([lone]). */
+    fun anchored(fix: QiblaFix, anchor: QiblaFix): QiblaFix =
+        fix.copy(accuracyM = minOf(lone(fix).accuracyM, maxOf(amongTowers(fix).accuracyM, anchor.accuracyM)))
 
     /**
      * Within [TOWERS_M] of the Kaaba a confirmed reading keeps the doubled count too (review of fab53b0, 30 Dec 2026): among
@@ -221,10 +226,14 @@ internal object QiblaRules {
                 lastPassing = null
                 return false
             }
-            // One reading that agrees with the last trusted one is as good as two agreeing with each other (30 Dec 2026).
+            // One reading that agrees with the last trusted one is as good as two agreeing with each other (30 Dec 2026), and it
+            // stops the listening only if what it confirms still passes (final review, 30 Dec 2026).
             if (anchor != null && agree(anchor, fix)) {
-                confirmed = amongTowers(fix).let { it.copy(accuracyM = maxOf(it.accuracyM, anchor.accuracyM)) }
-                return true
+                val anchoredFix = anchored(fix, anchor)
+                if (passes(anchoredFix)) {
+                    confirmed = anchoredFix
+                    return true
+                }
             }
             val previous = lastPassing
             if (previous != null && agree(previous, fix)) {

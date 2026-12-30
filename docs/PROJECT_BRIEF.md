@@ -1,4 +1,4 @@
-# SajdaTime: project brief (snapshot 30 Dec 2026 evening; 1.8.2 is LIVE; 1.8.3 tested on the emulator and the S23, waiting for a final review and Ali's merges)
+# SajdaTime: project brief (snapshot 30 Dec 2026 late; 1.8.2 is LIVE; 1.8.3 final code tested on the emulator and the Xiaomi; the S23 final test and Ali's merges still to come)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
@@ -22,7 +22,14 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **S23 Ultra (30 Dec, hands off, test copy only, then removed):** away from metal the arrow showed 2.4 s after opening the
   Qibla tab, its bearing equal to an independent calculation (118.479°), the heading equal to the phone's compass; the
   short Allahu Akbar played through a real prayer notification (9.5 s). Not checked: the movement check on a moving phone.
-- **Next:** an independent review of the final commit, then Ali's merges.
+- **30 Dec, late:** an independent review asked for seven more safety fixes (all in; the Makkah fallback point kept for the
+  live watch; no arrow carried past a closed screen near Makkah; stricter counting within 5 km of the Kaaba, so a hotel room
+  near the Haram needs a better GPS reading to point). The Xiaomi passed on the final build: arrow within about 3 s, bearing
+  equal to an independent calculation, no false calibrating, both new sounds as alarm and notification, battery saver, screen
+  off. A last review then found that near Makkah a closed screen (or the app swiped away) could still point from
+  Android's cached reading on reopening; fixed, reviewed again, and tested on the emulator: every check passes, and each
+  new check fails without its fix (the Xiaomi's UK results are unaffected). **Next:** the S23 final test on the
+  final build, then Ali's merges (only when he says).
 - **Then Ali:** Merge PR 31, 32, 30, 29 in that order, then upload the bundle and Submit in Play Console (Data safety: one
   question about precise location, answered at that screen).
 

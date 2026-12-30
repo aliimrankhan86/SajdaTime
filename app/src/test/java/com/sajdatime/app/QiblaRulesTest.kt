@@ -407,4 +407,28 @@ class QiblaRulesTest {
         assertFalse(QiblaRules.offersSavedPlace(Coordinates(21.5433, 39.1728))) // Jeddah, about 73 km
         assertFalse(QiblaRules.offersSavedPlace(null))
     }
+
+    // Final review, 30 Dec 2026: a rough anchor must not make a good reading count worse than it would alone.
+    @Test
+    fun a_rough_anchor_never_makes_a_good_reading_count_worse_than_alone() {
+        val anchor = QiblaFix(ajyadHotel, 40.0, precise = true, atElapsedMs = 1_000)
+        assertEquals(20.0, QiblaRules.confirm(QiblaFix(ajyadHotel, 10.0, precise = true, atElapsedMs = 2_000), anchor).accuracyM, 0.0)
+        val settler = QiblaRules.Settler(passes = { it.accuracyM <= 45.0 }, anchor = QiblaFix(ajyadHotel, 60.0, precise = true, atElapsedMs = 1_000))
+        assertTrue(settler.offer(QiblaFix(ajyadHotel, 20.0, precise = true, atElapsedMs = 2_000)))
+        assertEquals(40.0, settler.confirmed!!.accuracyM, 0.0) // 2 x 20, not the anchor's 60
+    }
+
+    // Beyond 5 km, where the anchor can still help: a rough anchor caps at the reading alone, and an anchored result that
+    // fails keeps the GPS listening (before, one agreeing reading stopped it with the anchor's 60 m).
+    @Test
+    fun beyond_five_km_a_rough_anchor_caps_at_alone_and_a_failing_result_keeps_listening() {
+        val north10km = Coordinates(QiblaEngine.KAABA.latitude + 10_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        fun at(m: Double, t: Long) = QiblaFix(north10km, m, precise = true, atElapsedMs = t)
+        assertEquals(30.0, QiblaRules.confirm(at(20.0, 2_000), at(30.0, 1_000)).accuracyM, 0.0) // the anchor helps: 30, not 40
+        assertEquals(40.0, QiblaRules.confirm(at(20.0, 2_000), at(60.0, 1_000)).accuracyM, 0.0) // capped at alone, not 60
+        val settler = QiblaRules.Settler(passes = { it.accuracyM <= 30.0 }, anchor = at(60.0, 1_000))
+        assertFalse(settler.offer(at(20.0, 2_000))) // anchored 40 m fails: keep listening
+        assertTrue(settler.offer(at(20.0, 3_000))) // two agreeing readings
+        assertEquals(20.0, settler.confirmed!!.accuracyM, 0.0)
+    }
 }

@@ -53,11 +53,12 @@ other prayer settings.</p>
 location. To do that it asks for the <strong>approximate location</strong> permission
 (<code>ACCESS_COARSE_LOCATION</code>). It reads your location only while the app is open,
 never in the background.</p>
-<p><strong>Precise location, asked for only near Makkah, for the Qibla (from version 1.8.3).</strong> An approximate
+<p><strong>Precise location, asked for only in the region around Makkah, for the Qibla (from version 1.8.3).</strong> An approximate
 position can be a couple of kilometres out. Far from Makkah that makes no real difference to the
 Qibla, but close to the Kaaba it could turn the direction the wrong way. So when you open the Qibla
 screen and the approximate position is too rough to point the way from where you are (with a current
-approximate position, that means within about 45 km of the Kaaba), the app offers to use your
+approximate position, that means within about 45 km of the Kaaba; if it could not find your position and you choose your
+saved place instead, within about 230 km of it), the app offers to use your
 <strong>precise location</strong> (<code>ACCESS_FINE_LOCATION</code>). While the Qibla screen is open
 and the app is in front, it uses the position your phone already has when that is recent enough, and reads a new one
 when it is not (the precise one only when the approximate one is not good enough). Within about 300 km of the Kaaba it

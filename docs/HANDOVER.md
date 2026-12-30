@@ -2758,6 +2758,40 @@ Sunni or Shia, and the madhab).
      is made in `LocationRepository`).
   7. Notes corrected (the anchor, the 25 m everyday case, the default point); the privacy page now says that once precise
      location is allowed Android may give precise readings whenever the Qibla screen is open.
+- **Final review of a024778, 30 Dec 2026 late (Opus reviewer over everything after fab53b0; verdict "not safe to merge yet",
+  then fixed):**
+  1. HIGH, fixed: the reading dropped on close near Makkah (item 2 above) came straight back on reopening from Android's
+     last known GPS position, which the 2 s movement check keeps fresh with that very reading. Worked case: 3 km from the
+     Kaaba, a 10 m reading, a taxi at 12 m/s, reopened 40 s later: shown, 9.1° out. Fix: `SajdaViewModel.qiblaDroppedAt`,
+     set when `keptOnClose` drops a reading; the next search passes `notBeforeMs = max(movedAt, qiblaDroppedAt)`, so no
+     reading from before the close is used, cache included. Its own review found the same reading coming back after the app
+     was swiped away or killed (a new view model, no drop time): near Makkah (`approximateCannotPoint`) the search now also
+     takes no reading from before the view model started (`nearMakkahNotBeforeMs = qiblaBornAt`), neither from the cache
+     nor from a fresh request that Android answers from its cache (up to about 10 s old; `tooOld` in `qiblaFix`, found by
+     the second review of the fix); only there, since
+     far away an approximate user's cached position is all Android gives for up to 10 minutes. Checked by the motion
+     script's "a new process 3 km out" step. Test: `QiblaEverydayDeviceTest
+     .nearMakkahAClosedScreenDoesNotPointFromTheCachedReading` (3 km south, feeder paused 40 s through the reopen; in the
+     motion script's everyday part; it pauses the feeder before the close and asserts the arrow returns with fresh
+     readings, so it cannot pass hollow). Without the fix it fails (an arrow at 220 ms); with it, no arrow.
+     Left as is (LOW): a reading taken after the close (another app's, or the GPS chip's last fix) is still used, aged at
+     walking pace. The movement check starts at once on reopening but needs a newer GPS fix (it waits up to 4 s, then tries
+     every 2 s); indoors with no new fix that arrow stays until its age stops it. Refusing everything before the reopen
+     would cost the hotel guest's quick second opening.
+  2. MEDIUM (safe side), fixed: `confirm` and the Settler gave `max(new, anchor)` (the new reading doubled within 5 km),
+     worse than the reading alone when the anchor was more than twice as rough, and the Settler stopped listening even when
+     that failed. Now `QiblaRules.anchored` = `min(lone(new), max(amongTowers(new), anchor))`, and the Settler stops on an
+     anchor match only if the result passes. Within 5 km this equals the reading alone (the anchor adds nothing there,
+     item 3 of the fab53b0 review); the stop guard can only fire beyond 5 km. Unit tests: at Ajyad a 40 m anchor and a 10 m
+     reading count 20 m; 10 km out a 30 m anchor helps (20 m counts 30), a 60 m anchor caps at alone (40), and a failing
+     anchored result keeps the GPS listening (the old code stopped with 60 m).
+  3. LOW, recorded not fixed: `keptOnClose` drops only where an approximate position cannot point (about 46 km). On the
+     Haramain train (83 m/s), between about 46 and 64 km, a reopen within about 68 s can show an arrow up to about 7° out
+     until the first movement check (2 s near, 5 s within 300 km). Possible before this work too; the movement check narrows
+     it. Widening the drop to 300 km would cost every Jeddah user an arrow on each reopen; not done without Ali.
+  4. Notes corrected (this block's title, "Next", "Not tested", the brief).
+  5. Privacy page: precise location can also be asked after a failed search when "Use saved place" is chosen with a saved
+     place within about 230 km (its accuracy is unknown, counted 10 km); the page now says so.
 - **Emulator and machine checks, 30 Dec 2026 (API 36 emulator `sajda`, debug build; steps 3 and 3b on the code BEFORE the
   everyday merge, so they are repeated on the combined code before release):**
   - Bearings shown against hand calculation (great circle to 21.4225, 39.826167): Ajyad hotel 322° (322.2), Aziziyah 283°,
@@ -6612,9 +6646,19 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 30 Dec 2026, night: 1.8.3 (16) with the seven fixes from the independent review of fab53b0, retested on the emulator; Xiaomi checks under way; final Qibla test on both phones waits for Ali; NO merges until Ali says. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 30 Dec 2026, late: 1.8.3 (16) final code = the "final review" commit (two fixes after a024778). Emulator PASS on it; Xiaomi PASS on a024778; the S23 final test (and a Xiaomi recheck) on the final commit still to do. NO merges until Ali says. NOT released. 1.8.2 is live
 
-**Latest (30 Dec 2026, night):** the independent review of fab53b0 asked for seven fixes (§5.47 "Independent review of fab53b0");
+**Latest (30 Dec 2026, late):** a last independent review (Opus) of everything after fab53b0 found one real gap and one
+safe-side fault, both fixed and tested (§5.47 "Final review of a024778"): (1) near Makkah the reading dropped on close came
+straight back from Android's own last known GPS position on reopening, so after a taxi ride the old arrow could show at once
+(about 9° out at 3 km); now the next search takes no reading from before the close, and near Makkah none from before the
+app started (the same reading came back after the app was swiped away or killed; found by the review of the fix). A new
+device test and a new motion script check reproduce both (an arrow 0.2 s after reopening without the fix; none with it).
+(2) A reading agreeing with a rough anchor could count worse than alone; now never. Results on the final code: see
+"Checked" below and §5.47. The Xiaomi results below are on a024778; nothing a phone in the UK shows changes (the drops act
+only within about 46 km of the Kaaba, and the anchor cap only when an anchor is rougher than twice the new reading).
+
+**Earlier the same night:** the independent review of fab53b0 asked for seven fixes (§5.47 "Independent review of fab53b0");
 all are in, Fable reviewed them (code correct and complete), and on the emulator the full device suite passes 127 of 127 and
 `tools/qibla-motion-check.sh` 32 of 32; unit tests core 321, app 427, wear 28, lint 0 errors. Consequence to know: within 5 km
 of the Kaaba a reading now keeps twice its claim even when confirmed, so at the Ajyad hotel a GPS reading must claim about
@@ -6641,6 +6685,16 @@ review fixes do not touch what was tested here), Play copy 15 untouched:**
 - The screen-off test locked the phone: HyperOS ignored a 10 minute `lock_screen_lock_after_timeout` (removed again). Settings
   as Ali had them (screen timeout 60 s, battery saver off, rotation, font 1.0, dark mode); stay awake left ON on purpose for
   the final test, to be switched off at the end with the test copy removed.
+- **Final Qibla test on the Xiaomi, final build (a024778 app code; installed through the phone's installer, Play Protect scan
+  "looks safe", Mi Protect scan), 30 Dec 2026 late:** the chip stayed uncalibrated after a figure of eight with no app using
+  the compass; a second figure of eight WITH the Qibla screen open calibrated it (lesson 214). Then: **arrow at the first
+  screen read, 3.5 s after opening from cold and 2.6 s on reopening** (a read takes about 2.5 s); **no calibrating notice in
+  20 reads over a minute** (field about 41 µT); a fresh reading of 23 m; **bearing 118.479°, equal to an independent
+  calculation**; heading equal to the raw sensor (0.00°); the Kaaba mark 0.4 px from where the sensor puts it (2° is 12 px);
+  the screen stays upright. Then both test packages removed, the installer file deleted, stay awake off, screen timeout back
+  to 60 s, every setting as Ali had it; Play copy 1.8.2 (15), last updated 17 Dec 2026, untouched.
+- **Still to do: the S23 final Qibla test on the final build** (one cable; Ali has the S23 with him). Same steps: sideload copy
+  only, field first, arrow time, bearing, reopen, no false calibrating; then remove the test copy and turn stay awake off.
 
 
 **What is true now (30 Dec 2026, one session; the second Mac session that made the everyday fixes is closed).** Everything for
@@ -6649,13 +6703,18 @@ checks, the Madinah adhan and short Allahu Akbar, "Qibla for everyday use" with 
 movement fix (§5.47 "Movement while the screen is open": with the screen open an instant jump kept the old arrow up to 79°
 wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drops it at once).
 
-**Checked (counts in §5.47 and in the commit messages):**
-- Unit tests, lint, both signed bundles: pass on the combined code (gate `clean test lint :app:bundleRelease
-  :wear:bundleRelease`, "jar verified", no advertising ID).
-- Full device suite on the emulator (API 36): 124 of 124, 25 skipped by design (widget picture generators, the everyday
-  tests that only the script runs, one Do Not Disturb test).
+**Checked on the final code (the "final review" commit; counts in §5.47 and in the commit message):**
+- Gate `clean test lint :app:bundleRelease :wear:bundleRelease`: unit tests core 321, app 429, wear 28, 0 failures; lint
+  0 errors in all three modules; both bundles "jar verified"; no advertising ID; translation ledger 0 to review.
+- Full device suite on the emulator (API 36): 136 of 136 pass (the opt-in, everyday and picture tests skip themselves).
+  A first run failed one test (`QiblaSensorDeviceTest`: "not exact enough" instead of the calibrate notice) because the
+  motion script had left a fake reading near Makkah with nothing feeding it: the new rule rightly refused it after the
+  app restarted. The test had passed before only on that stale reading. The script now puts the emulator back on its own
+  GPS when it ends; rerun 136 of 136.
 - `tools/qibla-motion-check.sh`, all four parts: turning, a magnet, the walk through Makkah with every poll's arrow compared
-  with the true bearing, Ali's four everyday cases: 32 of 32 on the final code (§5.47 "Movement while the screen is open").
+  with the true bearing, the everyday cases: 34 of 34, no arrow more than 5° off at any poll. Both new checks were first
+  run on builds without their fix and failed there (an arrow 0.2 s after reopening; an arrow at every read for 13 s after
+  a fresh start).
 - The two jumps Ali asked about, recorded every poll: before the fix the old arrow stayed (Jeddah to 30 km north 79° wrong for
   56 s; Ajyad to the Clock Towers 59° wrong for 35 s); after it, "Finding your position…" and the Haram notice at the first
   poll, no wrong arrow at any poll.
@@ -6680,12 +6739,15 @@ wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drop
   played on its channel (cut at 70 s by the other session's install); played to Ali on the Mac on 30 Dec 2026.
 - Store text in six languages and version 1.8.3 (16), reviewed; privacy page updated for the movement reading.
 
-**Not tested:** the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
+**Not tested:** close, move and reopen near Makkah on a real phone (both phone runs were in the UK, bearing 118.479°; the
+emulator test pauses its feeder to stand in for it); the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
 every source each second, lesson 213); whether the S23's compass points to true north (needs a second reference); approximate-only users get no movement check (Android gives them a new reading at most every 10 minutes); a
 wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 
 **Next, in order (Ali's hands only where marked):**
-0. An independent review of the final commit (Ali's word, 30 Dec 2026), before any Merge.
+0. **Ali plugs in the S23** (and the Xiaomi, unlocked, if he wants it rechecked on the final commit): the final Qibla test on
+   the final commit, `.sideload` copy only (field first, arrow time, bearing, reopen, no false calibrating), then the test
+   copies removed and stay awake off. Then Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
 1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session).
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Ali uploads the bundle, pastes the store text from `docs/store/LISTING.md` and `LISTING-LOCALES.md` (1.8.3), answers Data
@@ -13323,3 +13385,17 @@ matters more than the stable hashes, that is the trade being made.
      both looked right; a reviewer reading the code found them. Also: record every poll of a moving check (what the screen
      showed and the bearing it implied), not only whether the end state came: the end state came, but a wrong arrow had
      stood for up to a minute on the way.
+214. **A Xiaomi compass calibrates only while an app is using it** (30 Dec 2026, Redmi Note 13 Pro, HyperOS 3.0). A figure of
+     eight with no app listening left the magnet chip reporting itself uncalibrated; the same figure of eight with the Qibla
+     screen open calibrated it at once. When asking anyone to calibrate, open the Qibla screen first. Also on HyperOS: USB
+     installs of the app are refused (`INSTALL_FAILED_USER_RESTRICTED`) but the phone's own installer works
+     (`am start -a android.intent.action.VIEW` on the APK, then its Install and scan screens); the system plays alert sounds
+     from `com.miui.powerkeeper`, not SystemUI; and an instrumentation run force-stops the app when it ends ("finished inst"),
+     which cancels any alarm it set, so a real-alert test must hold the run until the alert has played.
+215. **Dropping a value in memory is not enough when the platform keeps a copy** (30 Dec 2026, final review). The app dropped
+     its Qibla reading on close near Makkah, but `getLastKnownLocation` still held the same reading and handed it back on
+     reopening. Whatever the app forgets, check what Android remembers; refuse by time (`notBeforeMs`), not by object.
+     The emulator hid it because its feeder refreshes every source each second (lesson 213); a test must pause the feeder.
+     And memory dies with the process: a rule kept in a view model also needs an answer for the app being swiped away.
+     And a stricter rule can expose a test that passed on stale data: the sensor device test had pointed only from a fake
+     reading the motion script left behind. Test tools must leave the device as they found it.

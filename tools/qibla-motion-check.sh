@@ -331,6 +331,27 @@ if "move" in PARTS:
                 if hand(screen()): flicker = True
             record(f"move: {name}, stays without a hand for 10 s more", not flicker, "a hand appeared" if flicker else "steady")
 
+    # A new process near Makkah (final review, 30 Dec 2026): after the app is swiped away or killed, Android still holds the
+    # last GPS fix from before, perhaps from before a taxi ride. 3 km out: the app first points (so the compass and screen
+    # are ready), then with no new readings it is closed and started afresh; it must not point until a fresh reading comes.
+    south3 = (KAABA[0] - 3_000 / 111_320, KAABA[1])
+    here[:] = [south3[0], south3[1], 10, 30]; here_bearing[0] = bearing_to_kaaba(*south3)
+    pose(heading, H_V=M); time.sleep(3); open_qibla()
+    t0 = time.time(); ready = False
+    while time.time() - t0 < 75 and not ready: time.sleep(3); ready = want["hand"](screen())
+    feeding = False; time.sleep(1.5)
+    open_qibla()   # force-stops the app first: a new process
+    t0 = time.time(); early = []
+    while time.time() - t0 < 10:
+        time.sleep(1)
+        if hand(screen()): early.append(f"+{time.time() - t0:.0f}s")
+    feeding = True
+    t0 = time.time(); back = False
+    while time.time() - t0 < 45 and not back: time.sleep(2); back = want["hand"](screen())
+    record("move: a new process 3 km out does not point from the phone's cached fix", ready and not early and back,
+           f"pointed first: {ready}; arrow before a fresh reading: {early or 'none'}; arrow after one: {back}")
+    here[:] = [51.5074, -0.1278, 8, 30]; pose(heading, H_V=L)
+
 # ---- everyday use: the device test watches, this sets what only the computer can -----------------------------------------
 if "everyday" in PARTS:
     feeding = False
@@ -343,6 +364,7 @@ if "everyday" in PARTS:
         ("nothingIsSaidInTheFirstThreeSeconds", MAKKAH_FIELD, True),
         ("theScreenKeepsAnsweringWhileTheReadingIsRenewed", MAKKAH_FIELD, True),
         ("aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne", MAKKAH_FIELD, True),
+        ("nearMakkahAClosedScreenDoesNotPointFromTheCachedReading", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)
         adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
@@ -363,6 +385,12 @@ if "move" in PARTS:
     # Polls are about 5 s apart (3 s pause, 2.5 s UI dump): an arrow wrong for less than that can be missed.
     record("move: no arrow more than 5° from the true bearing at any poll", not wrong_arrows,
            "none" if not wrong_arrows else "; ".join(wrong_arrows[:6]))
+
+# Leave the emulator as found, on its own GPS (30 Dec 2026): a fake reading left near Makkah with nothing feeding it is
+# rightly refused once the app restarts, and the device suite's sensor test then had no position at all.
+feeding = False
+for p in ("gps", "network"):
+    adb("shell", "cmd", "location", "providers", "remove-test-provider", p)
 
 passed = sum(1 for _, ok in results if ok)
 print(f"\n{passed} of {len(results)} checks passed")

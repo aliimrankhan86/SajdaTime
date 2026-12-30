@@ -709,6 +709,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
             // Makkah it is dropped (closedQibla).
             // "Use saved place" and how the last search ended are for this visit only, so the next opening does not flash
             // an old "could not read" before its own search starts (review, 30 Dec 2026).
+            noteQiblaDrop()
             _state.update { it.copy(compassHeading = null, qiblaUseSaved = false).closedQibla() }
             return
         }
@@ -769,6 +770,23 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private var qiblaFixJob: Job? = null
+
+    /**
+     * When the Qibla screen last closed with a reading dropped near Makkah (QiblaRules.keptOnClose). The next search takes no
+     * reading from before it (final review, 30 Dec 2026): Android's last known GPS position still holds the dropped reading
+     * and would point the old arrow again at once after a taxi ride.
+     */
+    private var qiblaDroppedAt = 0L
+
+    /** When this view model (in effect, the app) started: near Makkah no cached reading from before it is used either. */
+    private val qiblaBornAt = android.os.SystemClock.elapsedRealtime()
+
+    private fun noteQiblaDrop() {
+        val fix = _state.value.qiblaFix
+        if (fix != null && com.sajdatime.app.ui.qibla.QiblaRules.keptOnClose(fix) == null) {
+            qiblaDroppedAt = android.os.SystemClock.elapsedRealtime()
+        }
+    }
     private var qiblaVisible = false
 
     /** The last reading that pointed the way in this app session, in memory only (QiblaRules.confirm). */
@@ -889,7 +907,8 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     },
                     onReading = ::keep,
-                    notBeforeMs = movedAt,
+                    notBeforeMs = maxOf(movedAt, qiblaDroppedAt),
+                    nearMakkahNotBeforeMs = qiblaBornAt,
                     rejects = { r ->
                         val from = movedFrom
                         val to = movedTo
@@ -932,6 +951,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
             qiblaFixJob?.cancel()
             // Back in front the phone may be somewhere else (a taxi across Makkah): near Makkah the reading is dropped
             // (closedQibla), elsewhere kept and judged by its age; a "use saved place" choice is not kept (review round 3).
+            noteQiblaDrop()
             _state.update { it.copy(compassHeading = null, qiblaUseSaved = false).closedQibla() }
         }
     }

@@ -230,6 +230,7 @@ class LocationRepository(private val context: Context) {
         onReading: (QiblaFix) -> Unit = {},
         notBeforeMs: Long = 0L,
         rejects: (QiblaFix) -> Boolean = { false },
+        nearMakkahNotBeforeMs: Long = 0L,
     ): QiblaFix? {
         if (!hasPermission()) return null
         val manager = ContextCompat.getSystemService(context, LocationManager::class.java) ?: return null
@@ -250,6 +251,10 @@ class LocationRepository(private val context: Context) {
             // After the phone was seen to move, nothing it knew from before is used again (review, 30 Dec 2026): the old
             // reading would point the old arrow straight back.
             .filter { it.elapsedRealtimeNanos / 1_000_000L >= notBeforeMs }
+            // Near Makkah nothing cached from before [nearMakkahNotBeforeMs] (the app's start) either (final review, 30 Dec
+            // 2026): after the app was swiped away or killed, the phone's cache still holds the reading from before the taxi
+            // ride. Only there: far away an approximate user's cached position is all Android gives for up to 10 minutes.
+            .filter { it.elapsedRealtimeNanos / 1_000_000L >= nearMakkahNotBeforeMs || !rules.approximateCannotPoint(it.toCoordinates()) }
             // The old-place guard is for network readings only (review of fab53b0): a GPS fix is taken now, not from a scan.
             .filter { it.provider == LocationManager.GPS_PROVIDER || !rejects(it.judged()) }
             .map { it.judged() }
@@ -260,10 +265,14 @@ class LocationRepository(private val context: Context) {
         }
         return coroutineScope {
             val first = CompletableDeferred<QiblaFix?>()
+            // A fresh request can still be answered from the provider's cache (up to about 10 s old), so the same two floors
+            // apply here as to the known readings above (final review, 30 Dec 2026).
+            fun tooOld(fix: QiblaFix) = fix.atElapsedMs < notBeforeMs ||
+                (fix.atElapsedMs < nearMakkahNotBeforeMs && rules.approximateCannotPoint(fix.coordinates))
             fun offer(fix: QiblaFix, gps: Boolean) {
                 // A fresh request can still be answered from the provider's cache of the old place (review, 30 Dec 2026); the
                 // old-place guard is for network readings only (review of fab53b0).
-                if (fix.atElapsedMs < notBeforeMs || (!gps && rejects(fix))) return
+                if (tooOld(fix) || (!gps && rejects(fix))) return
                 readings += fix
                 onReading(fix)
                 if (goodEnough(fix)) first.complete(fix)
@@ -278,7 +287,7 @@ class LocationRepository(private val context: Context) {
                 launch {
                     // A good ordinary reading ends the search first, and this is cancelled before the GPS is ever asked.
                     if (!gpsAtOnce) ordinary.join()
-                    settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor, accept = { it.atElapsedMs >= notBeforeMs }) {
+                    settleGps(manager, GPS_SETTLE_MS, goodEnough, anchor, accept = { !tooOld(it) }) {
                         it.asFix()
                     }?.let { offer(it, gps = true) }
                 }
