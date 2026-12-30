@@ -59,6 +59,7 @@ class QiblaGuidanceDeviceTest {
         theme: ThemeChoice = ThemeChoice.LIGHT,
         fontScale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr,
+        waitingSince: Long = 0L,
     ) {
         compose.setContent {
             val density = LocalDensity.current
@@ -77,6 +78,8 @@ class QiblaGuidanceDeviceTest {
                                 qiblaBearing = QiblaEngine.bearingToKaaba(stored),
                                 qiblaDistanceKm = QiblaEngine.distanceToKaabaKm(stored),
                                 qiblaFix = fix,
+                                qiblaSearching = waitingSince > 0L,
+                                qiblaWaitingSince = waitingSince,
                                 precisePermission = precisePermission,
                                 qiblaFixStatus = status,
                             ),
@@ -142,6 +145,18 @@ class QiblaGuidanceDeviceTest {
         show(aziziyah, precisePermission = true, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING)
         noDirection()
         assertEquals(1, count(R.string.qibla_finding_fix))
+    }
+
+    /** Everyday use (Ali, 30 Dec 2026): for the first moments of a search nothing is said, and no direction is shown. */
+    @Test
+    fun whileFindingItStaysQuietAtFirstThenSaysSo() {
+        compose.mainClock.autoAdvance = false
+        show(london, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, waitingSince = android.os.SystemClock.elapsedRealtime())
+        noDirection()
+        assertEquals(0, count(R.string.qibla_finding_fix))
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(6_000) { count(R.string.qibla_finding_fix) == 1 }
+        assertEquals(1, count(R.string.qibla_use_saved))
     }
 
     @Test

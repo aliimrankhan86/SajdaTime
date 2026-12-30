@@ -159,4 +159,86 @@ class QiblaRulesTest {
         assertFalse(QiblaRules.nearKaaba(QiblaFix(Coordinates(21.85, 39.826), 2000.0, false, 0))) // about 47.5 km
         assertFalse(QiblaRules.nearKaaba(null)) // never from a saved place
     }
+
+    // --- Everyday use (Ali, 30 Dec 2026): point at once when it is safe, ask only when it is really hard ---------------
+
+    private fun shows(f: QiblaFix, now: Long): Boolean =
+        QiblaRules.aged(f, now).let { QiblaGuidance.verdict(it.coordinates, it.accuracyM, f.precise, f.precise) } ==
+            QiblaGuidance.Verdict.SHOW
+
+    @Test
+    fun `an old reading is trusted less the older it is, walking for a minute, then as fast as a plane`() {
+        val f = QiblaFix(Coordinates(51.5, -0.12), 20.0, true, 0L)
+        assertEquals(20.0, QiblaRules.aged(f, 0L).accuracyM, 1e-9)
+        assertEquals(40.0, QiblaRules.aged(f, 10_000L).accuracyM, 1e-9)
+        assertEquals(140.0, QiblaRules.aged(f, 60_000L).accuracyM, 1e-9)
+        assertEquals(390.0, QiblaRules.aged(f, 61_000L).accuracyM, 1e-9)
+        assertEquals(140.0 + 250.0 * 540, QiblaRules.aged(f, 600_000L).accuracyM, 1e-6)
+        assertEquals(20.0, QiblaRules.aged(f, -5_000L).accuracyM, 1e-9) // a clock oddity never makes it better
+    }
+
+    @Test
+    fun `London, approximate, points at once from what the phone knew minutes ago`() {
+        val london = QiblaFix(Coordinates(51.507, -0.128), 2_000.0, false, 0L)
+        assertTrue(shows(london, 0L))
+        assertTrue(shows(london, 5 * 60_000L)) // five minutes old: still far inside 5 degrees
+        assertFalse(shows(london, 60 * 60_000L)) // an hour old: could be a flight away, so a new reading is taken
+    }
+
+    @Test
+    fun `a hotel near the Haram points from a good fresh reading, and needs a new one within seconds`() {
+        val hotel = QiblaFix(Coordinates(21.4155, 39.8320), 10.0, true, 0L) // Ajyad, about 1 km from the Kaaba
+        assertTrue(shows(hotel, 0L))
+        assertFalse(shows(hotel, 60_000L)) // a minute later it may have been carried down the street
+    }
+
+    @Test
+    fun `beside the Kaaba nothing points, however fresh or exact`() {
+        val haram = QiblaFix(Coordinates(21.4210, 39.8262), 5.0, true, 0L)
+        assertEquals(QiblaGuidance.Verdict.AT_HARAM, QiblaGuidance.verdict(haram.coordinates, 5.0, true, true))
+        assertFalse(shows(haram, 0L))
+    }
+
+    @Test
+    fun `a reading from Madinah never points in Makkah after the train, nor London after a flight to Jeddah`() {
+        val madinah = QiblaFix(Coordinates(24.4672, 39.6111), 20.0, true, 0L)
+        // Kept in memory, judged in Makkah three hours later: its error has grown far past what Makkah allows.
+        val inMakkah = QiblaRules.aged(madinah, 3 * 60 * 60_000L)
+        assertFalse(QiblaGuidance.verdict(Coordinates(21.4155, 39.8320), inMakkah.accuracyM, true, true) == QiblaGuidance.Verdict.SHOW)
+        val london = QiblaFix(Coordinates(51.507, -0.128), 2_000.0, false, 0L)
+        val afterFlight = QiblaRules.aged(london, 6 * 60 * 60_000L)
+        assertTrue(afterFlight.accuracyM > 5_000_000.0)
+        assertFalse(QiblaGuidance.verdict(london.coordinates, afterFlight.accuracyM, false, false) == QiblaGuidance.Verdict.SHOW)
+    }
+
+    @Test
+    fun `a reading that agrees with the last trusted one keeps its claim, one that does not is counted twice`() {
+        val anchor = QiblaFix(Coordinates(21.4155, 39.8320), 15.0, true, 0L)
+        val wifi = QiblaFix(Coordinates(21.41565, 39.83205), 20.0, true, 600_000L) // about 17 m away
+        assertEquals(20.0, QiblaRules.confirm(wifi, anchor).accuracyM, 1e-9)
+        val elsewhere = QiblaFix(Coordinates(21.4165, 39.8320), 20.0, true, 600_000L) // about 110 m away
+        assertEquals(40.0, QiblaRules.confirm(elsewhere, anchor).accuracyM, 1e-9)
+        assertEquals(40.0, QiblaRules.confirm(wifi, null).accuracyM, 1e-9)
+        val approximate = QiblaFix(Coordinates(21.42, 39.83), 2_000.0, false, 0L)
+        assertEquals(2_000.0, QiblaRules.confirm(approximate, anchor).accuracyM, 1e-9) // never made better than it claims
+    }
+
+    @Test
+    fun `the GPS stops on its first reading that agrees with the last trusted one`() {
+        val anchor = QiblaFix(Coordinates(21.4155, 39.8320), 15.0, true, 0L)
+        val settler = QiblaRules.Settler({ it.accuracyM < 30.0 }, anchor)
+        assertTrue(settler.offer(QiblaFix(Coordinates(21.41555, 39.83202), 12.0, true, 1_000L)))
+        assertEquals(15.0, settler.confirmed!!.accuracyM, 1e-9)
+        val fresh = QiblaRules.Settler({ it.accuracyM < 30.0 }) // no anchor: two agreeing readings, as before
+        assertFalse(fresh.offer(QiblaFix(Coordinates(21.41555, 39.83202), 12.0, true, 1_000L)))
+    }
+
+    @Test
+    fun `while it looks, a not good enough reading is still finding, and is called not good enough only after`() {
+        assertTrue(QiblaRules.finding(Blocker.FINDING, QiblaGuidance.Verdict.SHOW, searching = true))
+        assertTrue(QiblaRules.finding(null, QiblaGuidance.Verdict.IMPROVE_FIX, searching = true))
+        assertFalse(QiblaRules.finding(null, QiblaGuidance.Verdict.IMPROVE_FIX, searching = false))
+        assertFalse(QiblaRules.finding(null, QiblaGuidance.Verdict.NEED_PRECISE, searching = true)) // a real ask, said at once
+        assertFalse(QiblaRules.finding(null, QiblaGuidance.Verdict.AT_HARAM, searching = true))
+    }
 }
