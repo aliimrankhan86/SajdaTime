@@ -6619,8 +6619,28 @@ all are in, Fable reviewed them (code correct and complete), and on the emulator
 `tools/qibla-motion-check.sh` 32 of 32; unit tests core 321, app 427, wear 28, lint 0 errors. Consequence to know: within 5 km
 of the Kaaba a reading now keeps twice its claim even when confirmed, so at the Ajyad hotel a GPS reading must claim about
 21 m or better to point (Ali's 38 m indoor reading of 24 Dec would now get "not exact enough"). The S23 and Xiaomi still need
-the final Qibla test on the final commit, with Ali (Xiaomi results so far: below, when recorded). Ali presses no Merge until he
-says so. The rest of this block is from earlier the same evening.
+the final Qibla test on the final commit, with Ali. Ali presses no Merge until he says so. The rest of this block is from earlier
+the same evening.
+
+**Xiaomi Redmi Note 13 Pro (HyperOS 3.0, Android 16), 30 Dec 2026 night, hands off, `.sideload` test copy built at fab53b0 (the
+review fixes do not touch what was tested here), Play copy 15 untouched:**
+- Install: USB installs are refused by HyperOS (`INSTALL_FAILED_USER_RESTRICTED`, even with "Install via USB" on); the phone's
+  own installer works (`am start -a VIEW` on the APK in Download, Install, Google's scan "looks safe"). The test package
+  itself installs over USB. A first copy was uninstalled from the home screen by mistake and put back.
+- Both new sounds through the app's real alarm path (`RealAlertDeviceTest`, AlarmManager to PrayerAlarmReceiver to the alert):
+  Madinah adhan as an alarm 110.8 s, Allahu Akbar (short) as an alarm 9.4 s, Madinah adhan as a notification 110.7 s, Allahu
+  Akbar as a notification 9.4 s, each to its end (on HyperOS the system plays them from `com.miui.powerkeeper`). With Android's
+  battery saver on (`low_power`, the phone told it was unplugged): the alarm played 9.4 s. With the screen off (dozing): the
+  alarm played 9.5 s. Not covered: an alarm to an app whose process HyperOS has killed (the test keeps it alive; Android
+  force-stops an app when a test run ends, which cancelled the first attempt), and HyperOS's own battery saver modes.
+- Compass and Qibla: a fresh reading of 200 m; bearing 118.479° equal to an independent calculation; the app's heading equal
+  to the raw sensor (0.00°). The field read 54 to 57 µT (Earth's here about 49, inside the 35% check), but the magnet chip
+  reports itself uncalibrated (as on 1 Dec 2026), so the app rightly showed "The compass needs calibrating" in 20 of 20 reads
+  over a minute, on first opening and on reopening, and no arrow. Not a false notice. **The arrow's time to appear on the
+  Xiaomi needs one figure of eight by Ali** (left for the final test).
+- The screen-off test locked the phone: HyperOS ignored a 10 minute `lock_screen_lock_after_timeout` (removed again). Settings
+  as Ali had them (screen timeout 60 s, battery saver off, rotation, font 1.0, dark mode); stay awake left ON on purpose for
+  the final test, to be switched off at the end with the test copy removed.
 
 
 **What is true now (30 Dec 2026, one session; the second Mac session that made the everyday fixes is closed).** Everything for
