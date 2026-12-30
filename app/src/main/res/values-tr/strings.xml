@@ -98,7 +98,7 @@
 
     <!-- Location sheet -->
     <string name="location_sheet_title">Konumunuz</string>
-    <string name="location_sheet_body">Namaz vakitleri de kıble de nerede olduğunuza bağlıdır. Yolculuğa çıktığınızda bunu güncelleyin.\n\nGizliliğinizi korumak için uygulama yalnızca yaklaşık konumunuzu ister. Bu yüzden sizin yeriniz yerine yakındaki bir kasabanın ya da daha geniş bölgenin adını gösterebilir. Bu, vakitleri çok az değiştirir: 16 km yaklaşık bir dakikaya denk gelir. Ad size yanlış görünüyorsa nerede olduğunuzu aşağıya yazın.</string>
+    <string name="location_sheet_body">Namaz vakitleri de kıble de nerede olduğunuza bağlıdır. Yolculuğa çıktığınızda bunu güncelleyin.\n\nGizliliğinizi korumak için uygulama yalnızca yaklaşık konumunuzu kaydeder, hassas konumunuzu asla kaydetmez. Bu yüzden sizin yeriniz yerine yakındaki bir kasabanın ya da daha geniş bölgenin adını gösterebilir. Bu, vakitleri çok az değiştirir: 16 km yaklaşık bir dakikaya denk gelir. Ad size yanlış görünüyorsa nerede olduğunuzu aşağıya yazın.</string>
     <string name="action_use_my_location">Şu anki konumumu kullan</string>
     <string name="location_sheet_search_heading">Ya da nerede olduğunuzu yazın</string>
 
@@ -147,6 +147,7 @@
     <string name="qibla_fix_not_good">Konumunuz Kâbe\'nin yönünü göstermek için henüz yeterince hassas değil. Açık havaya ya da pencere yanına geçip yeniden deneyin. Kâbe\'yi görebiliyorsanız ona dönün.</string>
     <string name="qibla_try_again">Yeniden dene</string>
     <string name="qibla_fix_unavailable">Şu anki konumunuz okunamadı. Konumu açın ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
+    <string name="qibla_fix_not_allowed">SajdaTime\'ın konumunuzu okuma izni yok. İzin vermek için Vakitler ekranının üstündeki yer adınızı açın ve Şu anki konumumu kullan seçeneğini seçin. Ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
     <string name="qibla_use_saved">Kayıtlı yeri kullan</string>
     <string name="qibla_legend_sun">Güneş</string>
     <string name="qibla_sun_check">Kadrandaki güneş gerçek güneşle aynı hizada olmalı. Değilse pusula ya da telefonun saati yanlıştır.</string>

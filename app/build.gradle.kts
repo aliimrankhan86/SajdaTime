@@ -80,8 +80,11 @@ android {
         // watch stays 1003 / 1.7.0 and is not uploaded. Submit only after 1.8.0 is live (do not replace it in review).
         // 15 / 1.8.2 (set 16 Dec 2026): the Today widget's slim countdown band and rows that keep their own height (Ali, user
         // feedback). Phone only: the watch stays 1003 / 1.7.0 and is not uploaded. The full description does NOT change.
-        versionCode = 15
-        versionName = "1.8.2"
+        // 16 / 1.8.3 (set 30 Dec 2026): the Qibla fix after Ali's Kaaba report (no false calibrating, no arrow near the
+        // Kaaba unless the position is good enough), the sun checks, and the Madinah adhan and short Allahu Akbar sounds.
+        // Phone only: the watch stays 1003 / 1.7.0 and is not uploaded. The full description changes (new features).
+        versionCode = 16
+        versionName = "1.8.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }

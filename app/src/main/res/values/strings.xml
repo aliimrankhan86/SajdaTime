@@ -221,7 +221,7 @@
          latitude moves every prayer by at most 2 minutes, in midsummer, midwinter and
          between. See HANDOVER §10. Shown only when the user opens this sheet — the app
          does not volunteer it, and it is not a second disclaimer. -->
-    <string name="location_sheet_body">Prayer times and the Qibla both depend on where you are. Update this whenever you travel.\n\nTo protect your privacy the app only ever asks for your approximate position, so it may name a nearby town or the wider area rather than yours. That changes the times very little: ten miles is about a minute. If the name looks wrong to you, type where you are below.</string>
+    <string name="location_sheet_body">Prayer times and the Qibla both depend on where you are. Update this whenever you travel.\n\nTo protect your privacy the app saves only your approximate position, never your exact one, so it may name a nearby town or the wider area rather than yours. That changes the times very little: ten miles is about a minute. If the name looks wrong to you, type where you are below.</string>
     <string name="action_use_my_location">Use my current location</string>
     <string name="location_sheet_search_heading">Or type where you are</string>
 
@@ -287,6 +287,7 @@
     <string name="qibla_fix_not_good">Your position is not exact enough yet to point to the Kaaba. Move outdoors or near a window, then try again. If you can see the Kaaba, face it.</string>
     <string name="qibla_try_again">Try again</string>
     <string name="qibla_fix_unavailable">Could not read your current position. Turn on location, or use your saved place, %1$s, if you are still there.</string>
+    <string name="qibla_fix_not_allowed">SajdaTime is not allowed to read your location. To allow it, open your place name at the top of the Times screen and choose Use my current location. Or use your saved place, %1$s, if you are still there.</string>
     <string name="qibla_use_saved">Use saved place</string>
     <string name="qibla_legend_sun">The sun</string>
     <string name="qibla_sun_check">The sun on the dial should line up with the real sun. If it does not, the compass or the phone\'s clock is off.</string>

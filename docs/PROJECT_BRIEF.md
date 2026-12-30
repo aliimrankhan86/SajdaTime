@@ -1,26 +1,25 @@
-# SajdaTime: project brief (snapshot 28 Dec 2026; 1.8.2 is LIVE; 1.8.3 built on draft PRs 29, 30, 32, not released)
+# SajdaTime: project brief (snapshot 30 Dec 2026; 1.8.2 is LIVE; 1.8.3 tested on the emulator, not on a phone, not released)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
-## In progress: 1.8.3 (28 Dec 2026). Built and unit tested, NOT released, NOT on a phone yet
+## In progress: 1.8.3 (30 Dec 2026). Tested on the emulator, store text and version ready; NOT on a phone, NOT released
 - **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
   arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,
-  and a Kaaba point 105 m off. Ali: "any miscalculation is not affordable". He delegated the decisions.
-- **Where:** two draft pull requests. PR 29 `claude/qibla-steady-1-8-3` (the fix) into `main`. PR 30 `claude/qibla-sun-checks`
-  (the fix plus the sun on the dial, sun directions without a compass, Rasd al-Qibla days) into PR 29's branch. PR 32
-  `claude/adhan-madinah-app` (on top of PR 30): two new Sunni sounds from Ali's own recording at Masjid an-Nabawi, "Madinah
-  adhan" (110 s) and "Allahu Akbar (short)" (9 s); Ali chose to include them and listens before Merge. `main` does not
-  contain any of it until Ali presses Merge.
-- **What it does:** an arrow only when the position is good enough for 5° or better, never within 600 m of the Kaaba (there:
-  "face the Kaaba, or follow the prayer rows or carpet lines"); precise location asked for the Qibla only; titled messages near
-  the Kaaba (within 25 km) that say why there is no arrow; no false "calibrating" after a turn.
-- **Checked:** unit tests (core 312/320, app 399, 0 failures), lint, debug build, six Fable reviews, 20 planted bugs all caught.
-  **Not checked:** device tests on an emulator or phone (written, never run).
-- **Next, and decided:** the Mac session follows HANDOVER §11 steps 1 to 8 on `claude/qibla-sun-checks`: emulator tests and
-  screenshots, a hands-off run on Ali's S23 (he only plugs it in; the test copy is removed once everything passes), store text,
-  versionCode 16, then Ali presses Merge, uploads and Submits. Ship both PRs as 1.8.3; if only the sun part fails, ship PR 29 alone.
-- **Paste on the Mac:** "Read docs/HANDOVER.md on the branch claude/adhan-madinah-app, not main, and do steps 1 to 8 of the first
-  STATE OF PLAY block in §11." Merge order: 31, 32, 30, 29.
+  and a Kaaba point 105 m off. Ali: "any miscalculation is not affordable".
+- **What 1.8.3 has:** an arrow only when the position is good enough for 5° or better, never within 600 m of the Kaaba;
+  precise location asked for the Qibla only, near Makkah; titled messages near the Kaaba; no false "calibrating" after a
+  turn; the sun on the dial, sun directions without a compass, Rasd al-Qibla days; two new sounds from Ali's own recording at
+  Masjid an-Nabawi, "Madinah adhan" (Sunni, 110 s) and "Allahu Akbar (short)" (Sunni and Shia, 9 s). Since 30 Dec also
+  "Qibla for everyday use" (Ali): it points at once when it is safe, without "hold the phone still for 30 seconds".
+- **Where:** all on `claude/adhan-madinah-app` (PR 32, stacked on PR 30 and PR 29); PR 31 is notes only. `main` has none of it.
+- **Checked 30 Dec 2026 on the emulator:** unit tests and lint; device tests; every permission path and eight places in
+  Makkah, Jeddah and London in light, dark, Urdu and larger text, with bearings matching hand calculation; turning and
+  walking checked by a script (`tools/qibla-motion-check.sh`): no false notice in 20 turns, the walk through Makkah 13 of 13;
+  both new sounds played as alarms in full. Store text for six languages written and reviewed; version 1.8.3 (16).
+- **Not yet:** the everyday change needs review fixes (another Mac session is making them), then a full rerun; the hands-off
+  run on Ali's S23 (it was unplugged; a test copy is still on it and is removed at the next run); Ali hears the two sounds.
+- **Then Ali:** Merge PR 31, 32, 30, 29 in that order, then upload the bundle and Submit in Play Console (Data safety: one
+  question about precise location, answered at that screen).
 
 ## Where it stands (16 Dec 2026)
 - **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget

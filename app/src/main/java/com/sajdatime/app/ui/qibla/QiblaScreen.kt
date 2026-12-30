@@ -295,7 +295,9 @@ private fun QiblaLocated(
             )
             blocker == Blocker.UNAVAILABLE -> Notice(
                 brief = stringResource(
-                    R.string.qibla_fix_unavailable,
+                    // Not allowed is not "location off" (30 Dec 2026): the phone's location is on, only this app was refused,
+                    // so the words say where to allow it. Same one action either way.
+                    if (state.qiblaFixStatus == QiblaFixStatus.NOT_ALLOWED) R.string.qibla_fix_not_allowed else R.string.qibla_fix_unavailable,
                     state.settings.placeName(context).ifBlank {
                         state.settings.coordinates?.let { String.format(java.util.Locale.ROOT, "%.2f, %.2f", it.latitude, it.longitude) }.orEmpty()
                     },

@@ -2606,6 +2606,28 @@ Sunni or Shia, and the madhab).
   path as fallback. Needs a Play services dependency in a privacy first app and changes what counts as the chip's report.
   Revisit only if a recording on the S23 still shows false notices after this change.
 
+- **Emulator and machine checks, 30 Dec 2026 (API 36 emulator `sajda`, debug build; steps 3 and 3b on the code BEFORE the
+  everyday merge, so they are repeated on the combined code before release):**
+  - Bearings shown against hand calculation (great circle to 21.4225, 39.826167): Ajyad hotel 322° (322.2), Aziziyah 283°,
+    Mina 278° (278.4), Arafat 295° (294.7), Jeddah 101° (101.2), London 119°. The sun on the dial 14° left of the top in
+    Makkah at 16:41 local, as the real sun stood. The dial does not mirror right to left.
+  - Notices: within 600 m (Haram, Clock Towers) the Haram notice with GPS at 8 m; approximate only at Mina, Arafat and even
+    the Haram says "You are close to the Kaaba, allow precise location" (a rough fix never claims the Haram); Ajyad at 150 m
+    says not exact enough with Try again; Jeddah and London point with approximate only.
+  - Permission: one "Keep approximate location" on Android 16 marks precise `USER_FIXED` at once, so the second press opens
+    the app's settings (correct; lesson 205). With no permission the old text said "Turn on location": now
+    `qibla_fix_not_allowed`, which says where to allow it (design lead's wording, six languages).
+  - `tools/qibla-motion-check.sh` (lesson 206), second full run: 20 turns of 90° (slow 2 s and fast 0.3 s, stops 1 to 3 s):
+    no calibrating notice at any stop; the hand within 1.2° of the emulator's own fused heading 1.0 s after every stop (18 of
+    20 within 2° of the true heading, worst 2.3°, which is the emulator's fusion still settling). Magnet: a 50 µT magnet and
+    a field tilted to 20° at normal strength each raised the notice after 2 s and it cleared 2 s after the field was healthy.
+    Walk: London, Jeddah, 30 km rough, Arafat rough (close title), Arafat GPS, Aziziyah, Ajyad, Clock Towers (Haram), the
+    Haram, back to Ajyad indoors (no hand), by the window (hand), a 6 km jump, home: 13 of 13, no hand ever flickered back on.
+    A rough reading's next search can take about 50 s (20 s pause plus up to 30 s searching), which is by design.
+  - The location sheet said "the app only ever asks for your approximate position": untrue since precise is asked near
+    Makkah. Now "saves only your approximate position, never your exact one" (true: `keptApproximate`), six languages.
+  - Design lead (Fable) judged 28 screenshots: every state fine in light, dark, Urdu right to left and 1.3 text.
+
 ### 5.48 Sun checks for the Qibla (Ali, 20 Dec 2026: "the top 3 ... all tested ... do all the work possible right now"). UNRELEASED, branch `claude/qibla-sun-checks` (stacked on `claude/qibla-steady-1-8-3`, draft PR 30)
 
 Why these three: they are the only reliability gains that do not depend on the compass at all. The sun is a reference no magnet,
@@ -6438,7 +6460,61 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 28 Dec 2026, 21:00: 1.8.3 (Qibla fix, sun checks, Madinah adhan) BUILT AND UNIT TESTED on draft PRs 29, 30, 32. NOT on a phone, NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 30 Dec 2026, 15:45: 1.8.3 TESTED ON THE EMULATOR, store text and version 1.8.3 (16) ready; the everyday Qibla change is merged but has review fixes pending; S23 run NOT done; NOT released. 1.8.2 is live
+
+**What changed today (30 Dec 2026).** Two Mac sessions worked at once. Session A (this block) did steps 1 to 6 of the 28 Dec
+block below. Session B, at Ali's word the same day, merged `claude/qibla-everyday` ("Qibla for everyday use": point at once
+when safe, no "hold the phone still for 30 seconds"; §5.47 "Everyday use") into this branch (merge `5e83fc3`); its code
+review said FIX FIRST (HIGH: a loop that can hold the main thread up to 8 s near Makkah; "Use saved place" offered unnamed
+while finding, so a saved Madinah could point 150° wrong in Makkah). Session B fixes that on `claude/qibla-everyday-fixes`
+(worktree `~/Developer/SajdaTime-fixes`, emulator-5554) and merges it here after asking. **Do not release before that merge
+and the full rerun below.** Lesson 208: two sessions, one folder and one emulator, collided.
+
+**Done and checked (details and counts: §5.47 "Emulator and machine checks, 30 Dec 2026"):**
+- Step 1: checked out; `main` had not moved, no rebase.
+- Step 2: unit tests core 320 (1 skipped), app 409, wear 27, 0 failures; lint 0 errors (merged code). Device tests: the
+  first run had 24 of 55 failing, every one a fault in the tests (lesson 204), fixed; 57 of 57 before the merge; after the
+  merge QiblaGuidance 15/15 and Sun + Dial 22/22 (two tests wait past the new 2.5 s compass hold). Three planted faults
+  (fresh fix not replacing the saved place, no ageing, the old "turn on location" text) each caught by its new test.
+- Step 3 (code before the everyday merge): every permission path, eight places, light, dark, Urdu right to left, 1.3 text,
+  bearings equal to hand calculation within 0.5°, design lead's verdict "fine" on every state. Two untrue texts fixed in six
+  languages: the location sheet ("the app saves only your approximate position, never your exact one") and a new
+  `qibla_fix_not_allowed` (the phone's location is on, the app was refused).
+- Step 3b: `tools/qibla-motion-check.sh` (code before the merge): 20 turns, 0 false notices, the hand within 1.2° of the
+  emulator's own fused heading 1.0 s after every stop; magnet 4/4; the walk through Makkah 13/13 with no flicker.
+- Sounds (emulator): short Allahu Akbar as an alarm 9.4 s (twice); Madinah adhan as an alarm 110.8 s, the whole file; Madinah
+  adhan as a notification played on the notification channel (stopped at 70 s by session B's install); short Allahu Akbar as
+  a notification: posted on the right channel but the emulator was muting every notification sound by then, Android's own
+  shell control too (lesson 209), so heard only through Hear it at notification volume (9.4 s). Sound dialog: Sunni shows
+  Adhan, Madinah adhan, Allahu Akbar (short), From your phone; Shia shows Adhan, Allahu Akbar (short), From your phone.
+- Step 5: 1.8.3 full description and What's new in six languages in `docs/store/LISTING.md` and `LISTING-LOCALES.md`, every
+  new feature named (Madinah adhan, short Allahu Akbar, sun checks, Rasd al-Qibla, precise location near Makkah), all under
+  4000; two independent reviews; ledger stamped.
+- Step 6: versionCode 16, versionName 1.8.3.
+
+**NOT done:**
+- **Step 4, the S23.** It was connected and authorised, then stayed locked (PIN; never entered), then was unplugged. **Still
+  on the S23 until the next connection:** `com.sajdatime.app.sideload` (16) and `com.sajdatime.app.sideload.test`, and
+  `stay_on_while_plugged_in=2` (set by `svc power stayon usb`). Next time it is plugged in: run the step, then uninstall both,
+  `adb shell svc power stayon false`, and check `pm list packages sajdatime` shows only `com.sajdatime.app` (it was 15 before).
+- Data safety for precise location is an open question for Ali at the screen: Google's rule says data that never leaves the
+  phone is not "collected", §5.47 had said "collected".
+
+**To do, in order (Ali's hands only where marked):**
+1. Session B merges `claude/qibla-everyday-fixes` here (asks first).
+2. Rerun on the combined code: unit tests and lint; the device tests above plus `QiblaEverydayDeviceTest`;
+   `tools/qibla-motion-check.sh` with `PARTS="turn magnet move everyday"`; one look at each Qibla notice (the wording changed).
+3. Step 4 on the S23 when it is connected (Ali only unlocks it once).
+4. Push. Play Ali the two sounds on the Mac (`afplay` of an m4a made from `app/src/main/res/raw/adhan_madinah.ogg` and
+   `adhan_takbir.ogg`; afplay cannot read ogg). **Ali presses Merge** on PR 31, then 32, 30, 29 (32 now carries the everyday
+   change too). Build the bundle per RELEASING.md. **Ali uploads, pastes the store text, answers Data safety and Submits.**
+5. After live: step 8 of the 28 Dec block, also deleting `claude/qibla-everyday` and `claude/qibla-everyday-fixes`.
+
+**Known, not fixed (Ali's call):** with location refused twice, "Use my current location" in the sheet does nothing visible
+(before 1.8.3 too); the Qibla place row shows the saved place's name under "You are close to the Kaaba", which can be a
+stale town for up to 10 minutes (lesson 207; hide the row near the Kaaba in 1.8.4).
+
+### 📍 (history, the block above is newer) STATE OF PLAY, 28 Dec 2026, 21:00: 1.8.3 (Qibla fix, sun checks, Madinah adhan) BUILT AND UNIT TESTED on draft PRs 29, 30, 32. NOT on a phone, NOT released. 1.8.2 is live
 
 **Why:** at the Kaaba (19 and 20 Dec 2026, Ali's S23 Ultra) live 1.8.2 said "calibrating" and then showed a settled hand about
 100° wrong. Ali: "any miscalculation is not affordable". He delegated the decisions. Full record: §5.47 (fix) and §5.48 (sun checks).
@@ -12969,3 +13045,28 @@ matters more than the stable hashes, that is the trade being made.
      (a real `AppWidgetHostView` at a chosen dp size) and keep the launcher for the default size, light and dark, taps.
      After a text size change the launcher keeps the entry chosen at the old size until the app next redraws (2x text cut
      Isha until the app was opened): judge a font change only after a redraw.
+204. **Device tests written without a device for a new gate fail in the tests, and "OK (N tests)" counts a skip as a pass**
+     (30 Dec 2026). 24 of 55 Qibla device tests failed on their first run: the screen's new default was "finding", the dial
+     key is cleared from the spoken tree on purpose, and one search text could never appear. Every failure was the test's.
+     And `QiblaSensorDeviceTest` had been skipped ("no location on this device") inside a green summary: read the log for
+     "assumption failed" before writing "passed".
+205. **Android 16 stops asking for precise location after ONE "Keep approximate location"** (30 Dec 2026, emulator API 36):
+     the permission is `USER_FIXED` straight away, so plan for one refusal, not two. The app's "answer within 400 ms means no
+     prompt" rule then opens the app's settings, which is right.
+206. **Turning an emulator's compass by machine** (30 Dec 2026). Android's fusion reads the UNCALIBRATED gyroscope; moving
+     only the magnet makes the rotation vector trail by 5 to 8 s. Turn `gyroscope`, `gyroscope-uncalibrated` and
+     `magnetic-field` together over one console socket at 50 updates a second, read the hand from raw `screencap` pixels
+     (about 0.3 s; a UI dump takes 2 to 3 s), and compare it with the rotation vector in `dumpsys sensorservice` to tell the
+     app's error from the emulator's. A position must keep coming every second or the screen rightly stops pointing.
+     `tools/qibla-motion-check.sh` does all of it.
+207. **An approximate-only app gets a new last known position at most every 10 minutes** (Android's coarse throttle), so
+     "Use my current location" can quietly return the old town and save it again (30 Dec 2026).
+208. **Two sessions on one Mac must not share a folder or an emulator** (30 Dec 2026). A second session stashed this
+     session's uncommitted work to merge (and popped it back), then installed over the emulator while a sound was being
+     timed, and both sessions' tests collided on one `am instrument`. Run `ListAgents` at the start; each session works in
+     its own `git worktree` and its own emulator port, names the serial on every adb or Gradle call, and asks before any
+     stash, reset, commit or install in shared state.
+209. **After many clock jumps Android 16 can mute every notification sound, its own included** (30 Dec 2026). Even with
+     `notification_cooldown_enabled 0`, prayer notifications posted on the right channel with the right sound and nothing
+     played, and a `cmd notification post` control was silent too, while alarms played in full. Post a control notification
+     before calling a sound broken; time a sound through the alarm path, or on a freshly booted emulator.

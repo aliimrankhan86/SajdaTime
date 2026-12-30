@@ -98,7 +98,7 @@
 
     <!-- Location sheet -->
     <string name="location_sheet_title">Lokasi Anda</string>
-    <string name="location_sheet_body">Waktu salat dan arah kiblat bergantung pada tempat Anda berada. Perbarui ini setiap kali Anda bepergian.\n\nUntuk melindungi privasi Anda, aplikasi hanya meminta perkiraan posisi Anda, jadi yang muncul bisa nama kota terdekat atau wilayah yang lebih luas, bukan tempat Anda. Itu hanya sedikit mengubah waktu: jarak sekitar 16 km (sepuluh mil) setara kira-kira satu menit. Jika nama itu tampak salah, ketik di mana Anda berada di bawah.</string>
+    <string name="location_sheet_body">Waktu salat dan arah kiblat bergantung pada tempat Anda berada. Perbarui ini setiap kali Anda bepergian.\n\nUntuk melindungi privasi Anda, aplikasi hanya menyimpan perkiraan posisi Anda, tidak pernah lokasi akurat Anda, jadi yang muncul bisa nama kota terdekat atau wilayah yang lebih luas, bukan tempat Anda. Itu hanya sedikit mengubah waktu: jarak sekitar 16 km (sepuluh mil) setara kira-kira satu menit. Jika nama itu tampak salah, ketik di mana Anda berada di bawah.</string>
     <string name="action_use_my_location">Pakai lokasi saya saat ini</string>
     <string name="location_sheet_search_heading">Atau ketik di mana Anda berada</string>
 
@@ -147,6 +147,7 @@
     <string name="qibla_fix_not_good">Posisi Anda belum cukup tepat untuk menunjukkan arah Ka\'bah. Pindahlah ke luar ruangan atau dekat jendela, lalu coba lagi. Jika Anda dapat melihat Ka\'bah, hadaplah ke sana.</string>
     <string name="qibla_try_again">Coba lagi</string>
     <string name="qibla_fix_unavailable">Posisi Anda saat ini tidak dapat dibaca. Nyalakan lokasi, atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
+    <string name="qibla_fix_not_allowed">SajdaTime tidak diizinkan membaca lokasi Anda. Untuk mengizinkannya, buka nama tempat Anda di bagian atas layar Waktu, lalu pilih Pakai lokasi saya saat ini. Atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
     <string name="qibla_use_saved">Gunakan tempat tersimpan</string>
     <string name="qibla_legend_sun">Matahari</string>
     <string name="qibla_sun_check">Matahari di piringan harus sejajar dengan matahari sebenarnya. Jika tidak, kompas atau jam ponsel meleset.</string>
