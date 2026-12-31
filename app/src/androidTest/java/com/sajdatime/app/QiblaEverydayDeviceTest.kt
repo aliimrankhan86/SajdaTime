@@ -15,8 +15,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sajdatime.app.ui.SajdaViewModel
+import com.sajdatime.app.ui.qibla.QiblaRules
 import com.sajdatime.core.Coordinates
 import com.sajdatime.core.QiblaEngine
+import com.sajdatime.core.QiblaGuidance
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,11 +40,19 @@ import kotlin.math.abs
  * is the turn line ("Turn right 23°", "You are now facing the Kaaba"), which is drawn only with the hand; the place it points
  * from is worked out from that line and "Facing N°".
  *
- * EMULATOR ONLY: it sets mock locations. And the compass checks the magnetic field against the one expected at the saved
+ * On an emulator it sets mock locations. And the compass checks the magnetic field against the one expected at the saved
  * place, which only the emulator console can set, so run it through `tools/qibla-motion-check.sh` (PARTS=everyday), which
  * sets the field and the location permission for each test and says which field it set (`-e everydayField`). In a plain
  * run of the whole suite each test is skipped: with the wrong field the calibration notice would fail it, and its test
  * places would be left as the saved place for the tests after it (the full run of 30 Dec 2026 hit both).
+ *
+ * A real phone too, asked for by name (`-e realPhone true -e everydayField makkah`, 31 Dec 2026: Ali asked for the Makkah
+ * cases on his S23, where Android's real location cache answers, not the emulator's). Its magnet feels the field where it
+ * really is, so the compass rightly asks for calibrating and no hand is drawn: there "an arrow" is the place the screen
+ * would point from, the same QiblaRules decision the screen takes before it looks at the compass (QiblaScreen, withheld).
+ * Before a phone run read HANDOVER §5.47, "Real phone, near Makkah": removing the test providers leaves the fake place as
+ * the phone's passive and fused last location, which the live app reads for its saved place (lesson 216), and the phone's
+ * clock may follow the fake place.
  */
 @RunWith(AndroidJUnit4::class)
 class QiblaEverydayDeviceTest {
@@ -67,17 +77,27 @@ class QiblaEverydayDeviceTest {
         InstrumentationRegistry.getArguments().getString("everydayField") == place,
     )
 
-    /** Only on an emulator and only when the script runs it: otherwise every test is skipped and nothing is touched. */
-    private val runs = (Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") &&
+    private val realPhone = InstrumentationRegistry.getArguments().getString("realPhone") == "true"
+
+    /** Only on an emulator run by the script, or a real phone asked for by name: otherwise every test is skipped and nothing is touched. */
+    private val runs = (Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish" || realPhone) &&
         InstrumentationRegistry.getArguments().getString("everydayField") != null
+
+    /**
+     * On a real phone Google's fused location holds where the phone really is, and the app reads its last position
+     * (LocationRepository.qiblaFix), so it is given the test place too.
+     */
+    private val providerNames = if (realPhone) listOf("gps", "network", "fused") else listOf("gps", "network")
 
     @Before
     fun providers() {
-        assumeTrue("emulator only, run by tools/qibla-motion-check.sh PARTS=everyday (it sets mock locations)", runs)
+        assumeTrue("emulator only, run by tools/qibla-motion-check.sh PARTS=everyday (it sets mock locations), or -e realPhone true", runs)
         DeviceSupport.shell("appops set 2000 android:mock_location allow")
-        for (p in listOf("gps", "network")) {
-            DeviceSupport.shell("cmd location providers add-test-provider $p")
-            DeviceSupport.shell("cmd location providers set-test-provider-enabled $p true")
+        for (p in providerNames) {
+            val said = DeviceSupport.shell("cmd location providers add-test-provider $p") +
+                DeviceSupport.shell("cmd location providers set-test-provider-enabled $p true")
+            // A refused provider would keep answering with where the phone really is (review, 31 Dec 2026).
+            if (realPhone) assertTrue("the phone refused the $p test provider: $said", said.isBlank())
         }
         putRotationBack = DeviceSupport.holdUpright()
     }
@@ -86,11 +106,17 @@ class QiblaEverydayDeviceTest {
     fun putBack() {
         if (!runs) return
         feeding = false
-        feeder?.join(3_000)
-        if (::scenario.isInitialized) scenario.close()
-        putRotationBack()
-        // The emulator's own location again, so later tests (QiblaSensorDeviceTest) do not read a test place.
-        for (p in listOf("gps", "network")) DeviceSupport.shell("cmd location providers remove-test-provider $p")
+        try {
+            feeder?.join(3_000)
+            if (::scenario.isInitialized) scenario.close()
+            putRotationBack()
+        } finally {
+            // The device's own location again, whatever failed above: on a real phone every app reads these providers, and
+            // on the emulator later tests (QiblaSensorDeviceTest) would read a test place.
+            for (p in providerNames) DeviceSupport.shell("cmd location providers remove-test-provider $p")
+            // As a phone has it unless a developer allowed mock locations to the shell (Ali's S23: default, deny).
+            if (realPhone) DeviceSupport.shell("appops set 2000 android:mock_location default")
+        }
     }
 
     /** A reading a second from each provider, as a GPS gives them, for as long as the test runs. */
@@ -107,6 +133,9 @@ class QiblaEverydayDeviceTest {
                 // No GPS accuracy given: no GPS reading, as indoors.
                 if (!gps.isNaN()) DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
                 DeviceSupport.shell("cmd location providers set-test-provider-location network --location $lat,$lon --accuracy $net")
+                if (realPhone) {
+                    DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${if (gps.isNaN()) net else minOf(gps, net)}")
+                }
                 Thread.sleep(1_000)
             }
         }
@@ -200,7 +229,8 @@ class QiblaEverydayDeviceTest {
             R.string.qibla_need_precise, R.string.qibla_need_precise_near, R.string.qibla_near_title, R.string.qibla_near_why,
             R.string.qibla_haram_title, R.string.qibla_haram_why, R.string.qibla_at_haram, R.string.qibla_try_again,
             R.string.qibla_use_saved, R.string.qibla_use_precise, R.string.qibla_sensor_missing,
-        ).filter { it != 0 }.map { instrumentation.targetContext.resources.getString(it).substringBefore('%').trim() }
+        // On a real phone the calibration notice is the right answer to its own magnet, not a notice about the test place.
+        ).filter { it != 0 && !(realPhone && it == R.string.qibla_calibrate) }.map { instrumentation.targetContext.resources.getString(it).substringBefore('%').trim() }
     }
 
     private fun notices(on: List<String>) = on.filter { t -> noticeWords.any { it.isNotEmpty() && t.startsWith(it) } }
@@ -227,8 +257,33 @@ class QiblaEverydayDeviceTest {
 
     private fun apart(a: Int, b: Int) = abs(Math.floorMod(a - b + 180, 360) - 180)
 
-    /** One reading of the screen, with what the view model held at that moment, to explain any wait. */
-    private class Seen(val atMs: Long, val texts: List<String>, val haveFix: Boolean, val compass: String)
+    /**
+     * One reading of the screen, with what the view model held at that moment, to explain any wait. [pointsAlong]: the
+     * bearing from the place the screen would point from, or null when it withholds the arrow (QiblaScreen: the same fix,
+     * verdict and blocker), whatever the compass says.
+     */
+    private class Seen(val atMs: Long, val texts: List<String>, val haveFix: Boolean, val compass: String, val pointsAlong: Int?)
+
+    /** The arrow's bearing in [s]: the drawn one on the emulator, the place the screen would point from on a real phone. */
+    private fun arrowAlong(s: Seen): Int? = if (realPhone) s.pointsAlong else arrowBearing(s.texts)
+
+    /**
+     * One reading of the screen and the view model, [t0] being when the watch began. On a real phone an arrow here is the
+     * view model's decision, not the drawing: it does not prove the Qibla screen is composed, and it ages the reading at
+     * this moment where the screen ages it at its last tick, up to a second earlier.
+     */
+    private fun look(t0: Long): Seen {
+        val state = model().state.value
+        val now = SystemClock.elapsedRealtime()
+        val fix = QiblaRules.usable(state.qiblaFix, now)
+        val blocker = QiblaRules.blocker(fix != null, state.qiblaUseSaved, state.qiblaFixStatus, state.qiblaSearchFailed)
+        // The screen asks for a place first when it has none of its own (QiblaScreen: qibla == null or the default place).
+        val along = (fix?.coordinates ?: state.settings.coordinates)
+            ?.takeUnless { state.qiblaBearing == null || state.settings.usingDefaultLocation }
+            ?.takeUnless { QiblaRules.withheld(blocker, QiblaGuidance.verdict(it, fix?.accuracyM, fix?.precise == true, state.precisePermission)) }
+            ?.let(::bearingFrom)
+        return Seen(now - t0, texts(), state.qiblaFix != null, state.compassAccuracy.name, along)
+    }
 
     /** Opens the Qibla tab and reads the screen every 100 ms for [forMs], from the moment of the tap. */
     private fun openQiblaAndWatch(forMs: Long): List<Seen> {
@@ -238,7 +293,7 @@ class QiblaEverydayDeviceTest {
 
     /** When the first arrow along [bearing] (within 3°) was on screen, in ms after the tap; null if never. */
     private fun firstArrow(seen: List<Seen>, bearing: Int) =
-        seen.firstOrNull { s -> arrowBearing(s.texts)?.let { apart(it, bearing) <= 3 } == true }?.atMs
+        seen.firstOrNull { s -> arrowAlong(s)?.let { apart(it, bearing) <= 3 } == true }?.atMs
 
     /** When the view model first held a reading and the compass first reported each accuracy, for the report. */
     private fun timeline(seen: List<Seen>) =
@@ -324,17 +379,41 @@ class QiblaEverydayDeviceTest {
         assertTrue("3 km: an arrow on the first opening", firstArrow(first, bearingFrom(south3km)) != null)
         // Paused before the close, so no reading lands after it (one in flight would be newer than the close, and rightly used).
         paused = true
-        Thread.sleep(1_500)
+        Thread.sleep(3_000)
         tap(R.string.nav_times)
         Thread.sleep(40_000)
         val again = openQiblaAndWatch(8_000)
-        val arrow = again.firstOrNull { s -> arrowBearing(s.texts) != null }
+        val arrow = again.firstOrNull { s -> arrowAlong(s) != null }
         report("3 km, reopened after 40 s closed with no new readings: ${if (arrow == null) "no arrow" else "an arrow at ${arrow.atMs} ms"}; ${timeline(again)}")
         paused = false
         assertTrue("an arrow from the cached, dropped reading at ${arrow?.atMs} ms: ${arrow?.texts}", arrow == null)
         // Not a hollow pass: with fresh readings again the arrow comes back, so the compass and the screen were ready.
         val fresh = openWatchFor(20_000)
         assertTrue("3 km: an arrow once fresh readings come again", firstArrow(fresh, bearingFrom(south3km)) != null)
+    }
+
+    /**
+     * The same after the app was swiped away or killed (final review, 30 Dec 2026, QiblaRules: nothing near Makkah from
+     * before the app's start): 3 km south of the Kaaba, the phone's cache holds a good reading taken before this start, and
+     * nothing newer comes. A new activity and view model, as after a new process, must not point from it.
+     */
+    @Test
+    fun nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt() {
+        fieldSetFor("makkah")
+        val south3km = Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        feed(south3km, 10.0, 30.0)
+        launchAt(south3km) // the saved place follows, so the second start need not wait for it
+        scenario.close()
+        paused = true
+        Thread.sleep(3_000) // a feeder pass in flight lands first: on a real phone each of its shell commands takes a moment
+        launchAt(south3km)
+        val seen = openQiblaAndWatch(8_000)
+        val arrow = seen.firstOrNull { s -> arrowAlong(s) != null }
+        report("3 km, a new start with only a reading from before it: ${if (arrow == null) "no arrow" else "an arrow at ${arrow.atMs} ms"}; ${timeline(seen)}")
+        paused = false
+        assertTrue("an arrow from a reading taken before the start at ${arrow?.atMs} ms: ${arrow?.texts}", arrow == null)
+        val fresh = openWatchFor(20_000)
+        assertTrue("3 km: an arrow once fresh readings come", firstArrow(fresh, bearingFrom(south3km)) != null)
     }
 
     /**
@@ -357,7 +436,7 @@ class QiblaEverydayDeviceTest {
         val t0 = SystemClock.elapsedRealtime()
         var stillMadinah = 0L
         while (SystemClock.elapsedRealtime() - t0 < 15_000) {
-            if (arrowBearing(texts())?.let { apart(it, fromMadinah) <= 3 } == true) stillMadinah = SystemClock.elapsedRealtime() - t0
+            if (arrowAlong(look(t0))?.let { apart(it, fromMadinah) <= 3 } == true) stillMadinah = SystemClock.elapsedRealtime() - t0
             Thread.sleep(200)
         }
         report("INFO, an instant jump with the screen open (not possible on a phone): the Madinah arrow was still shown " +
@@ -367,10 +446,10 @@ class QiblaEverydayDeviceTest {
         tap(R.string.nav_times)
         Thread.sleep(130_000)
         val after = openQiblaAndWatch(10_000)
-        val wrong = after.firstOrNull { s -> arrowBearing(s.texts)?.let { apart(it, fromAjyad) > 3 } == true }
+        val wrong = after.firstOrNull { s -> arrowAlong(s)?.let { apart(it, fromAjyad) > 3 } == true }
         val right = firstArrow(after, fromAjyad)
         report("Madinah to Makkah, reopened after 130 s: arrow from Makkah at ${right ?: "never"} ms; " +
-            "arrows from anywhere else: ${if (wrong == null) "none" else "at ${wrong.atMs} ms, along ${arrowBearing(wrong.texts)}°"}")
+            "arrows from anywhere else: ${if (wrong == null) "none" else "at ${wrong.atMs} ms, along ${arrowAlong(wrong)}°"}")
         assertTrue("an arrow not from Makkah at ${wrong?.atMs} ms: ${wrong?.texts}", wrong == null)
         assertTrue("an arrow from Makkah after the fresh reading", right != null)
         assertQuietFirst(after, "Makkah after the jump")
@@ -387,7 +466,7 @@ class QiblaEverydayDeviceTest {
         launchAt(ajyad)
         val seen = openQiblaAndWatch(8_000)
         assertQuietFirst(seen, "Ajyad, rough readings")
-        assertTrue("no arrow from a rough reading", seen.none { arrowBearing(it.texts) != null })
+        assertTrue("no arrow from a rough reading", seen.none { arrowAlong(it) != null })
         val finding = text(R.string.qibla_finding_fix_near)
         val said = seen.firstOrNull { finding in it.texts }?.atMs
         report("Ajyad, rough readings: '$finding' first at ${said ?: "never"} ms")
@@ -415,16 +494,16 @@ class QiblaEverydayDeviceTest {
         var reads = 0
         var arrowUntil = 0L
         while (SystemClock.elapsedRealtime() - t0 < 20_000) {
-            val words = texts()
+            val seen = look(t0)
             val now = SystemClock.elapsedRealtime()
             worstGap = maxOf(worstGap, now - last)
             last = now
             reads++
-            if (arrowBearing(words) != null) arrowUntil = now - t0
+            if (arrowAlong(seen) != null) arrowUntil = now - t0
             Thread.sleep(100)
         }
         paused = false
-        val back = openWatchFor(10_000).let { seen -> seen.firstOrNull { arrowBearing(it.texts) != null }?.atMs }
+        val back = openWatchFor(10_000).let { seen -> seen.firstOrNull { arrowAlong(it) != null }?.atMs }
         report("Ajyad, 20 s without readings, screen open: read $reads times, longest gap $worstGap ms; the arrow lasted " +
             "${arrowUntil / 1000.0} s of it; once readings came back, an arrow at ${back ?: "never"} ms")
         assertTrue("the screen stopped answering for $worstGap ms", worstGap <= 700)
@@ -450,7 +529,7 @@ class QiblaEverydayDeviceTest {
         Thread.sleep(30_000)
         paused = false
         val second = openQiblaAndWatch(8_000)
-        val arrow = second.firstOrNull { arrowBearing(it.texts) != null }?.atMs
+        val arrow = second.firstOrNull { arrowAlong(it) != null }?.atMs
         report("Ajyad, second opening with network readings only: arrow at ${arrow ?: "never"} ms; ${timeline(second)}")
         assertQuietFirst(second, "Ajyad, network only")
         assertTrue("a network reading leaned on the anchor and pointed at $arrow ms", arrow == null)
@@ -461,8 +540,7 @@ class QiblaEverydayDeviceTest {
         val t0 = SystemClock.elapsedRealtime()
         val seen = mutableListOf<Seen>()
         while (SystemClock.elapsedRealtime() - t0 < forMs) {
-            val state = model().state.value
-            seen += Seen(SystemClock.elapsedRealtime() - t0, texts(), state.qiblaFix != null, state.compassAccuracy.name)
+            seen += look(t0)
             Thread.sleep(100)
         }
         return seen

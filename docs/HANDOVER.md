@@ -2792,6 +2792,30 @@ Sunni or Shia, and the madhab).
   4. Notes corrected (this block's title, "Next", "Not tested", the brief).
   5. Privacy page: precise location can also be asked after a failed search when "Use saved place" is chosen with a saved
      place within about 230 km (its accuracy is unknown, counted 10 km); the page now says so.
+- **Real phone, near Makkah (31 Dec 2026, Ali's S23 in the UK; test code only):** `QiblaEverydayDeviceTest` runs on a real phone
+  when asked by name. Results in §11. How, from the Mac, test copy only:
+  ```
+  ANDROID_SERIAL=<serial> ./gradlew :app:installSideload :app:installSideloadAndroidTest -PtestBuildType=sideload
+  adb shell cmd time_zone_detector set_geo_detection_enabled false     # Makkah positions could move the clock to Saudi time
+  adb shell am instrument -w -e class com.sajdatime.app.QiblaEverydayDeviceTest#<method> -e realPhone true \
+    -e everydayField makkah com.sajdatime.app.sideload.test/androidx.test.runner.AndroidJUnitRunner   # one method a run
+  ```
+  Afterwards, pass or fail: `cmd location providers remove-test-provider` gps, network and fused; `appops set 2000
+  android:mock_location default`; `set_geo_detection_enabled true` (if it was on); then open the test copy's Qibla screen until
+  no `last location=` in `dumpsys location` says `mock`: removing a test provider clears the gps and network last location but
+  leaves the fake place as the passive and fused one, and the live app reads passive for its saved place (lesson 216). The
+  test copy's saved place moves to the test place during the run and comes back when it next opens with a real position;
+  check `dumpsys alarm` shows its prayer alarms, and the Play copy's, at local times, or uninstall it. The test itself also gives fused a test
+  provider on a real phone (Google's fused location would otherwise hold the real place, and the app reads it), refuses to
+  run if the phone refuses a provider, and removes everything in a `finally`.
+  What the phone mode cannot prove: the drawn hand (the compass sees the UK field), that the screen is composed, timing
+  closer than a second (the screen ages a reading at its last tick). New case, both on the emulator (drawn arrow, in the
+  motion script's everyday part) and on the phone: `nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt` (the swiped
+  away app of item 1: a new activity and view model with only a reading from before it). The pause before each close or
+  restart is 3 s (a feeder pass in flight must land first; on a phone each of its shell commands takes a moment). Emulator
+  everyday part with the changed test: 8 of 8. Built without the start fix (`nearMakkahNotBeforeMs = 0L`) the new case
+  fails (an arrow 102 ms after opening, from the reading taken before the start) and the other 7 pass (their guards are
+  elsewhere), so it is not hollow. Unit tests core 321 (1 skipped), app 429, wear 28; lint 0 errors; both bundles verified.
 - **Emulator and machine checks, 30 Dec 2026 (API 36 emulator `sajda`, debug build; steps 3 and 3b on the code BEFORE the
   everyday merge, so they are repeated on the combined code before release):**
   - Bearings shown against hand calculation (great circle to 21.4225, 39.826167): Ajyad hotel 322° (322.2), Aziziyah 283°,
@@ -6646,9 +6670,13 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 30 Dec 2026, late: 1.8.3 (16) final code = the "final review" commit (two fixes after a024778). Emulator PASS on it; Xiaomi PASS on a024778; the S23 final test (and a Xiaomi recheck) on the final commit still to do. NO merges until Ali says. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 31 Dec 2026, early: 1.8.3 (16) final code = the "final review" commit. Emulator PASS on it; S23 PASS on it (arrow, bearing, and the 7 Makkah cases with fake positions); Xiaomi PASS on a024778. NO merges until Ali says. NOT released. 1.8.2 is live
 
-**Latest (30 Dec 2026, late):** a last independent review (Opus) of everything after fab53b0 found one real gap and one
+**Latest (31 Dec 2026, early):** the S23 final test on the final build passed (arrow 2.4 s, bearing exact), and at Ali's
+suggestion the near-Makkah cases ran on the S23 itself with fake positions, all 7 passed (details below, after the Xiaomi;
+recipe and clean-up in §5.47, "Real phone, near Makkah"; lesson 216). Test code only changed; the app is the same build.
+
+**Earlier (30 Dec 2026, late):** a last independent review (Opus) of everything after fab53b0 found one real gap and one
 safe-side fault, both fixed and tested (§5.47 "Final review of a024778"): (1) near Makkah the reading dropped on close came
 straight back from Android's own last known GPS position on reopening, so after a taxi ride the old arrow could show at once
 (about 9° out at 3 km); now the next search takes no reading from before the close, and near Makkah none from before the
@@ -6693,8 +6721,24 @@ review fixes do not touch what was tested here), Play copy 15 untouched:**
   calculation**; heading equal to the raw sensor (0.00°); the Kaaba mark 0.4 px from where the sensor puts it (2° is 12 px);
   the screen stays upright. Then both test packages removed, the installer file deleted, stay awake off, screen timeout back
   to 60 s, every setting as Ali had it; Play copy 1.8.2 (15), last updated 17 Dec 2026, untouched.
-- **Still to do: the S23 final Qibla test on the final build** (one cable; Ali has the S23 with him). Same steps: sideload copy
-  only, field first, arrow time, bearing, reopen, no false calibrating; then remove the test copy and turn stay awake off.
+- **S23 Ultra final Qibla test, final build (`.sideload` 1.8.3 (16) beside Play 1.8.2 (15), 31 Dec 2026 00:05 to 01:00, hands
+  off):** arrow 2.4 s after opening from cold and 2.5 s on the next opening (a screen read takes about 2.5 s); a fresh reading
+  of 23 m; **bearing 118.479°, equal to an independent calculation**; heading equal to the raw sensor (0.01°). The field read
+  32 µT where Earth's is about 49 (35% check: 31.9 to 66.2): just inside on the first openings, then 31 µT, just outside, so on
+  reopening the app showed "The compass needs calibrating" in 20 of 20 reads over a minute and no arrow. Not a false notice:
+  after Ali's figure of eight with the Qibla screen open the chip reported itself calibrated (accuracy 3) and the field still
+  read 31 µT, so something at that spot weakens it (earlier S23 runs elsewhere read 54 to 57). "No false calibrating" on the
+  S23 is therefore checked only where the field was 54 to 57 (fab53b0 run), not on this build.
+- **Near Makkah on the S23 itself (Ali, 31 Dec 2026: "change location to makkah to test it also for better assurance"):**
+  `QiblaEverydayDeviceTest` with `-e realPhone true -e everydayField makkah` feeds Makkah positions through test providers,
+  so Samsung's real location service and its caches answer, not the emulator's. All 7 Makkah cases passed: reopened 3 km from
+  the Kaaba after 40 s closed with only the cached reading, no arrow, then an arrow with fresh readings; a new start with only
+  a reading from before it, the same; Ajyad second opening pointing at once (0.2 s) with 15 m readings counted 30 m; a Wi-Fi
+  reading alone not pointing; nothing said for 3 s, then "Getting a more exact position" at 3.1 s; the screen answering
+  through 20 s without readings (longest gap 0.13 s); Madinah to Makkah, no arrow from Madinah. A real phone's magnet feels the
+  UK, so the compass rightly asks for calibrating at a Makkah test place and no hand is drawn: there "an arrow" is the place
+  the screen would point from (the same QiblaRules decision, taken before the compass). Recipe and clean-up: §5.47, "Real
+  phone, near Makkah".
 
 
 **What is true now (30 Dec 2026, one session; the second Mac session that made the everyday fixes is closed).** Everything for
@@ -6739,15 +6783,15 @@ wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drop
   played on its channel (cut at 70 s by the other session's install); played to Ali on the Mac on 30 Dec 2026.
 - Store text in six languages and version 1.8.3 (16), reviewed; privacy page updated for the movement reading.
 
-**Not tested:** close, move and reopen near Makkah on a real phone (both phone runs were in the UK, bearing 118.479°; the
-emulator test pauses its feeder to stand in for it); the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
+**Not tested:** close, move and reopen near Makkah on a real phone that is really there, with its real GPS and compass (the
+S23 ran the Makkah cases on 31 Dec 2026 with fake positions through Samsung's real location service, judged by the position
+decision, not the drawn hand; both real readings were in the UK, bearing 118.479°); the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
 every source each second, lesson 213); whether the S23's compass points to true north (needs a second reference); approximate-only users get no movement check (Android gives them a new reading at most every 10 minutes); a
 wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 
 **Next, in order (Ali's hands only where marked):**
-0. **Ali plugs in the S23** (and the Xiaomi, unlocked, if he wants it rechecked on the final commit): the final Qibla test on
-   the final commit, `.sideload` copy only (field first, arrow time, bearing, reopen, no false calibrating), then the test
-   copies removed and stay awake off. Then Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
+0. Done on 31 Dec 2026: the S23 final test on the final build (above). Optional: a Xiaomi recheck on the final build. Ali says
+   when to merge (his word, 30 Dec 2026: no Merge until he says so).
 1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session).
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Ali uploads the bundle, pastes the store text from `docs/store/LISTING.md` and `LISTING-LOCALES.md` (1.8.3), answers Data
@@ -13399,3 +13443,11 @@ matters more than the stable hashes, that is the trade being made.
      And memory dies with the process: a rule kept in a view model also needs an answer for the app being swiped away.
      And a stricter rule can expose a test that passed on stale data: the sensor device test had pointed only from a fake
      reading the motion script left behind. Test tools must leave the device as they found it.
+216. **A fake place outlives its test provider, and a real phone has more than location to lose** (31 Dec 2026, S23). After
+     `remove-test-provider` the gps and network last locations were cleared, but passive and fused still held the fake Makkah
+     place (flagged `mock`), and the live app reads passive for its saved place: opened then, it could have moved Ali's prayer
+     times to Makkah. A real reading (the Qibla screen open a few seconds) replaced it; check `dumpsys location` for `mock`
+     after every run. Also on a real phone: location-based time zone detection is on (`cmd time_zone_detector`), so a long
+     run at a fake place can move the clock (turned off for the run, then back on); the shell's mock location permission is a
+     lasting change unless reset; and a test copy's alarms follow its saved place. And the compass judges the field against
+     the place it points from, so no real phone can draw the hand at a fake far place: test the position decision there.

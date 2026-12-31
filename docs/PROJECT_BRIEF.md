@@ -1,4 +1,4 @@
-# SajdaTime: project brief (snapshot 30 Dec 2026 late; 1.8.2 is LIVE; 1.8.3 final code tested on the emulator and the Xiaomi; the S23 final test and Ali's merges still to come)
+# SajdaTime: project brief (snapshot 31 Dec 2026 early; 1.8.2 is LIVE; 1.8.3 final code tested on the emulator, the S23 and the Xiaomi; Ali's merges still to come)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
@@ -28,8 +28,9 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   equal to an independent calculation, no false calibrating, both new sounds as alarm and notification, battery saver, screen
   off. A last review then found that near Makkah a closed screen (or the app swiped away) could still point from
   Android's cached reading on reopening; fixed, reviewed again, and tested on the emulator: every check passes, and each
-  new check fails without its fix (the Xiaomi's UK results are unaffected). **Next:** the S23 final test on the
-  final build, then Ali's merges (only when he says).
+  new check fails without its fix (the Xiaomi's UK results are unaffected). **S23 on the final build (31 Dec):** arrow in
+  2.4 s, bearing exact, and the near-Makkah cases run on the phone itself with fake positions, all passed. **Next:** Ali's
+  merges (only when he says).
 - **Then Ali:** Merge PR 31, 32, 30, 29 in that order, then upload the bundle and Submit in Play Console (Data safety: one
   question about precise location, answered at that screen).
 
