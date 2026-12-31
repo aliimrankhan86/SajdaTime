@@ -2808,10 +2808,13 @@ Sunni or Shia, and the madhab).
   adb shell am instrument -w -e class com.sajdatime.app.QiblaEverydayDeviceTest#<method> -e realPhone true \
     -e everydayField makkah com.sajdatime.app.sideload.test/androidx.test.runner.AndroidJUnitRunner   # one method a run
   ```
-  Afterwards, pass or fail: `cmd location providers remove-test-provider` gps, network and fused; `appops set 2000
-  android:mock_location default`; `set_geo_detection_enabled true` (if it was on); then open the test copy's Qibla screen until
-  no `last location=` in `dumpsys location` says `mock`: removing a test provider clears the gps and network last location but
-  leaves the fake place as the passive and fused one, and the live app reads passive for its saved place (lesson 216). The
+  Afterwards, pass or fail, in this order: `cmd location providers remove-test-provider` gps, network and fused; `appops set
+  2000 android:mock_location default`; then open the test copy's Qibla screen until no `last location=` in `dumpsys location`
+  says `mock`: removing a test provider clears the gps and network last location but leaves the fake place as the passive and
+  fused one, and the live app reads passive for its saved place (lesson 216); **only then** `set_geo_detection_enabled true`
+  (if it was on). Turned back on while the fake place was still the last location, the time zone detector read it: on 31 Dec
+  2026 at 13:19:30 the S23 went to Asia/Riyadh for 8.6 s, then back to London once the real reading came, and Android left a
+  "Your time zone changed" notification for Ali; his Play copy's alarms stayed at UK times (lesson 218). The
   test copy's saved place moves to the test place during the run and comes back when it next opens with a real position;
   check `dumpsys alarm` shows its prayer alarms, and the Play copy's, at local times, or uninstall it. The test itself also gives fused a test
   provider on a real phone (Google's fused location would otherwise hold the real place, and the app reads it), refuses to
@@ -2863,13 +2866,27 @@ Sunni or Shia, and the madhab).
      the network can answer from the last Wi-Fi scan of the old hotel stamped now, nothing has seen the move to refuse it,
      and uncapped it pointed the old hotel's arrow, about 90° out, for 2 to 5 s. Far away the old behaviour is unchanged.
      Rerun: 10 of 10 everyday checks ("Getting a more exact position" at 3.2 s again).
-  Reviews: Opus (OK to commit; no path to a wrong arrow near Makkah, no spin, no arrow shorter than the lead; its notes on
+     **Corrected 31 Dec 2026 (Ali; widened by the review the same day):** the cap covers only the wait after a too old
+     quick answer. A network reading near Makkah can still point: a quick network answer stamped after the opening (in any
+     search, the first included) goes through the doubled count only, and on later passes (every 5 s after a failed
+     search) Android's cached network reading is not capped either, the reading the first pass capped included, since
+     Android keeps it with its own claim (see (a) below). So "Wi-Fi near Makkah can never point" is not true and must not
+     be written. Ali's decision the same day: Wi-Fi readings near Makkah stay as they are in 1.8.3; the fix is listed for
+     the next update (§11, Next).
+  Reviews: Opus (OK to commit; no path to a wrong arrow near Makkah from this round's changes (the older network path in
+  (a) below remains), no spin, no arrow shorter than the lead; its notes on
   stale claims, superseded rationale, a hollow distance test, an unpinned rough-versus-none rule, a slow sweep test and five
   inaccurate comments were all fixed). Fable, asked to break it (1,580 probe cases: whenever the search holds a reading the
   screen points from it, unbroken for at least the lead, never again after; found item 4's stale-scan arrow, fixed).
   Left, recorded: (a) the plain network single fix near Makkah has the same stale-scan risk when Android computes a new
   answer from an old scan, as before this round (capping it too would stop Wi-Fi alone from ever pointing within about
-  46 km, Ali's call); (b) 18 m at Ajyad is 0.25 m inside the limit with no delay between a GPS fix and the screen taking it,
+  46 km, Ali's call; he chose 31 Dec 2026 to leave it for 1.8.3 and fix it next). **How long it lasts, corrected 31 Dec 2026
+  (Ali):** the movement check corrects such an arrow within about 2 s only outdoors, where it gets a GPS reading (near Makkah
+  it asks the GPS only, and gives up after 4 s); indoors without GPS it gets nothing new, and while the reading still
+  counts nothing else is read, so a new Wi-Fi scan does not end it either. The arrow lasts until the reading ages out
+  (`QiblaRules.aged`, at most about a minute near Makkah) or a GPS reading comes, and the next search can bring it back
+  from the same old scan until Android scans Wi-Fi again: about 20 to 60 s in all (Ali's figure). Not "about 2 s" in
+  general; (b) 18 m at Ajyad is 0.25 m inside the limit with no delay between a GPS fix and the screen taking it,
   so on a real phone the steady band is about 16.5 to 18.25 m (Fable's simulation: no gap unless a GPS reading is over 2 s
   late; not measured on a phone); (c) `MainScaffold` keys the Qibla visibility on the saved place, so a new saved place
   with the screen open near Makkah drops the arrow for a few seconds (before this round too); (d) the view model wiring
@@ -2882,7 +2899,53 @@ Sunni or Shia, and the madhab).
   now, 4 fail; with the offer ignoring the reading's age, 1 fails; without the opening-time floor the device test fails (an
   arrow 105 ms after opening, from a reading 40 s old; run in the position-decision mode on the emulator). The
   `ajyadClaimsPointSteadilyOrGiveTheNotice` device test cannot tell old from new on an emulator fed exactly once a second;
-  the unit tests carry that proof. Not on any phone: the S23 and the Xiaomi were not rerun on this round's code.
+  the unit tests carry that proof. Not on any phone when committed; both phones ran it the same afternoon (next entry).
+- **Phone checks on the last round's code (`84d2b63`), 31 Dec 2026 afternoon, test copies only, hands off:**
+  Ali's decisions first: the watch is a separate update after 1.8.3; Wi-Fi readings near Makkah stay as they are in 1.8.3;
+  **no more app code changes unless a phone test finds a wrong arrow, a crash or a missed alarm.** None was found.
+  - **S23 Ultra** (away from the desk, charging over USB): all 9 near-Makkah cases passed with fake positions (recipe above):
+    a reading from 40 s before the opening, no arrow; at Ajyad GPS claims of 10, 15 and 18 m pointed at 1.9, 1.6 and 1.3 s
+    with no read without the arrow after it, 25 m never pointed; the screen read every 0.16 s at worst; the closed screen and
+    the new start, no arrow from the cached reading, then an arrow with fresh ones; Ajyad second opening 0.2 s with 15 m
+    counted 30 m; Wi-Fi alone did not point; "Getting a more exact position" at 3.1 s; the screen answered through 20 s
+    without readings (longest gap 0.14 s); Madinah to Makkah, the arrow only from Makkah. Bearing in Slough from a fresh
+    23 m reading: app 118.479°, independent 118.479°. **UK opening and reopening: no arrow**, "The compass needs
+    calibrating" in every read after the first (the screen says nothing about the compass for its first 2.5 s,
+    `COMPASS_START_MS`) for 35 s each time, and 20 of 20 after. The field read 39.7 µT just before the first opening, inside
+    the 35% limit (31.9 to 66.2 µT against Earth's 49), and 28.3 µT at the end, outside it. **Which check raised the
+    notice at the first opening was not logged** (the chip's own report, the dip check or the heading cross check, or the
+    field falling once the screen was on); only the last 20 reads are shown to be the 35% check. The compass code is
+    unchanged since this morning's S23 run, which showed an arrow at about 32 µT (`git diff 1b8a572 84d2b63` on
+    `CompassRepository` and `:core` is empty), so the difference is the spot or the moment, not the code; charging current
+    or a case are possible, not proven. **The Madinah adhan through a real prayer notification**
+    ("Time for Asr", `RealAlertDeviceTest -e sound madinah -e style NOTIFICATION`): Samsung's RingtonePlayer, usage
+    NOTIFICATION, 13:20:29 to 13:22:20, 111.0 s, to its end (on One UI the player shows as `com.samsung.android.app.routines`,
+    uid 10041, not SystemUI; read `dumpsys audio` by usage). Before it, at the end of the Makkah run's clean-up, the 8.6 s
+    Riyadh time zone (recipe above, lesson 218).
+  - **Xiaomi** (short check): the test copy installed through the phone's installer (Play Protect scanned it, "This app
+    looks safe", Install); the test package over USB needs a tap on HyperOS's "Install this app via USB?" within its
+    6 second Deny countdown (it refused twice before; "Remember my choice" left off). Bearing from a fresh 23 m reading:
+    app 118.479°, independent 118.479°; heading equal to the raw sensor (0.00°). **UK opening and reopening: no arrow**,
+    the calibrating notice in every read after the first: the field 41 µT passes the 35% check (and its dip, worked
+    out by hand from one raw reading assuming the phone lay flat, about 69° against Slough's 67°), and the rotation vector
+    reports accuracy 3. So the LOW most likely comes from the magnet chip's own "uncalibrated" report, as on 30 Dec (lesson
+    214: a figure of eight with the Qibla screen open fixes it; not asked for in a short check); the chip's flag and the
+    cross check were not logged, so this is not proven. **One alarm:**
+    "Time for Asr" delivered on time, the short Allahu Akbar as USAGE_ALARM, 9.4 s.
+  - Both phones cleaned: test packages removed (and the Xiaomi's installer file), stay awake off, every setting as Ali had
+    it, UK time zone, no fake location left, his Play copy 1.8.2 (15, 17 Dec 2026) untouched.
+  - **Did 1.8.3 change the 35% field check against live 1.8.2?** No: `CompassAccuracy` is byte for byte the same (enter at
+    35% off, leave under 25%; the chip's own report and the 20° dip rule likewise), and `HeadingCrossCheck` keeps its limits
+    (20° in, 12° out, 1.5 s still). What changed around them (`CompassRepository`): the dip and the cross check read a field
+    smoothed in the world frame (`MagnetWorldField`, about 0.5 s, against about 2 s in 1.8.2) and are not judged until 1.5 s
+    after the first magnet reading; the cross check lost its extra smoothing; the magnet is read about 15 times a second,
+    not 5, so the strength check follows a change about three times sooner, on and off; the screen says nothing about the
+    compass for its first 2.5 s; and the expected field is taken at the place the arrow points from (the same as the saved
+    place in the UK; the compass restarts only after a move of over 50 km). So: the same limits; held still in a steady
+    field, the same verdict once settled; a short change in the field (a second or two) shows sooner than in 1.8.2; after a
+    turn, fewer false notices (20 turns, 0 false notices on the emulator). Not measured on a phone side by side.
+  - Still not shown on either phone on `84d2b63`: the arrow's time in the UK (both compasses asked for calibrating), and
+    which check raised the S23's notice at its first opening.
 - **Emulator and machine checks, 30 Dec 2026 (API 36 emulator `sajda`, debug build; steps 3 and 3b on the code BEFORE the
   everyday merge, so they are repeated on the combined code before release):**
   - Bearings shown against hand calculation (great circle to 21.4225, 39.826167): Ajyad hotel 322° (322.2), Aziziyah 283°,
@@ -6737,17 +6800,35 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 31 Dec 2026, morning: 1.8.3 (16) final code = the "last round" commit (Ali's three points). Emulator PASS on it; S23 PASS on the commit before it (1b8a572 app code); Xiaomi PASS on a024778; no phone has run the last round. NO merges until Ali says. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 31 Dec 2026, afternoon: 1.8.3 (16) final code = the "last round" commit `84d2b63`. Emulator PASS; S23 and Xiaomi checks on it done (no wrong arrow, crash or missed alarm; no UK arrow shown, both compasses asked for calibrating). Code frozen by Ali. NO merges until Ali says. NOT released. 1.8.2 is live
 
-**Latest (31 Dec 2026, morning): Ali's last round** (§5.47 "Last round"): near Makkah nothing cached from before the
+**Latest (31 Dec 2026, afternoon): both phones ran the last round's code** (§5.47 "Phone checks on the last round's code").
+Ali's decisions: the watch is a separate update after 1.8.3; Wi-Fi readings near Makkah stay as they are in 1.8.3; **no more
+app code changes unless a phone test finds a wrong arrow, a crash or a missed alarm** (none found). S23: all 9 near-Makkah
+cases passed with fake positions; bearing exact; the Madinah adhan played to its end through a real prayer notification
+(111.0 s); in the UK no arrow, "calibrating" after the first 2.5 s throughout: the field read 39.7 µT before the first
+opening (inside the 35% limit) and 28.3 µT at the end (outside it); which check raised the notice at the first opening was
+not logged, so "not a false notice" is shown only for the last reads (the compass code is the same as this morning's S23
+run, which showed an arrow). Xiaomi: bearing exact; one real alarm (short Allahu Akbar, 9.4 s); in the UK no arrow,
+"calibrating" in every read after the first, most likely its magnet chip reporting itself uncalibrated (as on 30 Dec; a figure of eight with
+the Qibla screen open fixes it; the field passed). The 35% check and every limit are unchanged from 1.8.2; held still in a
+steady field the same verdict once settled, a short change in the field shows sooner, fewer false notices after a turn. Two
+notes corrected (Ali): the movement check fixes a stale Wi-Fi arrow within about 2 s only outdoors, indoors without GPS it
+can last about 20 to 60 s; and a network reading near Makkah can still point (after the first search fails, and a quick
+answer stamped after the opening even in the first). My clean-up turned the
+S23's location time zone back on too early: Riyadh for 8.6 s, then London again by itself, alarms unaffected (lesson 218).
+Both phones clean.
+
+**Earlier (31 Dec 2026, morning): Ali's last round** (§5.47 "Last round"): near Makkah nothing cached from before the
 Qibla screen opened is used; near Makkah a reading is judged 3 s ahead, by one rule for the search and the screen, and points
 only if it holds that long (a steady arrow or the notice, never a flash; at the Ajyad hotel about 18 m or better now points
 steadily, not "about 21 m"); "Use saved place" while finding only from a reading under 30 minutes old set in this session; and
 a fix found on the way (near Makkah the screen kept a reading to speak from; Fable's break attempt made that reading unable
-to point). Reviewed by Opus and by Fable; on the emulators: unit tests core 321, app 435, wear 28, 0 failed; lint 0; device
-suite 141 of 141; motion script 37 of 37; each new check fails without its fix. **Neither phone has run this round's code.**
-Known risk outside this round: the live watch (1003) is not updated in 1.8.3 (no watch release), so near Makkah it still
-points from the saved place with no accuracy check; the repo's watch code would say "too close to Makkah" instead.
+to point; that one reading only: other network readings near Makkah can still point, see "Latest"). Reviewed by Opus and by Fable; on the emulators: unit tests core 321, app 435, wear 28, 0 failed; lint 0; device
+suite 141 of 141; motion script 37 of 37; each new check fails without its fix. (Phones: see "Latest" above.)
+Known risk outside this round: the live watch (1003) is not updated in 1.8.3 (no watch release; Ali: a separate update
+after 1.8.3), so near Makkah it still points from the saved place with no accuracy check; the repo's watch code would say
+"too close to Makkah" instead.
 
 **Earlier (31 Dec 2026, early):** the S23 final test on the final build passed (arrow 2.4 s, bearing exact), and at Ali's
 suggestion the near-Makkah cases ran on the S23 itself with fake positions, all 7 passed (details below, after the Xiaomi;
@@ -6860,7 +6941,10 @@ wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drop
   played on its channel (cut at 70 s by the other session's install); played to Ali on the Mac on 30 Dec 2026.
 - Store text in six languages and version 1.8.3 (16), reviewed; privacy page updated for the movement reading.
 
-**Not tested:** the last round's code on any phone (emulators only); a real phone's GPS timing for the steady arrow
+**Not tested:** the arrow's time to appear in the UK on either phone on `84d2b63` (both compasses asked for calibrating;
+the last arrows on phones were on 1b8a572 app code, S23 2.4 s, Xiaomi 3.5 s); which check raised the S23's calibrating notice
+at its first opening on 31 Dec afternoon (field 39.7 µT, inside the limit; the chip's flag, the dip and the cross check were
+not logged), so "no false calibrating" on the S23 is unproven on 1.8.3; a real phone's GPS timing for the steady arrow
 between about 16.5 and 18.25 m at the Ajyad hotel; close, move and reopen near Makkah on a real phone that is really there, with its real GPS and compass (the
 S23 ran the Makkah cases on 31 Dec 2026 with fake positions through Samsung's real location service, judged by the position
 decision, not the drawn hand; both real readings were in the UK, bearing 118.479°); the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
@@ -6868,16 +6952,24 @@ every source each second, lesson 213); whether the S23's compass points to true 
 wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 
 **Next, in order (Ali's hands only where marked):**
-0. **For Ali to decide:** (a) the watch: release a watch update with 1.8.3 (version raised from 1003, the near-Makkah message,
-   emulator checks) or leave the live watch as it is; (b) optional: the S23, plugged in away from the desk, for this round's
-   Makkah cases with fake positions and the close and reopen check (`.sideload` only, §5.47 "Real phone, near Makkah"); a
-   Xiaomi recheck likewise. Then Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
+0. Done 31 Dec 2026: Ali decided the watch and Wi-Fi questions (below) and froze the code; both phones ran the last round.
+   Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
 1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session).
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Ali uploads the bundle, pastes the store text from `docs/store/LISTING.md` and `LISTING-LOCALES.md` (1.8.3), answers Data
    safety (precise location: Google's rule says data that never leaves the phone is not "collected") and presses Submit.**
 4. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block, also deleting `claude/qibla-everyday`
    and `claude/qibla-everyday-fixes`.
+
+**Next update, after 1.8.3 is live (Ali, 31 Dec 2026; not started, not in 1.8.3):**
+- **The network reading near Makkah:** today a network (Wi-Fi) reading can point there, including after the first search
+  fails, and one computed from an old Wi-Fi scan can show a wrong arrow (about 90° after a taxi ride), corrected within about
+  2 s outdoors but lasting about 20 to 60 s indoors without GPS (§5.47 "Last round", item 4 and (a)). Fix: within about
+  46 km of the Kaaba a network reading speaks but never points (the cap item 4 already applies to one path), with the cost
+  that Wi-Fi alone indoors gives no arrow there; reviewed, tested on the emulator and on a phone with fake positions.
+- **The watch update:** version raised from 1003 so the repo's watch code ships ("too close to Makkah" instead of pointing
+  from the saved place with no accuracy check), checked on the watch emulator beside the phone emulator. Never ask Ali to
+  test the watch.
 
 **For Ali, open (not decided):** "Use my current location" does nothing visible after two refusals; the Qibla place row can show a stale town for up to 10 minutes; the compass
 check now follows the place the arrow points from, with no reliable test for it (it only shows while the saved place lags).
@@ -13535,4 +13627,12 @@ matters more than the stable hashes, that is the trade being made.
      made the app refuse `getCurrentLocation`'s answer, which Android often serves from its cache, and the network path then
      quietly gave up: no reading in hand, so the screen lost its "near the Kaaba" words. Where an answer is refused, ask
      again for a newer one. And a newer network reading is not a new place: it can be computed from an old Wi-Fi scan, so
-     near Makkah it may only speak, never point. Each guard needs the question "what does the screen have instead?".
+     near Makkah it may only speak, never point (in 1.8.3 only on the one path of §5.47 "Last round" item 4; other network
+     readings there can still point; the fix is planned for the next update, Ali 31 Dec 2026). Each guard needs the
+     question "what does the screen have instead?".
+218. **Undo a fake place in the order the phone reads it** (31 Dec 2026, S23). The clean-up turned location time zone
+     detection back on before the fake Makkah place had left the passive and fused last location; the detector read it at
+     once and set Asia/Riyadh for 8.6 s, and Android posted "Your time zone changed" on Ali's phone. Anything that reads
+     the last location (the time zone detector, the live app's saved place) is switched back on only after `dumpsys
+     location` shows no `mock`. And a clean-up "pass" is read from the phone after it, not from the script's order: the
+     script's own after-check printed `tz=Asia/Riyadh`, which is how it was seen.

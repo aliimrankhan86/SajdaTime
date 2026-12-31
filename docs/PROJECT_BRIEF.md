@@ -1,8 +1,8 @@
-# SajdaTime: project brief (snapshot 31 Dec 2026 morning; 1.8.2 is LIVE; 1.8.3 final code tested on the emulators, the build before it on the S23 and the Xiaomi; Ali's merges still to come)
+# SajdaTime: project brief (snapshot 31 Dec 2026 afternoon; 1.8.2 is LIVE; 1.8.3 final code tested on the emulators and checked on the S23 and the Xiaomi; code frozen; Ali's merges still to come)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
-## In progress: 1.8.3 (31 Dec 2026). Tested on the emulators, earlier builds on both phones; store text and version ready; NOT released
+## In progress: 1.8.3 (31 Dec 2026). Tested on the emulators, the final code checked on both phones; code frozen; store text and version ready; NOT released
 - **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
   arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,
   and a Kaaba point 105 m off. Ali: "any miscalculation is not affordable".
@@ -34,8 +34,16 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **Last round (31 Dec, Ali's three points):** near Makkah nothing cached from before the Qibla screen opened is used; a
   steady arrow or the notice, never a flash (at the Ajyad hotel about 18 m GPS or better points); "Use saved place" while
   searching only from a recent reading. Reviewed by Opus and Fable; every check passes on the emulators and each new check
-  fails without its fix. Not run on a phone. Open for Ali: the live watch is not updated in 1.8.3 (near Makkah it still
-  points from the saved place); release a watch update or not.
+  fails without its fix.
+- **Phones on the final code (31 Dec afternoon):** the S23 passed all 9 near-Makkah cases with fake positions and played the
+  Madinah adhan to its end through a real notification; the Xiaomi delivered a real alarm; bearings exact on both. Neither
+  showed a UK arrow: both compasses asked for calibrating (the S23's field ended weak where it lay, though which check
+  raised the notice at its first opening was not logged; the Xiaomi's chip most likely reported itself uncalibrated). The
+  35% field check and its limits are the same as in 1.8.2. No wrong arrow, crash or missed alarm.
+- **Ali's decisions (31 Dec):** no more code changes for 1.8.3 unless a phone test finds a wrong arrow, a crash or a missed
+  alarm. Next update, after 1.8.3: near Makkah a Wi-Fi reading should speak but never point (today it can, and an old scan
+  can show a wrong arrow for about 2 s outdoors, about 20 to 60 s indoors); and the watch update (the live watch near Makkah
+  still points from the saved place).
 - **Then Ali:** Merge PR 31, 32, 30, 29 in that order, then upload the bundle and Submit in Play Console (Data safety: one
   question about precise location, answered at that screen).
 
