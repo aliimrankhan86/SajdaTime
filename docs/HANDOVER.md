@@ -6892,9 +6892,13 @@ of 20 at five a second, none at 50 a second) and none when the phone is picked u
 says it more: a disturbance of 0.5 to 2 s (a stronger field, or one nearer the horizon) shows it briefly in 6 of 8 cases
 where 1.8.2 showed none, then it clears by itself. Near the limit with chip noise both end on it, 1.8.3 sooner (at 32.3 µT, 3.9 to 4.3 s against 8.2 to 8.3 s). Back to healthy: 0.6 to 2.4 s in 1.8.3. Both can stay on
 "calibrating" while the screen is open after a field settles between the 25% and 35% limits; 1.8.3 clears it on Home and
-back, 1.8.2 (here) only on another tab. Merge check: 31, 32, 30, 29 merge cleanly with `git merge-tree` and end equal to
-this branch; GitHub showed PR 32 "conflicting" against an old base (`5e75cd6`, the branch is at `bb57fc2`), so it is read
-again after this push; PRs 29, 30 and 32 are drafts (Ali presses "Ready for review" first). New lesson 219.
+back, 1.8.2 (here) only on another tab. **Merge check: GitHub refuses PR 32 as it stands** (`mergeable=false`, still
+after the push of this work). This branch and its base share two common ancestors (`12b019f`, `5e75cd6`); git's own merge
+resolves them and the whole order 31, 32, 30, 29 ends equal to this branch, but GitHub's check acts as if it merged from one
+ancestor (most likely `5e75cd6`, the base it reports): git merging from that one alone conflicts in `docs/AI-START-HERE.md`
+and `docs/PROJECT_BRIEF.md`. Fix, waiting for Ali's word (he said no merges): one commit on this branch that brings in
+`claude/qibla-sun-checks` (PR 31's notes are already in both); checked with `git merge-tree` to change no file; after it
+every step of the order has one common ancestor and no conflict, and `main` ends equal to this branch. PRs 29, 30 and 32 are drafts (Ali presses "Ready for review" first). New lessons 219 and 220.
 
 **Earlier (31 Dec 2026, afternoon): both phones ran the last round's code** (§5.47 "Phone checks on the last round's code").
 Ali's decisions: the watch is a separate update after 1.8.3; Wi-Fi readings near Makkah stay as they are in 1.8.3; **no more
@@ -7049,8 +7053,9 @@ wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 0. Done 31 Dec 2026: Ali decided the watch and Wi-Fi questions (below) and froze the code; both phones ran the last round.
    Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
 1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session). 29, 30 and 32 are drafts: "Ready
-   for review" first, then "Merge pull request" (a merge commit, not squash), "Confirm merge". If GitHub still says PR 32 has
-   conflicts, stop: `git merge-tree` found none (31 Dec evening).
+   for review" first, then "Merge pull request" (a merge commit, not squash), "Confirm merge". Before that, at Ali's word, the
+   one commit on PR 32's branch described in "Latest" (it changes no file); without it GitHub refuses PR 32. Once it is pushed,
+   check `gh api repos/aliimrankhan86/SajdaTime/pulls/32` says mergeable true before Ali presses Merge.
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Internal testing first, not public (Ali, 31 Dec 2026).** Play Console, Testing, Internal testing: a tester list with
    Ali's own account (the project has never used this track, RELEASING.md), then a new release with the bundle and the
@@ -13749,3 +13754,9 @@ matters more than the stable hashes, that is the trade being made.
      medium chip never shows as high, which only a leaked Android reading could cause. Needs `am instrument
      --no-hidden-api-checks`. And an emulator's screen slept twice mid-run whatever its timeout: the test sets
      `FLAG_KEEP_SCREEN_ON` on the activity it launched.
+220. **GitHub's merge check can fail where git's own merge is clean** (31 Dec 2026, PR 32). A stacked branch that took its
+     base's later merges by another path (here PR 32's head and its base each merged other branches) has two common
+     ancestors with it. `git merge-tree` (ort) resolved them cleanly, so a merge looked safe, but GitHub kept "conflicting"
+     after every push; git merging from the one ancestor GitHub reports as the base (`git merge-tree --merge-base=<it>`)
+     conflicts, which is most likely what GitHub does. Check a stack the way GitHub will: `git merge-base --all` first; with more than one, test each step with a single
+     `--merge-base`, or bring the base into the head first so there is one.

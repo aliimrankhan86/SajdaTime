@@ -52,8 +52,8 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   just inside the limit with chip noise reaches it sooner (32.3 µT: about 4 s against about 8 s; both end on it). Both can keep it while the screen
   stays open after a field settles just inside the limit; 1.8.3 clears it on Home and back, 1.8.2 (on the emulator) only on
   another tab.
-- **Then Ali:** Merge PR 31, 32, 30, 29 in that order (29, 30 and 32 are drafts: "Ready for review" first), then the bundle
-  goes to **internal testing first** (a tester list with Ali's own account), then production: store text, Data safety (one
+- **Then Ali:** first his word for one update to PR 32's branch that changes no file (without it GitHub refuses PR 32); then Merge PR 31, 32, 30, 29 in that order (29, 30 and 32 are drafts: "Ready for review"
+  first), then the bundle goes to **internal testing first** (a tester list with Ali's own account), then production: store text, Data safety (one
   question about precise location) and Submit.
 
 ## Where it stands (16 Dec 2026)
