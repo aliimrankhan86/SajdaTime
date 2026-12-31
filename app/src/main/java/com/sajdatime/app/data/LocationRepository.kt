@@ -23,8 +23,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
-/** A position for the Qibla screen only: where, Android's own 68% accuracy radius in metres, and whether it was precise. */
-data class QiblaFix(val coordinates: Coordinates, val accuracyM: Double, val precise: Boolean, val atElapsedMs: Long)
+/**
+ * A position for the Qibla screen only: where, Android's own 68% accuracy radius in metres, and whether it was precise.
+ * [heldFromMs]: when the screen took it as its reading (SajdaViewModel), from which it must hold for the lead to point at
+ * all (QiblaRules.usable); a reading not yet taken counts from its own time.
+ */
+data class QiblaFix(
+    val coordinates: Coordinates,
+    val accuracyM: Double,
+    val precise: Boolean,
+    val atElapsedMs: Long,
+    val heldFromMs: Long = atElapsedMs,
+)
+
+/** The saved place's source reading: where (kept approximate) and when Android took it, for QiblaRules.offersSavedPlace. */
+data class PlaceReading(val coordinates: Coordinates, val atElapsedMs: Long)
 
 /**
  * Approximate location, read on demand while the app is in the foreground. (Precise only for the Qibla near Makkah: [qiblaFix].)
@@ -44,17 +57,19 @@ class LocationRepository(private val context: Context) {
      * missing, location is switched off, or no fix arrives within [timeoutMs].
      */
     @SuppressLint("MissingPermission")
-    suspend fun currentLocation(timeoutMs: Long = 10_000): Coordinates? {
+    suspend fun currentLocation(timeoutMs: Long = 10_000): PlaceReading? {
         if (!hasPermission()) return null
         val manager = ContextCompat.getSystemService(context, LocationManager::class.java)
             ?: return null
 
-        lastKnown(manager)?.let { return it.toCoordinates().keptApproximate() }
+        lastKnown(manager)?.let { return it.toPlaceReading() }
 
         // No cached fix, so ask for a single one. Never a continuous subscription.
         val fresh = withTimeoutOrNull(timeoutMs) { requestSingleFix(manager) }
-        return fresh?.toCoordinates()?.keptApproximate()
+        return fresh?.toPlaceReading()
     }
+
+    private fun Location.toPlaceReading() = PlaceReading(toCoordinates().keptApproximate(), elapsedRealtimeNanos / 1_000_000L)
 
     /**
      * The saved position stays approximate even after precise location is allowed for the Qibla: with that permission
@@ -218,7 +233,8 @@ class LocationRepository(private val context: Context) {
      * agreeing with the [anchor] (QiblaRules.confirm): a network reading stamped now can come from a Wi-Fi scan taken at
      * the anchor's own spot, since Android throttles scans, so its agreement proves nothing (review, 30 Dec 2026).
      * After a move was seen: no reading from before [notBeforeMs] (the phone's cache included), and none [rejects] refuses
-     * (QiblaRules.backAtOld), is offered at any step (review, 30 Dec 2026).
+     * (QiblaRules.backAtOld), is offered at any step (review, 30 Dec 2026). Near Makkah none from before
+     * [nearMakkahNotBeforeMs] (the screen's opening) either, a fresh request that Android answers from its cache included.
      * Nothing is saved: the result lives in the view model's memory.
      */
     @SuppressLint("MissingPermission")
@@ -251,9 +267,11 @@ class LocationRepository(private val context: Context) {
             // After the phone was seen to move, nothing it knew from before is used again (review, 30 Dec 2026): the old
             // reading would point the old arrow straight back.
             .filter { it.elapsedRealtimeNanos / 1_000_000L >= notBeforeMs }
-            // Near Makkah nothing cached from before [nearMakkahNotBeforeMs] (the app's start) either (final review, 30 Dec
-            // 2026): after the app was swiped away or killed, the phone's cache still holds the reading from before the taxi
-            // ride. Only there: far away an approximate user's cached position is all Android gives for up to 10 minutes.
+            // Near Makkah nothing cached from before [nearMakkahNotBeforeMs] either: the moment the Qibla screen opened (31 Dec
+            // 2026; at first the app's start, final review of 30 Dec 2026). The phone's cache can hold a reading from before
+            // a taxi ride: after the app was swiped away or killed, or one another app took while this app stayed open with
+            // the Qibla screen closed. Only there: far away an approximate user's cached position is all Android gives for
+            // up to 10 minutes.
             .filter { it.elapsedRealtimeNanos / 1_000_000L >= nearMakkahNotBeforeMs || !rules.approximateCannotPoint(it.toCoordinates()) }
             // The old-place guard is for network readings only (review of fab53b0): a GPS fix is taken now, not from a scan.
             .filter { it.provider == LocationManager.GPS_PROVIDER || !rejects(it.judged()) }
@@ -281,7 +299,25 @@ class LocationRepository(private val context: Context) {
             // Shorter when the GPS waits for it, so the whole search stays near half a minute (review round 3).
             val ordinaryWait = if (useGps && !gpsAtOnce) ORDINARY_WAIT_BEFORE_GPS_MS else timeoutMs
             val ordinary = launch {
-                withTimeoutOrNull(ordinaryWait) { requestSingleFix(manager) }?.takeIf { it.hasAccuracy() }?.let { offer(it.judged(), it.provider == LocationManager.GPS_PROVIDER) }
+                withTimeoutOrNull(ordinaryWait) {
+                    val single = requestSingleFix(manager)?.takeIf { it.hasAccuracy() } ?: return@withTimeoutOrNull
+                    val fix = single.judged()
+                    if (!tooOld(fix)) {
+                        offer(fix, single.provider == LocationManager.GPS_PROVIDER)
+                    } else if (rules.approximateCannotPoint(fix.coordinates)) {
+                        // Near Makkah, answered from Android's cache of before the screen's opening: wait for a newer network
+                        // reading (31 Dec 2026), so the screen soon has a reading to speak from ("getting a more exact
+                        // position") rather than only "finding". It speaks only, never points: asked for after a ride, the
+                        // network can answer from the last Wi-Fi scan of the old place stamped now, and nothing has seen the
+                        // move yet to refuse it (Fable, 31 Dec 2026: the old hotel's arrow, about 90° out, for seconds). So
+                        // it counts as Android's own 2 km blur there, which cannot point and does not end the search; the
+                        // GPS, started at once near Makkah, brings the reading that points. Far away nothing changes.
+                        qiblaCheck(gps = false, newerThanMs = maxOf(notBeforeMs, nearMakkahNotBeforeMs), timeoutMs = ordinaryWait)
+                            ?.let { rules.lone(it) }
+                            ?.let { if (rules.approximateCannotPoint(it.coordinates)) it.copy(accuracyM = maxOf(it.accuracyM, rules.APPROXIMATE_M)) else it }
+                            ?.let { offer(it, gps = false) }
+                    }
+                }
             }
             val gps = if (useGps) {
                 launch {
@@ -307,7 +343,8 @@ class LocationRepository(private val context: Context) {
 
     /**
      * One NEW reading while the Qibla screen already points, only to see whether the phone has moved beyond the reading in
-     * hand (QiblaRules.movedAway; 30 Dec 2026). Listens, one reading a second, until a reading newer than [newerThanMs]
+     * hand (QiblaRules.movedAway; 30 Dec 2026); also the search's network reading when Android answered it from a cache
+     * older than a floor ([qiblaFix], 31 Dec 2026). Listens, one reading a second, until a reading newer than [newerThanMs]
      * comes, so a cached copy of the reading in hand is never taken for a new one (review, 30 Dec 2026). The GPS when [gps]
      * and precise location is allowed, otherwise the network. Null if none comes within [timeoutMs]. Never saved.
      */

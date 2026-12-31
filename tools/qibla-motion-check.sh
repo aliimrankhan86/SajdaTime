@@ -366,6 +366,8 @@ if "everyday" in PARTS:
         ("aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne", MAKKAH_FIELD, True),
         ("nearMakkahAClosedScreenDoesNotPointFromTheCachedReading", MAKKAH_FIELD, True),
         ("nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt", MAKKAH_FIELD, True),
+        ("nearMakkahAReadingFromBeforeTheOpeningIsNotUsed", MAKKAH_FIELD, True),
+        ("ajyadClaimsPointSteadilyOrGiveTheNotice", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)
         adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")

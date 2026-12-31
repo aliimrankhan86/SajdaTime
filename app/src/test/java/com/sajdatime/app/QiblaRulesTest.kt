@@ -271,9 +271,9 @@ class QiblaRulesTest {
         val haram = QiblaFix(Coordinates(21.4210, 39.8262), 5.0, true, 0L)
         assertTrue(QiblaRules.usable(haram, 0L) != null)
         assertNull(QiblaRules.usable(haram, 120_000L)) // was "at the Haram" only while fresh
-        // Rough from the start is kept, so "not good enough" can be said about it.
+        // Rough from the start is kept, so "not good enough" can be said about it (judged as it will be 3 s on, 31 Dec 2026).
         val rough = QiblaFix(Coordinates(21.4155, 39.8320), 150.0, true, 0L)
-        assertEquals(150.0, QiblaRules.usable(rough, 0L)!!.accuracyM, 1e-9)
+        assertEquals(156.0, QiblaRules.usable(rough, 0L)!!.accuracyM, 1e-9)
         assertNull(QiblaRules.usable(null, 0L))
     }
 
@@ -402,10 +402,111 @@ class QiblaRulesTest {
 
     @Test
     fun the_saved_place_is_offered_while_finding_only_beyond_240_km() {
-        assertTrue(QiblaRules.offersSavedPlace(Coordinates(51.5074, -0.1278))) // London
-        assertTrue(QiblaRules.offersSavedPlace(Coordinates(24.4672, 39.6111))) // Madinah, about 340 km
-        assertFalse(QiblaRules.offersSavedPlace(Coordinates(21.5433, 39.1728))) // Jeddah, about 73 km
-        assertFalse(QiblaRules.offersSavedPlace(null))
+        val now = 10L * 60 * 60 * 1000
+        val read = now - 10 * 60_000L // set from a reading 10 minutes ago in this session
+        assertTrue(QiblaRules.offersSavedPlace(Coordinates(51.5074, -0.1278), read, now)) // London
+        assertTrue(QiblaRules.offersSavedPlace(Coordinates(24.4672, 39.6111), read, now)) // Madinah, about 340 km
+        assertFalse(QiblaRules.offersSavedPlace(Coordinates(21.5433, 39.1728), read, now)) // Jeddah, about 73 km
+        assertFalse(QiblaRules.offersSavedPlace(null, read, now))
+    }
+
+    // Ali, 31 Dec 2026: offered while finding only when the saved place came from a reading under 30 minutes old in this
+    // app session; a searched city or a place from an earlier session is offered only after the search fails.
+    @Test
+    fun the_saved_place_is_offered_while_finding_only_from_a_recent_reading_in_this_session() {
+        val london = Coordinates(51.5074, -0.1278)
+        val now = 10L * 60 * 60 * 1000
+        assertTrue(QiblaRules.offersSavedPlace(london, now, now))
+        assertTrue(QiblaRules.offersSavedPlace(london, now - 29 * 60_000L, now))
+        assertFalse(QiblaRules.offersSavedPlace(london, now - 30 * 60_000L, now))
+        assertFalse(QiblaRules.offersSavedPlace(london, now - 31 * 60_000L, now))
+        assertFalse(QiblaRules.offersSavedPlace(london, null, now)) // a searched city, or set before this session
+    }
+
+    // --- Steady or not at all (Ali, 31 Dec 2026): near Makkah a 3 s lead, judged the same by the search and the screen ---
+
+    private fun pointsOnScreen(f: QiblaFix, now: Long): Boolean =
+        QiblaRules.usable(f, now)?.let { QiblaGuidance.verdict(it.coordinates, it.accuracyM, f.precise, f.precise) } ==
+            QiblaGuidance.Verdict.SHOW
+
+    @Test
+    fun the_lead_is_3_s_near_makkah_and_8_s_elsewhere() {
+        assertEquals(3_000L, QiblaRules.leadMs(QiblaFix(ajyadHotel, 10.0, true, 0L)))
+        assertEquals(3_000L, QiblaRules.leadMs(QiblaFix(Coordinates(21.4224779 - 3_000.0 / 111_320.0, 39.8251832), 10.0, true, 0L)))
+        assertEquals(8_000L, QiblaRules.leadMs(QiblaFix(Coordinates(51.5074, -0.1278), 2_000.0, false, 0L)))
+    }
+
+    @Test
+    fun at_ajyad_claims_of_10_15_and_18_m_point_steadily_25_m_gets_the_notice() {
+        // At this point (985 m from the Kaaba) the 5° rule allows a counted 42.5 m: 2 x claim + 6 m (3 s at walking pace)
+        // must fit, so up to about 18.25 m points steadily (with the old 8 s lead about 13 m, while up to 21 m flashed).
+        val taken = 1_000_000L
+        for ((claim, points) in listOf(10.0 to true, 15.0 to true, 18.0 to true, 25.0 to false)) {
+            // A lone GPS reading, counted at twice its claim within 5 km of the Kaaba (kept: QiblaRules.amongTowers).
+            val fix = QiblaRules.lone(QiblaFix(ajyadHotel, claim, true, taken))
+            assertEquals(2 * claim, fix.accuracyM, 1e-9)
+            // The search stops on it exactly when the screen points from it: one rule in both places.
+            assertEquals("$claim m: the search", points, QiblaRules.holds(fix, taken))
+            val shown = (0..300).map { pointsOnScreen(fix, taken + it * 100L) } // every 100 ms for 30 s
+            if (points) {
+                // Shown at once and without a break for at least the lead: renewing has that long to bring the next one.
+                assertTrue("$claim m: steady for 3 s", shown.take(31).all { it })
+            } else {
+                assertTrue("$claim m: never an arrow", shown.none { it })
+            }
+        }
+    }
+
+    @Test
+    fun no_claim_near_makkah_ever_flashes_and_the_search_agrees_with_the_screen() {
+        val taken = 1_000_000L
+        val step = 250L // screen reads every 250 ms for 30 s (finer steps only made this test slow)
+        for (place in listOf(ajyadHotel, Coordinates(21.4224779 - 3_000.0 / 111_320.0, 39.8251832))) {
+            var claim = 2.0
+            while (claim <= 80.0) {
+                val fix = QiblaRules.lone(QiblaFix(place, claim, true, taken))
+                val shown = (0..120).map { pointsOnScreen(fix, taken + it * step) }
+                val first = shown.indexOf(true)
+                if (first >= 0) {
+                    // Shown from the moment it is taken, in one unbroken run of at least the lead, and never again after.
+                    assertEquals("$claim m at $place starts at once", 0, first)
+                    val run = shown.indexOf(false).let { if (it < 0) shown.size else it }
+                    assertTrue("$claim m at $place: shown only ${run * step} ms", run * step >= QiblaRules.LEAD_NEAR_MS)
+                    assertTrue("$claim m at $place: shown again after going", shown.drop(run).none { it })
+                }
+                assertEquals("$claim m at $place: the search and the screen disagree", first == 0, QiblaRules.holds(fix, taken))
+                claim += 0.5
+            }
+        }
+    }
+
+    @Test
+    fun at_ajyad_a_claim_that_cannot_hold_the_lead_is_a_rough_reading_not_none() {
+        // 19 to 21 m pointed for a moment before (2 x claim fits 42.5 m now, not in 3 s): the screen must say "not exact
+        // enough" about it, not "could not read" as if there were no reading (review, 31 Dec 2026).
+        for (claim in listOf(19.0, 20.0, 21.0)) {
+            val fix = QiblaRules.lone(QiblaFix(ajyadHotel, claim, true, 1_000_000L))
+            val judged = QiblaRules.usable(fix, 1_000_000L)
+            assertTrue("$claim m", judged != null)
+            assertEquals("$claim m", QiblaGuidance.Verdict.IMPROVE_FIX,
+                QiblaGuidance.verdict(judged!!.coordinates, judged.accuracyM, true, true))
+        }
+    }
+
+    @Test
+    fun a_reading_taken_in_by_the_screen_after_its_own_time_still_holds_for_the_lead_or_does_not_point() {
+        // A reading from the phone's cache, taken in 2 s after it was made: judged from that moment.
+        val made = 1_000_000L
+        val heldFrom = made + 2_000L
+        for (claim in listOf(10.0, 15.0, 16.0, 17.0)) {
+            val fix = QiblaRules.lone(QiblaFix(ajyadHotel, claim, true, made)).copy(heldFromMs = heldFrom)
+            val shown = (0..200).map { pointsOnScreen(fix, heldFrom + it * 50L) }
+            if (shown.first()) assertTrue("$claim m", shown.take(QiblaRules.LEAD_NEAR_MS.toInt() / 50 + 1).all { it })
+            else assertTrue("$claim m", shown.none { it })
+        }
+        // Good when made, too old by the time it was taken in: it counts as none (no "not good enough", no precise question).
+        val late = QiblaRules.lone(QiblaFix(ajyadHotel, 10.0, true, made)).copy(heldFromMs = made + 9_000L)
+        assertNull(QiblaRules.usable(late, made + 9_000L))
     }
 
     // Final review, 30 Dec 2026: a rough anchor must not make a good reading count worse than it would alone.

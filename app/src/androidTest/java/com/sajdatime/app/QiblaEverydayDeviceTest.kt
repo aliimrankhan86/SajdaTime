@@ -417,6 +417,60 @@ class QiblaEverydayDeviceTest {
     }
 
     /**
+     * Ali, 31 Dec 2026: the app already open with the Qibla screen closed, another app's GPS reading taken 40 s ago in a taxi,
+     * then the Qibla screen opened, 3 km south of the Kaaba. The reading is newer than the app's start and than any drop,
+     * so only the opening's own time can refuse it (SajdaViewModel.qiblaOpenedAt): no arrow until a fresh reading.
+     */
+    @Test
+    fun nearMakkahAReadingFromBeforeTheOpeningIsNotUsed() {
+        fieldSetFor("makkah")
+        val south3km = Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        feed(south3km, 10.0, 30.0)
+        launchAt(south3km) // open on Times; the readings keep coming, as another app's would
+        Thread.sleep(3_000)
+        paused = true
+        Thread.sleep(40_000)
+        val seen = openQiblaAndWatch(8_000)
+        val arrow = seen.firstOrNull { s -> arrowAlong(s) != null }
+        report("3 km, Qibla opened with only a reading from 40 s before the opening: ${if (arrow == null) "no arrow" else "an arrow at ${arrow.atMs} ms"}; ${timeline(seen)}")
+        paused = false
+        assertTrue("an arrow from a reading taken before the opening at ${arrow?.atMs} ms: ${arrow?.texts}", arrow == null)
+        val fresh = openWatchFor(20_000)
+        assertTrue("3 km: an arrow once fresh readings come", firstArrow(fresh, bearingFrom(south3km)) != null)
+    }
+
+    /**
+     * Ali, 31 Dec 2026: "a steady arrow or the notice, never a flash". At the Ajyad hotel GPS claims of 10, 15 and 18 m
+     * point and stay (a 3 s lead near Makkah, judged the same by the search and the screen, QiblaRules.usable and holds);
+     * 25 m never points and the notice shows. A GPS reading every second, the screen read every 100 ms for 20 s each, and
+     * the main thread must keep answering throughout.
+     */
+    @Test
+    fun ajyadClaimsPointSteadilyOrGiveTheNotice() {
+        fieldSetFor("makkah")
+        for ((claim, points) in listOf(10.0 to true, 15.0 to true, 18.0 to true, 25.0 to false)) {
+            feed(ajyad, claim, 60.0)
+            launchAt(ajyad)
+            val seen = openQiblaAndWatch(20_000)
+            val worstGap = seen.zipWithNext { a, b -> b.atMs - a.atMs }.maxOrNull() ?: 0L
+            val first = seen.indexOfFirst { arrowAlong(it) != null }
+            val breaks = if (first < 0) 0 else seen.drop(first).count { arrowAlong(it) == null }
+            report("Ajyad, GPS claims of $claim m: arrow first at ${seen.getOrNull(first)?.atMs ?: "never"} ms, $breaks reads " +
+                "without it after that, longest gap between reads $worstGap ms; ${timeline(seen)}")
+            assertTrue("$claim m: the screen stopped answering for $worstGap ms", worstGap <= 700)
+            if (points) {
+                assertTrue("$claim m: an arrow within 5 s, first at ${seen.getOrNull(first)?.atMs} ms", first >= 0 && seen[first].atMs <= 5_000)
+                assertEquals("$claim m: reads without the arrow after it showed (a flash)", 0, breaks)
+            } else {
+                assertTrue("$claim m: an arrow at ${seen.getOrNull(first)?.atMs} ms", first < 0)
+                assertTrue("$claim m: the notice at the end: ${seen.last().texts}", notices(seen.last().texts).isNotEmpty())
+            }
+            tap(R.string.nav_times)
+            scenario.close()
+        }
+    }
+
+    /**
      * Madinah, then Makkah. A phone cannot cover the 340 km in seconds, and the rule ages a kept reading at airliner speed
      * (250 m/s after a minute), so the jump here is given the time it takes the Madinah reading to age past use (about two
      * minutes there; a train takes two and a half hours). Every arrow after the jump must point from Makkah, never from Madinah.

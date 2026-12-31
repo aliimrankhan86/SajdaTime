@@ -62,6 +62,7 @@ class QiblaGuidanceDeviceTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         searching: Boolean = false,
         searchFailed: Boolean = false,
+        savedPlaceReadAt: Long? = null,
     ) {
         compose.setContent {
             val density = LocalDensity.current
@@ -82,6 +83,7 @@ class QiblaGuidanceDeviceTest {
                                 qiblaFix = fix,
                                 qiblaSearching = searching,
                                 qiblaSearchFailed = searchFailed,
+                                savedPlaceReadAt = savedPlaceReadAt,
                                 precisePermission = precisePermission,
                                 qiblaFixStatus = status,
                             ),
@@ -190,7 +192,9 @@ class QiblaGuidanceDeviceTest {
     @Test
     fun whileFindingItStaysQuietAtFirstThenSaysSo() {
         compose.mainClock.autoAdvance = false
-        show(london, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, searching = true)
+        // The saved place came from a reading a minute ago in this session (QiblaRules.offersSavedPlace).
+        show(london, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, searching = true,
+            savedPlaceReadAt = android.os.SystemClock.elapsedRealtime() - 60_000L)
         noDirection()
         assertEquals(0, count(R.string.qibla_finding_fix))
         compose.mainClock.autoAdvance = true
@@ -199,10 +203,32 @@ class QiblaGuidanceDeviceTest {
         assertEquals(1, count(R.string.qibla_use_saved))
     }
 
+    /**
+     * Ali, 31 Dec 2026: a saved place not read in this session (a searched city, or one from an earlier session) or read over
+     * 30 minutes ago is not offered while it looks, only once the search fails: it may be a city the person has left.
+     */
+    @Test
+    fun aSearchedCityIsNotOfferedWhileFinding() = notOfferedWhileFinding(readAt = null)
+
+    @Test
+    fun aSavedPlaceReadOver30MinutesAgoIsNotOfferedWhileFinding() =
+        notOfferedWhileFinding(readAt = android.os.SystemClock.elapsedRealtime() - 31 * 60_000L)
+
+    private fun notOfferedWhileFinding(readAt: Long?) {
+        show(london, status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, searching = true, savedPlaceReadAt = readAt)
+        compose.mainClock.advanceTimeBy(QiblaRules.QUIET_MS + 500)
+        compose.waitForIdle()
+        assertEquals(1, count(R.string.qibla_finding_fix))
+        assertEquals(0, count(R.string.qibla_finding_saved, "Here"))
+        assertEquals(0, count(R.string.qibla_use_saved))
+    }
+
     /** Nearer than 240 km (Jeddah, 73 km) the saved place is not offered while it looks, only once the search fails. */
     @Test
     fun nearMakkahTheSavedPlaceIsNotOfferedWhileFinding() {
-        show(Coordinates(21.5433, 39.1728), status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, searching = true)
+        // Read a minute ago in this session, so only the distance rule can withhold the offer (review, 31 Dec 2026).
+        show(Coordinates(21.5433, 39.1728), status = com.sajdatime.app.ui.QiblaFixStatus.FINDING, searching = true,
+            savedPlaceReadAt = android.os.SystemClock.elapsedRealtime() - 60_000L)
         compose.mainClock.advanceTimeBy(QiblaRules.QUIET_MS + 500)
         compose.waitForIdle()
         assertEquals(1, count(R.string.qibla_finding_fix))

@@ -27,17 +27,42 @@ internal object QiblaRules {
      * The reading the screen judges, aged, or null when it counts as no reading (review, 30 Dec 2026): over [SHOWN_MAX_MS]
      * old, or stopped only by its age. An old reading is not a rough position, so it must never ask for precise location
      * or say "not good enough" (it did, in London, for a reading 10 minutes old): it counts as none, so the screen says it
-     * is finding the position while a search runs, and that it could not read it after. A reading rough from the start
-     * is kept, so that is said about it.
+     * is finding the position while a search runs, and that it could not read it after. A rough reading is kept, so that
+     * is said about it: since 31 Dec 2026 "rough" means one that could not hold its lead ([leadMs]) when it was taken.
      */
     fun usable(fix: QiblaFix?, nowElapsedMs: Long): QiblaFix? {
         if (fix == null || nowElapsedMs - fix.atElapsedMs >= SHOWN_MAX_MS) return null
         fun verdictOf(f: QiblaFix) = QiblaGuidance.verdict(f.coordinates, f.accuracyM, f.precise, f.precise)
-        val aged = aged(fix, nowElapsedMs)
-        val fresh = verdictOf(fix)
+        // Steady or not at all (Ali, 31 Dec 2026: "a steady arrow or the notice, never a flash"): until [leadMs] after the
+        // screen took it, a reading is judged as it will be then, so one that would not hold that long never points, and one
+        // that does points for at least that long. The search stops on, and renews by, the same rule ([holds]).
+        val aged = aged(fix, maxOf(nowElapsedMs, fix.heldFromMs + leadMs(fix)))
+        // "Fresh": what it could promise when it was taken. A reading good enough then that only its age has stopped counts
+        // as none; one that never could hold the lead is a rough reading, and the screen says so.
+        val fresh = verdictOf(aged(fix, fix.atElapsedMs + leadMs(fix)))
         val pointed = fresh == QiblaGuidance.Verdict.SHOW || fresh == QiblaGuidance.Verdict.AT_HARAM
         return if (pointed && verdictOf(aged) != fresh) null else aged
     }
+
+    /**
+     * True when [fix] will still point (or still place the person at the Haram) [leadMs] from [nowElapsedMs]: the search
+     * stops on such a reading and the screen renews one that no longer does (SajdaViewModel), the same rule [usable] shows by.
+     */
+    fun holds(fix: QiblaFix, nowElapsedMs: Long): Boolean =
+        aged(fix, nowElapsedMs + leadMs(fix)).let {
+            QiblaGuidance.verdict(it.coordinates, it.accuracyM, fix.precise, fix.precise)
+        }.let { it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM }
+
+    /**
+     * How long ahead a reading is judged. Near Makkah ([approximateCannotPoint]) [LEAD_NEAR_MS] (Ali, 31 Dec 2026): ageing at
+     * walking pace, 8 s added 16 m, so at the Ajyad hotel a steady arrow needed a GPS claim of about 13 m where 21 m pointed
+     * for a moment; at 3 s about 18 m points steadily and anything rougher gets the notice. A GPS reading comes every second
+     * there, so 3 s still leaves time to renew. Elsewhere [LEAD_MS], where 16 m is nothing against the 5° line.
+     */
+    fun leadMs(fix: QiblaFix): Long = if (approximateCannotPoint(fix.coordinates)) LEAD_NEAR_MS else LEAD_MS
+
+    const val LEAD_MS = 8_000L
+    const val LEAD_NEAR_MS = 3_000L
 
     /** Beyond this a reading is not judged at all; well before it, its age has already stopped it pointing. */
     const val SHOWN_MAX_MS = 30L * 60 * 1000
@@ -121,12 +146,17 @@ internal object QiblaRules {
     /**
      * While it is finding, "Use saved place" is offered after the quiet time only when the saved place is over
      * [SAVED_OFFER_KM] from the Kaaba (Ali, 30 Dec 2026), and the notice names it: there an unknown accuracy still points
-     * within 5°, and a person who is not there can see the name is wrong.
+     * within 5°, and a person who is not there can see the name is wrong. And only when the saved place was set in this app
+     * session from a reading under [SAVED_FRESH_MS] old ([readAtElapsedMs], the reading's own time, which can be another
+     * app's from before this session; null for a searched city or a place set in an earlier session; Ali, 31 Dec 2026): an
+     * older place may be a city the person has since left. Otherwise it is offered only after the search fails.
      */
-    fun offersSavedPlace(saved: Coordinates?): Boolean =
-        saved != null && com.sajdatime.core.QiblaEngine.distanceToKaabaKm(saved) > SAVED_OFFER_KM
+    fun offersSavedPlace(saved: Coordinates?, readAtElapsedMs: Long?, nowElapsedMs: Long): Boolean =
+        saved != null && readAtElapsedMs != null && nowElapsedMs - readAtElapsedMs < SAVED_FRESH_MS &&
+            com.sajdatime.core.QiblaEngine.distanceToKaabaKm(saved) > SAVED_OFFER_KM
 
     const val SAVED_OFFER_KM = 240.0
+    const val SAVED_FRESH_MS = 30L * 60 * 1000
 
     /**
      * While a search is still running and nothing points yet, the screen stays quiet for [QUIET_MS] and then says only that

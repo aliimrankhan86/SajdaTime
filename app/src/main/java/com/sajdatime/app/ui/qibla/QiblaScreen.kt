@@ -294,8 +294,10 @@ private fun QiblaLocated(
             finding -> {
                 // "Use saved place" while it looks only when the saved place is over 240 km from the Kaaba, and named (Ali,
                 // 30 Dec 2026, after the review of fab53b0): from there an unknown accuracy still points within 5°, and a
-                // person who is somewhere else, Makkah after Madinah, sees the name is wrong. Nearer, only once the search fails.
-                val offerSaved = !near && blocker == Blocker.FINDING && QiblaRules.offersSavedPlace(state.settings.coordinates)
+                // person who is somewhere else, Makkah after Madinah, sees the name is wrong. And only when the saved place came
+                // from a reading under 30 minutes old in this session (Ali, 31 Dec 2026). Otherwise only once the search fails.
+                val offerSaved = !near && blocker == Blocker.FINDING &&
+                    QiblaRules.offersSavedPlace(state.settings.coordinates, state.savedPlaceReadAt, SystemClock.elapsedRealtime())
                 val savedName = state.settings.placeName(context).ifBlank {
                     state.settings.coordinates?.let { String.format(java.util.Locale.ROOT, "%.2f, %.2f", it.latitude, it.longitude) }.orEmpty()
                 }

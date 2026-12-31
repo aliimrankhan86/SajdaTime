@@ -2486,7 +2486,8 @@ Sunni or Shia, and the madhab).
   was thrown away when the screen closed. Now, on branch `claude/qibla-everyday`:
   - A reading is kept in memory (never saved) and judged by its age (`QiblaRules.aged`): its error grows 2 m/s for a
     minute (walking), then 250 m/s (a plane), then the same 5 degree rule. London: a reading up to about 10 minutes old
-    points at once. Hotel 1 km from the Kaaba: a 10 m reading points, and is renewed 8 s before it would stop. Madinah
+    points at once. Hotel 1 km from the Kaaba: a 10 m reading points, and is renewed 8 s before it would stop (3 s near
+    Makkah since 31 Dec 2026, "Last round" item 2). Madinah
     reading after the train, or London after a flight: never points.
   - Ladder in `LocationRepository.qiblaFix`: what the phone already knows (GPS, network, fused on Android 12+, passive),
     then a network reading and the GPS: together near Makkah, elsewhere the GPS only if the network reading falls short
@@ -2496,12 +2497,15 @@ Sunni or Shia, and the madhab).
   - Anchor (`QiblaRules.confirm`, Settler `anchor`): a GPS reading that agrees with the last trusted one in this app session
     ends the GPS search on one reading instead of two (GPS only since the review). Since the review of fab53b0 it no longer
     restores the bare claim within 5 km of the Kaaba (`QiblaRules.amongTowers`): there it keeps twice its claim, so at the
-    hotel (970 m) a reading must claim about 21 m or better to point; elsewhere it keeps its claim as before.
+    hotel (970 m) a reading must claim about 18 m or better to point steadily (corrected 31 Dec 2026: "21 m" was the limit
+    at the moment of the reading; the lead it must hold for adds 6 m near Makkah, 16 m before the lead was cut to 3 s);
+    elsewhere it keeps its claim as before.
   - Screen: nothing said for the first 3 s of a search; then "Finding your position…" (far) or "Getting a more exact
     position. Near a window or outdoors is quicker." (near the Kaaba). "Not good enough" only after the search ended. No
     "hold the phone still", no "30 seconds". At the Haram unchanged. ("Use saved place" while finding was taken out by the
     review below, then put back at Ali's word after the review of fab53b0: after the 3 s quiet time, only when the saved
-    place is over 240 km from the Kaaba, and named; item 5 of "Independent review of fab53b0".)
+    place is over 240 km from the Kaaba, and named; item 5 of "Independent review of fab53b0"; since 31 Dec 2026 also only
+    when the saved place was set in this session from a reading under 30 minutes old, "Last round" item 3.)
   - Compass: no calibration notice in its first 2.5 s after opening (it flashed on every opening, before any reading).
     Nothing points during that time.
   - Privacy page reworded (no "every 20 seconds"; position kept only in memory while the app runs), dated 30 Dec 2026.
@@ -2514,7 +2518,8 @@ Sunni or Shia, and the madhab).
   1. HIGH, the main thread froze for up to 8 s on every renewal near Makkah (and in London in one 8 s window). The loop
      renews a reading 8 s before it would stop, but the search judged readings at *now*: `getLastKnownLocation` handed back
      the very reading in hand, it passed, the search ended, and the loop came straight back without ever suspending. Fix:
-     the search judges every reading 8 s ahead, as the renewal check does, and the loop always pauses (1 s after a good
+     the search judges every reading 8 s ahead, as the renewal check does (since 31 Dec 2026 both by `QiblaRules.holds`,
+     3 s near Makkah, "Last round" item 2), and the loop always pauses (1 s after a good
      search, 5 s after a failed one). Proved on the emulator: with the old loop put back, the screen stopped answering for
      8.06 s; with the fix the longest gap was 0.11 s over 20 s without readings.
   2. HIGH, "Use saved place" was offered 3 s into "Finding your position…", without naming the place. With no reading yet,
@@ -2547,7 +2552,8 @@ Sunni or Shia, and the madhab).
      reading at walking speed (2 m/s), so a 15 m reading 59 s old in a taxi at 15 m/s could be up to 8° out near Aziziyah; not new (the old code used 59 s fixes with no ageing). Using
      `Location.getSpeed` is the upgrade if it matters. iPhone: `QiblaRules` and the loop policy live in `:app` (plain Kotlin
      but using `app.data.QiblaFix`), as the earlier Qibla rules already did; move them to `:core` with any iPhone work.
-  10. Consequence, recorded: "good enough" is now judged 8 s ahead, so it needs a little more than before to end a search;
+  10. Consequence, recorded: "good enough" is now judged 8 s ahead (3 s near Makkah since 31 Dec 2026, "Last round"),
+     so it needs a little more than before to end a search;
      about 700 m from the Kaaba a 20 m GPS reading that only one reading supports (counted as 40 m) no longer points. Safer;
      in 2a85a67 that same case froze the screen instead.
   11. **For Ali or the design lead (not decided by this review, only made safe):** far away with no reading at all (rare:
@@ -2749,11 +2755,12 @@ Sunni or Shia, and the madhab).
      background; the anchor is kept (`QiblaRules.keptOnClose`, used by `SajdaViewModel.closedQibla`).
   3. Within 5 km of the Kaaba (`QiblaRules.amongTowers`, `TOWERS_M`) a confirmed reading (two agreeing GPS readings, or one
      agreeing with the anchor) keeps twice its claim; the bare claim is never restored there. Consequence: at the Ajyad hotel
-     (970 m) a GPS reading must claim about 21 m or better to point; Ali's 38 m indoor reading of 24 Dec would now get "not
-     exact enough". Five older tests that asserted the bare claim at the hotel were rewritten to the new rule.
+     (970 m) a GPS reading must claim about 18 m or better to point steadily (corrected 31 Dec 2026, see "Last round");
+     Ali's 38 m indoor reading of 24 Dec would now get "not exact enough". Five older tests that asserted the bare claim at the hotel were rewritten to the new rule.
   4. The old-place guard (`QiblaRules.backAtOld`) applies to network readings only, never to GPS fixes.
   5. While finding, if the saved place is over 240 km from the Kaaba (`QiblaRules.offersSavedPlace`), "Use saved place" is
-     offered after the 3 s quiet time and the notice names the place (`qibla_finding_saved`, six languages).
+     offered after the 3 s quiet time and the notice names the place (`qibla_finding_saved`, six languages). Narrowed on
+     31 Dec 2026 ("Last round" item 3): only from a reading under 30 minutes old set in this session.
   6. Without precise location a reading is never counted better than 2000 m (`QiblaRules.honest`, applied wherever a reading
      is made in `LocationRepository`).
   7. Notes corrected (the anchor, the 25 m everyday case, the default point); the privacy page now says that once precise
@@ -2777,7 +2784,8 @@ Sunni or Shia, and the madhab).
      Left as is (LOW): a reading taken after the close (another app's, or the GPS chip's last fix) is still used, aged at
      walking pace. The movement check starts at once on reopening but needs a newer GPS fix (it waits up to 4 s, then tries
      every 2 s); indoors with no new fix that arrow stays until its age stops it. Refusing everything before the reopen
-     would cost the hotel guest's quick second opening.
+     would cost the hotel guest's quick second opening. **Superseded 31 Dec 2026:** Ali chose to refuse it near Makkah
+     ("Last round" item 1, `qiblaOpenedAt`); do not put this back.
   2. MEDIUM (safe side), fixed: `confirm` and the Settler gave `max(new, anchor)` (the new reading doubled within 5 km),
      worse than the reading alone when the anchor was more than twice as rough, and the Settler stopped listening even when
      that failed. Now `QiblaRules.anchored` = `min(lone(new), max(amongTowers(new), anchor))`, and the Settler stops on an
@@ -2816,6 +2824,65 @@ Sunni or Shia, and the madhab).
   everyday part with the changed test: 8 of 8. Built without the start fix (`nearMakkahNotBeforeMs = 0L`) the new case
   fails (an arrow 102 ms after opening, from the reading taken before the start) and the other 7 pass (their guards are
   elsewhere), so it is not hollow. Unit tests core 321 (1 skipped), app 429, wear 28; lint 0 errors; both bundles verified.
+- **Last round, 31 Dec 2026 (Ali's three points after the S23 test; no Merge):**
+  1. Near Makkah the floor for the phone's cached readings is the moment the Qibla screen opened or came back to the front
+     (`SajdaViewModel.qiblaOpenedAt`, replacing the app's start, `qiblaBornAt`), as well as the last drop. Case: the app
+     open with the Qibla screen closed, another app's GPS reading taken 40 s ago in a taxi, then Qibla opened: that reading
+     is newer than the app's start and than any drop, and at 3 km a 10 m reading aged 40 s still passed (106 m counted
+     against 129 m allowed), up to about 9° out after a taxi ride. Now refused; the screen waits for a reading taken after
+     the opening. Cost, accepted by Ali's instruction: near Makkah every opening needs one fresh reading (the hotel guest's
+     second opening included; the GPS gives one about every second once running). Far away nothing changes.
+     Test: `QiblaEverydayDeviceTest.nearMakkahAReadingFromBeforeTheOpeningIsNotUsed`.
+  2. Near Makkah a reading is judged 3 s ahead, not 8 (`QiblaRules.leadMs`: `LEAD_NEAR_MS` within `approximateCannotPoint`,
+     `LEAD_MS` 8 s elsewhere), by one rule in both places (`QiblaRules.holds`: the renewal check and the search's "good
+     enough"). And the screen points from a reading only if it holds that long from when the screen took it
+     (`QiblaFix.heldFromMs`, set in `keep`; `QiblaRules.usable` judges at the later of now and that time plus the lead), so
+     an arrow never shows for less than the lead: a steady arrow or the notice, never a flash. The doubled count stays. At
+     the Ajyad test point (985 m, counted limit 42.5 m) a GPS claim of about 18.25 m or better points steadily; before, 8 s
+     added 16 m, so about 13 m was steady while up to 21 m could show for a moment. A reading that could never hold its
+     lead counts as rough (the screen says it is getting a more exact position, then "not exact enough"); one stopped only
+     by its age still counts as none, as before. Tests: `QiblaRulesTest` (Ajyad 10, 15, 18 m steady and 25 m never; every
+     claim from 2 to 80 m at Ajyad and at 3 km shown from the moment it is taken for at least 3 s or not at all, and the
+     search agrees with the screen for each; a cached reading taken in late; the leads), and on the emulator
+     `QiblaEverydayDeviceTest.ajyadClaimsPointSteadilyOrGiveTheNotice` (GPS claims 10, 15, 18, 25 m at 1 Hz for 20 s each:
+     no read without the arrow once it showed, no arrow at 25 m, the screen read at least every 0.7 s).
+  3. "Use saved place" while finding (after the quiet 3 s, saved place over 240 km away) only when the saved place came from
+     a reading taken in this app session under 30 minutes ago (`UiState.savedPlaceReadAt`, set by `refreshLocation` from the
+     reading's own time, `LocationRepository.PlaceReading`; cleared by a searched city; `QiblaRules.offersSavedPlace`,
+     `SAVED_FRESH_MS`). Otherwise it is offered only after the search fails, as before. Tests: `QiblaRulesTest
+     .the_saved_place_is_offered_while_finding_only_from_a_recent_reading_in_this_session`, and on screen
+     `QiblaGuidanceDeviceTest.aSearchedCityIsNotOfferedWhileFinding`, `aSavedPlaceReadOver30MinutesAgoIsNotOfferedWhileFinding`
+     (and the offer itself, `whileFindingItStaysQuietAtFirstThenSaysSo`, with a reading a minute old).
+  4. Found by the emulator run of item 1: with only rough GPS near Makkah the screen said only "Finding your position…" and
+     never "Getting a more exact position" (`nothingIsSaidInTheFirstThreeSeconds` failed). The quick network request
+     (`getCurrentLocation`) is often answered from Android's cache of before the opening; item 1 rightly refuses it, the
+     ordinary path then gave up, and rough GPS readings reach the screen only when the GPS settle ends (up to 20 s), so
+     there was no reading in hand to say "near the Kaaba" from. Fix: near Makkah only, when that answer is too old, wait for
+     a newer network reading (`qiblaCheck(gps = false)`) and offer it counted at Android's 2 km blur at least, so it speaks
+     but can never point or end the search. Fable's break attempt showed why the cap is needed: asked for after a taxi ride,
+     the network can answer from the last Wi-Fi scan of the old hotel stamped now, nothing has seen the move to refuse it,
+     and uncapped it pointed the old hotel's arrow, about 90° out, for 2 to 5 s. Far away the old behaviour is unchanged.
+     Rerun: 10 of 10 everyday checks ("Getting a more exact position" at 3.2 s again).
+  Reviews: Opus (OK to commit; no path to a wrong arrow near Makkah, no spin, no arrow shorter than the lead; its notes on
+  stale claims, superseded rationale, a hollow distance test, an unpinned rough-versus-none rule, a slow sweep test and five
+  inaccurate comments were all fixed). Fable, asked to break it (1,580 probe cases: whenever the search holds a reading the
+  screen points from it, unbroken for at least the lead, never again after; found item 4's stale-scan arrow, fixed).
+  Left, recorded: (a) the plain network single fix near Makkah has the same stale-scan risk when Android computes a new
+  answer from an old scan, as before this round (capping it too would stop Wi-Fi alone from ever pointing within about
+  46 km, Ali's call); (b) 18 m at Ajyad is 0.25 m inside the limit with no delay between a GPS fix and the screen taking it,
+  so on a real phone the steady band is about 16.5 to 18.25 m (Fable's simulation: no gap unless a GPS reading is over 2 s
+  late; not measured on a phone); (c) `MainScaffold` keys the Qibla visibility on the saved place, so a new saved place
+  with the screen open near Makkah drops the arrow for a few seconds (before this round too); (d) the view model wiring
+  (`keep` setting `heldFromMs`, `searchCity` clearing `savedPlaceReadAt`) is covered by the emulator tests only, not by a
+  unit test. iPhone effect: carries over; `QiblaRules` is plain Kotlin in `:app`, the gap is already recorded.
+  **Results on the final code of this round (emulators, API 36):** unit tests core 321 (1 skipped), app 435, wear 28, 0
+  failed; lint 0 errors; both bundles "jar verified"; translation ledger 0 to review. Device suite 141 of 141 (the everyday
+  tests skip themselves there). `tools/qibla-motion-check.sh`, all four parts: 37 of 37, no arrow more than 5° from the true
+  bearing at any poll. Each new check proven: with the lead put back to 8 s, 3 unit tests fail; with the screen judging at
+  now, 4 fail; with the offer ignoring the reading's age, 1 fails; without the opening-time floor the device test fails (an
+  arrow 105 ms after opening, from a reading 40 s old; run in the position-decision mode on the emulator). The
+  `ajyadClaimsPointSteadilyOrGiveTheNotice` device test cannot tell old from new on an emulator fed exactly once a second;
+  the unit tests carry that proof. Not on any phone: the S23 and the Xiaomi were not rerun on this round's code.
 - **Emulator and machine checks, 30 Dec 2026 (API 36 emulator `sajda`, debug build; steps 3 and 3b on the code BEFORE the
   everyday merge, so they are repeated on the combined code before release):**
   - Bearings shown against hand calculation (great circle to 21.4225, 39.826167): Ajyad hotel 322° (322.2), Aziziyah 283°,
@@ -6670,9 +6737,19 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 31 Dec 2026, early: 1.8.3 (16) final code = the "final review" commit. Emulator PASS on it; S23 PASS on it (arrow, bearing, and the 7 Makkah cases with fake positions); Xiaomi PASS on a024778. NO merges until Ali says. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 31 Dec 2026, morning: 1.8.3 (16) final code = the "last round" commit (Ali's three points). Emulator PASS on it; S23 PASS on the commit before it (1b8a572 app code); Xiaomi PASS on a024778; no phone has run the last round. NO merges until Ali says. NOT released. 1.8.2 is live
 
-**Latest (31 Dec 2026, early):** the S23 final test on the final build passed (arrow 2.4 s, bearing exact), and at Ali's
+**Latest (31 Dec 2026, morning): Ali's last round** (§5.47 "Last round"): near Makkah nothing cached from before the
+Qibla screen opened is used; near Makkah a reading is judged 3 s ahead, by one rule for the search and the screen, and points
+only if it holds that long (a steady arrow or the notice, never a flash; at the Ajyad hotel about 18 m or better now points
+steadily, not "about 21 m"); "Use saved place" while finding only from a reading under 30 minutes old set in this session; and
+a fix found on the way (near Makkah the screen kept a reading to speak from; Fable's break attempt made that reading unable
+to point). Reviewed by Opus and by Fable; on the emulators: unit tests core 321, app 435, wear 28, 0 failed; lint 0; device
+suite 141 of 141; motion script 37 of 37; each new check fails without its fix. **Neither phone has run this round's code.**
+Known risk outside this round: the live watch (1003) is not updated in 1.8.3 (no watch release), so near Makkah it still
+points from the saved place with no accuracy check; the repo's watch code would say "too close to Makkah" instead.
+
+**Earlier (31 Dec 2026, early):** the S23 final test on the final build passed (arrow 2.4 s, bearing exact), and at Ali's
 suggestion the near-Makkah cases ran on the S23 itself with fake positions, all 7 passed (details below, after the Xiaomi;
 recipe and clean-up in §5.47, "Real phone, near Makkah"; lesson 216). Test code only changed; the app is the same build.
 
@@ -6690,7 +6767,7 @@ only within about 46 km of the Kaaba, and the anchor cap only when an anchor is 
 all are in, Fable reviewed them (code correct and complete), and on the emulator the full device suite passes 127 of 127 and
 `tools/qibla-motion-check.sh` 32 of 32; unit tests core 321, app 427, wear 28, lint 0 errors. Consequence to know: within 5 km
 of the Kaaba a reading now keeps twice its claim even when confirmed, so at the Ajyad hotel a GPS reading must claim about
-21 m or better to point (Ali's 38 m indoor reading of 24 Dec would now get "not exact enough"). The S23 and Xiaomi still need
+18 m or better to point steadily (corrected 31 Dec 2026; Ali's 38 m indoor reading of 24 Dec would now get "not exact enough"). The S23 and Xiaomi still need
 the final Qibla test on the final commit, with Ali. Ali presses no Merge until he says so. The rest of this block is from earlier
 the same evening.
 
@@ -6783,15 +6860,18 @@ wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drop
   played on its channel (cut at 70 s by the other session's install); played to Ali on the Mac on 30 Dec 2026.
 - Store text in six languages and version 1.8.3 (16), reviewed; privacy page updated for the movement reading.
 
-**Not tested:** close, move and reopen near Makkah on a real phone that is really there, with its real GPS and compass (the
+**Not tested:** the last round's code on any phone (emulators only); a real phone's GPS timing for the steady arrow
+between about 16.5 and 18.25 m at the Ajyad hotel; close, move and reopen near Makkah on a real phone that is really there, with its real GPS and compass (the
 S23 ran the Makkah cases on 31 Dec 2026 with fake positions through Samsung's real location service, judged by the position
 decision, not the drawn hand; both real readings were in the UK, bearing 118.479°); the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
 every source each second, lesson 213); whether the S23's compass points to true north (needs a second reference); approximate-only users get no movement check (Android gives them a new reading at most every 10 minutes); a
 wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 
 **Next, in order (Ali's hands only where marked):**
-0. Done on 31 Dec 2026: the S23 final test on the final build (above). Optional: a Xiaomi recheck on the final build. Ali says
-   when to merge (his word, 30 Dec 2026: no Merge until he says so).
+0. **For Ali to decide:** (a) the watch: release a watch update with 1.8.3 (version raised from 1003, the near-Makkah message,
+   emulator checks) or leave the live watch as it is; (b) optional: the S23, plugged in away from the desk, for this round's
+   Makkah cases with fake positions and the close and reopen check (`.sideload` only, §5.47 "Real phone, near Makkah"); a
+   Xiaomi recheck likewise. Then Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
 1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session).
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Ali uploads the bundle, pastes the store text from `docs/store/LISTING.md` and `LISTING-LOCALES.md` (1.8.3), answers Data
@@ -13451,3 +13531,8 @@ matters more than the stable hashes, that is the trade being made.
      run at a fake place can move the clock (turned off for the run, then back on); the shell's mock location permission is a
      lasting change unless reset; and a test copy's alarms follow its saved place. And the compass judges the field against
      the place it points from, so no real phone can draw the hand at a fake far place: test the position decision there.
+217. **Refusing a stale answer is not the same as having a fresh one** (31 Dec 2026). The floor at the Qibla screen's opening
+     made the app refuse `getCurrentLocation`'s answer, which Android often serves from its cache, and the network path then
+     quietly gave up: no reading in hand, so the screen lost its "near the Kaaba" words. Where an answer is refused, ask
+     again for a newer one. And a newer network reading is not a new place: it can be computed from an old Wi-Fi scan, so
+     near Makkah it may only speak, never point. Each guard needs the question "what does the screen have instead?".
