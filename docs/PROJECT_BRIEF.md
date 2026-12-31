@@ -1,4 +1,4 @@
-# SajdaTime: project brief (snapshot 31 Dec 2026 afternoon; 1.8.2 is LIVE; 1.8.3 final code tested on the emulators and checked on the S23 and the Xiaomi; code frozen; Ali's merges still to come)
+# SajdaTime: project brief (snapshot 31 Dec 2026 evening; 1.8.2 is LIVE; 1.8.3 final code tested on the emulators, checked on the S23 and the Xiaomi, and compared with 1.8.2; code frozen; Ali's merges still to come, then internal testing first)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
@@ -44,8 +44,17 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   alarm. Next update, after 1.8.3: near Makkah a Wi-Fi reading should speak but never point (today it can, and an old scan
   can show a wrong arrow for about 2 s outdoors, about 20 to 60 s indoors); and the watch update (the live watch near Makkah
   still points from the saved place).
-- **Then Ali:** Merge PR 31, 32, 30, 29 in that order, then upload the bundle and Submit in Play Console (Data safety: one
-  question about precise location, answered at that screen).
+- **1.8.2 against 1.8.3 on the emulator (31 Dec evening, the same compass readings for both, 144 main cases each):** in
+  those cases 1.8.3 never ended on "calibrating" where 1.8.2 pointed, and once settled both gave the same answer every time.
+  1.8.3 says it less: not at every opening (1.8.2 flashes it for 0.2 s at its slow magnet rate), not after a turn (1.8.2
+  did in 20 of 20 at that rate) and not when the phone is picked up (1.8.2: 4 of 4). Two ways 1.8.3 says it more or sooner:
+  a disturbance of half a second to two seconds shows it briefly (6 of 8; 1.8.2 none), then it clears by itself; and a field
+  just inside the limit with chip noise reaches it sooner (32.3 µT: about 4 s against about 8 s; both end on it). Both can keep it while the screen
+  stays open after a field settles just inside the limit; 1.8.3 clears it on Home and back, 1.8.2 (on the emulator) only on
+  another tab.
+- **Then Ali:** Merge PR 31, 32, 30, 29 in that order (29, 30 and 32 are drafts: "Ready for review" first), then the bundle
+  goes to **internal testing first** (a tester list with Ali's own account), then production: store text, Data safety (one
+  question about precise location) and Submit.
 
 ## Where it stands (16 Dec 2026)
 - **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget

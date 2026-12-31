@@ -4,7 +4,7 @@ Self-contained. Read all of it before you change anything or ask Ali a question.
 is, what is live, which branch to use, how the design system works, the rules that cause the most mistakes,
 and how to finish. Kept current by every session that moves the project (last updated 31 Dec 2026).
 
-> **Work in progress (31 Dec 2026): 1.8.3 is on draft PRs 29, 30 and 32, not on `main`, tested on the emulators (final code, 31 Dec 2026, Ali's last round included) and checked on the S23 and the Xiaomi on that code (no wrong arrow, crash or missed alarm); code frozen by Ali (no change unless a phone test finds one of those); the watch update and the near-Makkah Wi-Fi fix are for the next update, after 1.8.3; no Merge until Ali says.** Check out
+> **Work in progress (31 Dec 2026): 1.8.3 is on draft PRs 29, 30 and 32, not on `main`, tested on the emulators (final code, 31 Dec 2026, Ali's last round included) and checked on the S23 and the Xiaomi on that code (no wrong arrow, crash or missed alarm); code frozen by Ali (no change unless a phone test finds one of those); the watch update and the near-Makkah Wi-Fi fix are for the next update, after 1.8.3; compared with live 1.8.2 on the emulator with the same compass readings (`tools/compass-compare.sh`); no Merge until Ali says, then internal testing before production.** Check out
 > `claude/adhan-madinah-app` (it holds all three) and read the first STATE OF PLAY block in `docs/HANDOVER.md` §11 on that branch. It has what was
 > done, the decisions Ali made or delegated, and steps 1 to 8 to finish. Do them without asking him except where marked.
 

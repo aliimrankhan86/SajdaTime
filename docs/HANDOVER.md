@@ -2946,6 +2946,87 @@ Sunni or Shia, and the madhab).
     turn, fewer false notices (20 turns, 0 false notices on the emulator). Not measured on a phone side by side.
   - Still not shown on either phone on `84d2b63`: the arrow's time in the UK (both compasses asked for calibrating), and
     which check raised the S23's notice at its first opening.
+- **Live 1.8.2 against 1.8.3 (`84d2b63`), the same compass readings for both, emulator, 31 Dec 2026 evening** (Ali: "compare
+  ... side by side on the emulator, using the same sensor values for both"; no phones, no app code changed).
+  `CompassNoticeCompareDeviceTest` (read its comment). The real app judges (activity, view model, `CompassRepository`, the
+  screen read as TalkBack reads it); only the readings are the test's: the compass listener's registrations are kept from
+  Android and the test delivers a rotation vector 50 a second and the magnet at the rate each version asks for (1.8.2 five
+  a second, 1.8.3 fifteen; that a phone gives an app about what it asks is assumed, not measured on Ali's phones), each
+  magnet reading with the case's strength and chip accuracy along London's field direction (lesson 219 for why not the
+  emulator's own sensors). London from test providers (GPS 8 m), so both saved London. Main cases: fields 25, 28, 31, 33,
+  40, 49, 57, 65 and 79 µT × the chip reporting high, medium, low and uncalibrated × held still or a quarter turn in about
+  1 s from 3 s × a new activity ("cold") or Home for 3 s and back ("reopen"): 144 per version, all run. How it was run:
+  by hand, the same steps as `tools/compass-compare.sh`, 1.8.2 on the `sajdastore` emulator and 1.8.3 on `sajda` (same
+  API 36 image; the first's clock reads 15 Aug, which moves Earth's expected field far under 1%); the extra cases and
+  reruns on `sajda` alone. The script itself was then run once end to end with `theCompassHearsOnlyThisTest`: both sides
+  passed (each settled on MEDIUM, neither ever HIGH). Times are from the tap on the Qibla tab, or from coming back; the
+  screen was read about 10 times a second for 1.8.2 and about 6.5 for 1.8.3 (most likely its heavier screen; not checked),
+  and at a cold opening 1.8.3's first reads came 0.3 to 0.9 s apart (1.8.2's 0.1 s), so 1.8.3's cold arrow times are upper
+  bounds and part of the gap to 1.8.2's 0.3 s is read lag.
+  - **In the 144 main cases, 1.8.3 never ended on "calibrating" where 1.8.2 ended on the arrow, and the settled answer was
+    the same in all 144:** the arrow for 33 to 65 µT with the chip high or medium; "calibrating" for 25, 28, 31 and 79 µT
+    whatever the chip, and for a chip reporting low or uncalibrated whatever the field. So the 35% limit (about 32 to 66 µT
+    around London's 49) and the chip's own report decide the same way in both. (Outside these cases 1.8.3 can say it where
+    1.8.2 does not: short disturbances, below.)
+  - When it shows: 1.8.2 points 0.3 s after a cold opening, but first says "calibrating" for about 0.2 s in every cold
+    opening (20 of 20 at five magnet readings a second; at 50 a second, 1 of 10), before its first magnet reading (1.8.3
+    says nothing about the compass in its first 2.5 s); and at once on reopening, because 1.8.2 keeps its compass running
+    in the background (1.8.3 stops it, `setAppInForeground`). 1.8.3 points 0.6 to 1.5 s after a cold opening (a rerun on
+    one emulator: 0.7 to 0.9 s, once 1.8 and once 2.7 s) and 0.3 to 0.9 s after reopening; its cold times include its wait
+    for the position verdict (the hand is withheld until the Qibla fix allows it), so they are not the compass alone.
+    "Calibrating": 1.8.2 at 0.1 s (0.0 on reopening); 1.8.3 at 3.0 to 4.4 s cold and 2.4 to 3.0 s reopening (its quiet
+    start, `COMPASS_START_MS`). Caveats (Fable's review): the flash's length is the test's choice of the first magnet reading
+    one period after the start, a phone may give it sooner or later; and 1.8.2's arrow at once on reopening holds only while
+    its saved place does not move: `MainActivity.onResume` refreshes the place, the place is a key of the effect that starts
+    the compass, so on a phone whose position moved even a little 1.8.2 starts again and flashes the notice (seen once here:
+    65 µT, medium, turn, reopening, a flash at 0.36 s; how often on a phone, not measured).
+  - **After a quarter turn with a healthy chip and field, 1.8.2 said "calibrating" in 20 of 20 cases** (1.6 to 1.9 s after
+    the turn ended, for 2.2 to 2.5 s, then the arrow again); **1.8.3 in 0 of 20.** With the magnet at 50 a second (as a
+    phone whose own fusion runs the chip fast) 1.8.2 showed none (20 of 20 arrow), so the 1.8.2 false notice needs a phone
+    that hands it about five readings a second; 1.8.3 at 50 a second, 20 of 20 arrow.
+  - **Picking the phone up** (flat, then the top raised 40° or 70° in about 1 s, healthy chip and field, `noiseAndPickUp`):
+    **1.8.2 said "calibrating" each time** (40°: from about 0.8 s after the lift began, for about 2 s; 70°: from about
+    0.7 s, for about 3.3 s; two runs each); **1.8.3 never** (0 of 4). 1.8.2 averaged the field in the phone's own
+    frame, which trails a tilt as it trails a turn; 1.8.3 averages in the world frame.
+  - **Short disturbance, healthy chip, arrow showing** (`briefDisturbance`): the field 1.5 times as strong for 0.5, 1 and 2 s,
+    twice as strong for 0.5 and 1 s, and 30° nearer the horizon at normal strength for 0.5, 1 and 2 s. **1.8.2: no notice in
+    any of 8. 1.8.3: "calibrating" in 6 of 8** (all but the two 0.5 s cases at 1.5× and 30°), from 0.45 to 1.0 s after it
+    began until 0.35 to 0.7 s after it ended, then the arrow again by itself. Why: 1.8.3 reads the magnet three times as
+    often (its strength average, the same 10% a reading in both, follows in about a third of the time) and averages the dip
+    over half a second in the world frame, where 1.8.2 averaged it over about 2 s. In the strength cases the direction
+    stayed right, so the notice was not needed for the arrow's sake; a real magnet or steel moves both. 1.8.2's "none" is
+    marginal in three cases by its own code (twice as strong for 1 s gives about 66.2 µT after four readings and 69.4 after
+    five, against a limit of about 66, so it depends on where the readings fall; 1.5 times for 2 s and 30° for 2 s are
+    within 1 to 2%), so a slightly longer disturbance shows in both.
+  - **Chip noise near the limit** (`noiseAndPickUp`, each axis of each reading off by a random amount, one standard
+    deviation 1 µT or 0.3 µT): 33 µT for 30 s and a normal 45 µT for 30 s, no notice in either version. At 32.3 µT, half a microtesla inside
+    the limit, with 1 µT noise for 60 s, both versions crossed it and then stayed on "calibrating" (the 25% limit to leave):
+    1.8.2 after 8.2 and 8.3 s, 1.8.3 after 3.9 and 4.3 s (two runs each, the same noise sequence). So near the limit 1.8.3
+    says it about twice as soon, and ends the same.
+  - **Back to healthy** (`recovery`; the arrow's return, from the moment the phone is healthy): chip uncalibrated to high,
+    1.8.2 1.6 s, 1.8.3 1.7 s (the chip's report is judged over 2 s in both, `SteadyAccuracy`: the notice leaves once at most
+    a quarter of the window was bad); low to high 1.7 and 1.6 s; after a figure of eight (side to side 4 s, chip
+    uncalibrated, then still and high) 1.8.2 1.6 s but "calibrating" again a moment later, steady arrow at 3.1 s (by its
+    code most likely its heading cross check; the log does not say which check), 1.8.3 1.8 s and 2.4 s in two runs, steady;
+    field 79 to 49 µT, 1.8.2 1.8 s, 1.8.3 0.7 s; 25 to 49 µT, 1.3 and 0.6 s (the strength average needs nine and seven
+    readings to cross back, at five or fifteen a second). Every timing is one run unless two are given. **Stuck:** 25 µT
+    then 34 µT (34 is inside the 35% limit to enter but outside the 25% limit to leave): "calibrating" for good in both
+    while the screen stays on. 1.8.3 clears it on Home and back (0.6 s) or another tab and back (0.5 s); here 1.8.2 did not
+    clear it on Home and back (its compass never restarts while its place stays put), only on another tab and back (0.3 s);
+    on a phone 1.8.2 restarts on Home and back too whenever the refreshed place has moved (above). The same can happen with
+    the dip (20° in, 12° out) and the cross check (20° in, 12° out, its verdict also kept while the phone is never still for
+    1.5 s). By design the notice also stays while the chip reports low, while the fused and magnet headings disagree by more
+    than 12° (the S23 by 32° on 13 Nov 2026), and in 1.8.2 while the saved place is far from where the phone is (its
+    expected dip comes from the saved place).
+  - Test limits: one run per case unless said; the readings are noiseless (but for the noise cases) and the rotation vector
+    exactly agrees with the field (no fusion lag); the first magnet reading comes one period after the start; flat, or
+    tilted about one axis only; the turn and the disturbances are switched at the screen reads (every 0.1 to 0.25 s), so the
+    two versions did not get exactly the same turn (about 90°) or disturbance length; the process is not restarted between
+    cases; the two versions' main cases ran on two emulators at once. A first try of 1.8.3's runs stopped part way because
+    that emulator's screen slept (the test now keeps it on), and the first "uncalibrated to high" try read the screen only a
+    few times just after an install (4.3 s); both rerun, the figures above are the reruns. Not tested: a real phone side by
+    side (Ali: no phones today); Ali's phones' real magnet rate and first reading; a field whose strength and direction
+    change together. A plain run of the device suite now lists five more tests, each skipped (they need `-e compare true`).
 - **Emulator and machine checks, 30 Dec 2026 (API 36 emulator `sajda`, debug build; steps 3 and 3b on the code BEFORE the
   everyday merge, so they are repeated on the combined code before release):**
   - Bearings shown against hand calculation (great circle to 21.4225, 39.826167): Ajyad hotel 322° (322.2), Aziziyah 283°,
@@ -6800,9 +6881,22 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 31 Dec 2026, afternoon: 1.8.3 (16) final code = the "last round" commit `84d2b63`. Emulator PASS; S23 and Xiaomi checks on it done (no wrong arrow, crash or missed alarm; no UK arrow shown, both compasses asked for calibrating). Code frozen by Ali. NO merges until Ali says. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 31 Dec 2026, evening: 1.8.3 (16) final code = the "last round" commit `84d2b63`. Emulator PASS; S23 and Xiaomi checks on it done; compared with live 1.8.2 on the emulator, the same compass readings (in 144 cases never "calibrating" where 1.8.2 points; fewer notices, except a short disturbance, and sooner near the limit). Code frozen by Ali. NO merges until Ali says; then internal testing first. NOT released. 1.8.2 is live
 
-**Latest (31 Dec 2026, afternoon): both phones ran the last round's code** (§5.47 "Phone checks on the last round's code").
+**Latest (31 Dec 2026, evening): 1.8.2 against 1.8.3 on the emulator, the same compass readings** (§5.47, "Live 1.8.2
+against 1.8.3"; Ali's questions, no phones, no app code changed). In the 144 main cases each (field 25 to 79 µT, chip high
+to uncalibrated, still or turned, cold or reopened) 1.8.3 never ended on "calibrating" where 1.8.2 ended on the arrow, and
+the settled answer was the same in all 144 (the 35% check and the chip's report are unchanged). 1.8.3 says it less: no
+0.2 s notice at a cold opening (1.8.2: 20 of 20 at its five magnet readings a second), none after a quarter turn (1.8.2: 20
+of 20 at five a second, none at 50 a second) and none when the phone is picked up from flat (1.8.2: 4 of 4). One way 1.8.3
+says it more: a disturbance of 0.5 to 2 s (a stronger field, or one nearer the horizon) shows it briefly in 6 of 8 cases
+where 1.8.2 showed none, then it clears by itself. Near the limit with chip noise both end on it, 1.8.3 sooner (at 32.3 µT, 3.9 to 4.3 s against 8.2 to 8.3 s). Back to healthy: 0.6 to 2.4 s in 1.8.3. Both can stay on
+"calibrating" while the screen is open after a field settles between the 25% and 35% limits; 1.8.3 clears it on Home and
+back, 1.8.2 (here) only on another tab. Merge check: 31, 32, 30, 29 merge cleanly with `git merge-tree` and end equal to
+this branch; GitHub showed PR 32 "conflicting" against an old base (`5e75cd6`, the branch is at `bb57fc2`), so it is read
+again after this push; PRs 29, 30 and 32 are drafts (Ali presses "Ready for review" first). New lesson 219.
+
+**Earlier (31 Dec 2026, afternoon): both phones ran the last round's code** (§5.47 "Phone checks on the last round's code").
 Ali's decisions: the watch is a separate update after 1.8.3; Wi-Fi readings near Makkah stay as they are in 1.8.3; **no more
 app code changes unless a phone test finds a wrong arrow, a crash or a missed alarm** (none found). S23: all 9 near-Makkah
 cases passed with fake positions; bearing exact; the Madinah adhan played to its end through a real prayer notification
@@ -6954,11 +7048,20 @@ wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 **Next, in order (Ali's hands only where marked):**
 0. Done 31 Dec 2026: Ali decided the watch and Wi-Fi questions (below) and froze the code; both phones ran the last round.
    Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
-1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session).
+1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session). 29, 30 and 32 are drafts: "Ready
+   for review" first, then "Merge pull request" (a merge commit, not squash), "Confirm merge". If GitHub still says PR 32 has
+   conflicts, stop: `git merge-tree` found none (31 Dec evening).
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
-3. **Ali uploads the bundle, pastes the store text from `docs/store/LISTING.md` and `LISTING-LOCALES.md` (1.8.3), answers Data
-   safety (precise location: Google's rule says data that never leaves the phone is not "collected") and presses Submit.**
-4. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block, also deleting `claude/qibla-everyday`
+3. **Internal testing first, not public (Ali, 31 Dec 2026).** Play Console, Testing, Internal testing: a tester list with
+   Ali's own account (the project has never used this track, RELEASING.md), then a new release with the bundle and the
+   English What's new, "Start rollout to Internal testing" (Ali's button). The store listing and Data safety wait for
+   production. Ali joins from the tester link on a phone and updates from Play; his Play copy becomes 1.8.3 there. Not
+   checked: RELEASING.md says internal testing "behaves differently" from the other tracks (it has never been used here);
+   with 16 on both tracks after step 4 nothing should differ for him, unconfirmed.
+4. **Then production: Ali promotes the internal release to production (the same versionCode cannot be uploaded twice), pastes the store text from `docs/store/LISTING.md` and
+   `LISTING-LOCALES.md` (1.8.3), answers Data safety (precise location: Google's rule says data that never leaves the phone
+   is not "collected") and presses Submit.**
+5. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block, also deleting `claude/qibla-everyday`
    and `claude/qibla-everyday-fixes`.
 
 **Next update, after 1.8.3 is live (Ali, 31 Dec 2026; not started, not in 1.8.3):**
@@ -13636,3 +13739,13 @@ matters more than the stable hashes, that is the trade being made.
      the last location (the time zone detector, the live app's saved place) is switched back on only after `dumpsys
      location` shows no `mock`. And a clean-up "pass" is read from the phone after it, not from the script's order: the
      script's own after-check printed `tz=Asia/Riyadh`, which is how it was seen.
+219. **An emulator cannot report a magnet chip's accuracy; feed the app's own listener** (31 Dec 2026, Ali's 1.8.2 against
+     1.8.3 comparison). The console sets the field but always reports high. `dumpsys sensorservice data_injection` with
+     `SensorManager.injectSensorData` reached the app, but every injected magnet reading arrived as accuracy 0 (the
+     accuracy argument is not carried), and the emulator's own readings (48.8 µT, high) still arrived beside the injected
+     ones. `CompassNoticeCompareDeviceTest` instead keeps the compass listener's registrations from Android (the queue
+     opened for each is closed on the main thread before anything is delivered) and delivers `SensorEvent`s itself, the
+     way `SystemSensorManager` does (`onAccuracyChanged` first when the accuracy changes); its first case checks that a
+     medium chip never shows as high, which only a leaked Android reading could cause. Needs `am instrument
+     --no-hidden-api-checks`. And an emulator's screen slept twice mid-run whatever its timeout: the test sets
+     `FLAG_KEEP_SCREEN_ON` on the activity it launched.
