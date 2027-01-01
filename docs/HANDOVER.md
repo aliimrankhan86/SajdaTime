@@ -692,6 +692,12 @@ Rejected, with reasons, so they are not tried again:
 Any failure means project and flag. Being wrong in the direction of an honest "approximate"
 banner is safe; being wrong in the direction of a confident number is not.
 
+### 5.5c Which day's sun a date means (1.9.0, 1 Jan 2027)
+
+`PrayerEngine.compute` takes the clock's zone and uses the sun day whose noon is nearest midday of the date on that clock, chosen
+only from the longitude and the zone's standard time. Within 5° of 180° the sun is calculated 10° further in and the 40 minutes put
+back. Never choose the day from that day's own Dhuhr: it lost a day of alarms twice. Why, and the tests: §15 lesson 223.
+
 ### 5.6 Ramadan (Umm al-Qura only)
 Umm al-Qura stretches Isha from 90 to 120 minutes during Ramadan; adhan implements only 90,
 so the engine adds 30 minutes itself. Ramadan is detected as Hijri month 9 via
@@ -6913,7 +6919,7 @@ about going live. Do not merge until the phone checks are done. If Google reject
 - **`release-1.9.0.sh`** replaces `release-1.8.3.sh`; both bundles are for upload. Not run yet: run it from the merged commit.
 - **A log line in debug and sideload builds only** (`adb logcat -s SajdaCompass`): which check raises "calibrating". For the
   notice both phones showed in the UK on 31 Dec. The cause is still not known and nothing was changed for it.
-- **Checked:** unit tests app 441 (6 new), core 321 (1 skipped), wear 28, 0 failed; lint 0 errors; both bundles build
+- **Checked:** unit tests app 441 (6 new), core 327 (6 new, 1 skipped), wear 28, 0 failed; lint 0 errors; both bundles build
   (a check only: build the ones for upload again from the merged commit). With the new rule switched off, 4 app tests fail. Plan checked by Fable, code reviewed by Opus.
 
 **Emulator results, 1 Jan 2027** (phone `sajda`, Android 16, throwaway read-only copies; watch `sajdawear`, Android 14):
@@ -6930,10 +6936,49 @@ about going live. Do not merge until the phone checks are done. If Google reject
 | Phone beside watch, London | 1 | the same five times and Qibla 119°; within 1 minute of Aladhan (Muslim World League); read off both screens, no log kept |
 | Watch near Makkah | 1 | Jeddah: no arrow, "Too close to Makkah for the watch to point the way". Makkah: the same. Madinah: the arrow is back, 176° (176.2° worked out by hand), once the emulator was given a field like Madinah's; with London's field it asked for a figure of eight, rightly |
 
-Two everyday failures, neither a wrong arrow: run 1 lost `ajyadSecondOpeningPointsWithinThreeSeconds` cut mid-test when
+**Second round, same evening, no phone (Ali: "Do whatever you can without the phone"; then "the different location test, the
+stability test, the Kibla test"):**
+
+| Check | Result |
+|---|---|
+| `nearMakkahAfterARideWifiStillAtTheOldHotelNeverPointsItsWay` (new: Wi-Fi still names the old hotel, GPS answers after 15 s) | rule off: fails, arrow along 0°, the old hotel's; rule on: passes, alone once and in every full motion run |
+| Update 1.8.3 to 1.9.0 over the top (debug builds) | settings file, permissions, place, a home screen widget and every prayer alarm the same; no crash |
+| 19 cities, both hemispheres, both sides of the date line, each with its own clock and magnetic field, app opened fresh there | arrow right to the degree in all 19; the six times within 1 minute of Aladhan in 17. Reykjavik: Asr 10 minutes later. Tromsø: polar night, times borrowed from 45° as designed, so they differ |
+| Same, moved with the app left open | the old city's arrow (Karachi to Tokyo) or "calibrating" stayed for the 100 s watched. Only a jump faster than 250 m/s can do this (a held reading is aged at that speed and dropped after 30 minutes) |
+| Madinah to Jeddah, app left open, 31 minutes between the two places | Madinah 176°; in Jeddah 101° at the first reading, 2.2 s after arriving, the true direction. An earlier run said 176° there: a stale screen dump, not the app (lesson 224) |
+| The 46 km edge, 44.5 and 47.5 km out, four sides | inside: Wi-Fi alone no arrow, GPS right; outside: Wi-Fi points, right. 8 of 8 |
+| Real scheduled alerts, clock moved to just before each | 10 of 10 rang, 6 before and after a restart with the app never opened; the 4 timed from the log came 11 to 15 ms after the minute |
+| Stability (run twice: the first reading method could return an old screen, lesson 224) | 25 quick opens, 6 trips home, 4 rotations, 4 kills and reopens, location taken away and given back, no signal: right each time, no crash; memory 134 to 147 MB |
+| Nothing left running | near Makkah, GPS search and compass both on with the screen open, both off on Times, home and screen off, 3 rounds |
+| Times for 19 cities, 123 days each (Jan, Mar, Jun, Oct 2027, clock changes included) against Aladhan | up to 60° north within 3 minutes except Oslo's Asr (6; the sun's position gives 2.7); found the date line bug below |
+| Near Makkah notice by eye | light, dark, Urdu: clean, mirrored, nothing cut. Pictures deleted |
+| Phone day rehearsed on the emulator with the §5.47 recipe (sideload copy beside the installed one) | the two new near-Makkah tests pass in real phone mode; the clean-up leaves no fake place; the installed copy's version and settings file untouched |
+| Full phone device suite, final build | 2 runs: 100 passed, 0 failed, 40 skipped. The compass heading test skipped itself there (a fresh install had no place yet); run alone: passed |
+| `qibla-motion-check.sh`, all parts, final build | 2 runs: 39 of 39 with the old screen reading, which could return an old screen (lesson 224); with the corrected script 2 more: 39 of 39; with the screen asleep it stops, as it must |
+
+**A real bug found and fixed, older than 1.9.0 (own commit; for Ali to know):** near the date line the day's list, tracker, widgets,
+Ramadan card and the Friday, fasting and suhoor reminders used the neighbouring day's times: tomorrow's in Samoa, Tonga, Tokelau,
+Wallis, Kanton and Kiribati's Line Islands (all year), Chatham (nearly all year), Fiji, Tuvalu and Anadyr (months); on the
+American side, Adak and Midway, yesterday's for some weeks. Where the sun's noon crosses 00:00 UTC alarms also missed a day
+(longest gap 30 to 33 h: Fiji, Chatham, Tuvalu, Anadyr, Midway, Adak). Fixed in `PrayerEngine.compute`, lesson 223. The watch app and its tile use the same code, so watch 1004
+carries the fix too; not checked on the watch emulator there. iPhone: carries
+over (the rule is plain Kotlin). Opus, three reviews: old against new over 417 time zone places on their own clocks, every method,
+730 days: only those 12 change; 14 saved places by 20 phone clocks: no day skipped or doubled, no wrong next prayer.
+
+**For Ali to decide, none blocks 1.9.0:**
+1. An old Wi-Fi scan that says Jeddah pointing for someone now in Makkah. Fable: leave it. It needs a scan 30 to 60 minutes old,
+   no mast, no newer scan and no GPS; closing it costs Jeddah and Taif their indoor arrow. Measure first whether Android serves
+   scans that old; if so, run the GPS beside the network from 46 to about 100 km out, after 1.9.0.
+2. Asr inside the Arctic Circle is up to 75 minutes late for about three weeks around the polar night (66° and north; adhan's
+   own interpolation; 1.8.3 the same). Against the sun's own position, not Aladhan: under 3 minutes
+   at 60°, under 6 at 65° (the 10 minutes at Reykjavik in the table is against Aladhan).
+3. What's new does not mention the date line fix. Recommended: leave it out, it concerns 12 places near the line. Otherwise one
+   line in six languages.
+
+First round, the two everyday failures in the first table, neither a wrong arrow: run 1 lost `ajyadSecondOpeningPointsWithinThreeSeconds` cut mid-test when
 the Mac's adb server restarted (its new start time matched) (it passed in runs 2 and 3); run 3 lost `londonPointsAtOnce` because the screen was read 8 times in
 3 s, not 10, while the release gate ran on the same Mac (then 5 of 5 alone, 21 to 24 reads). Lesson 222.
-**Gate:** app 441, core 321 (1 skipped), wear 28, 0 failed; lint 0 errors; both bundles build (phone 10,014,122 bytes, watch
+**Gate, first round (before the date line fix):** app 441, core 321 (1 skipped), wear 28, 0 failed; lint 0 errors; both bundles build (phone 10,014,122 bytes, watch
 3,723,426). A check only: build the ones for upload from the merged commit.
 
 **What the emulator does not prove:** the watch lay flat in one field, turns were watched from their end about every 0.4 s, and
@@ -6952,8 +6997,6 @@ An emulator pair cannot sync, so phone to watch sync was not run. `HeadingCrossC
    - the Play copy untouched at the end. Repeat each, and record every run, failures too.
 2. Talk with Ali about going live. Then Ali's Merge, `release-1.9.0.sh` from the merged commit, and Ali's Submit, only after
    1.8.3 is live.
-3. Missing test, not blocking: a taxi case on a device (network at the old hotel, then GPS at the new place). The unit test
-   `an_old_scan_far_from_a_held_gps_reading_takes_the_arrow_away_rather_than_moving_it` covers the rule.
 
 Never ask Ali to test the watch. The older open questions are at the end of the block below. Urdu Timetable "AM 5:37" stays
 open: the notes disagree on which order is right (`TimeFormat.kt`, lesson 157).
@@ -13918,3 +13961,20 @@ matters more than the stable hashes, that is the trade being made.
      Homebrew's and the SDK's). Several emulators at once work (`-read-only` starts throwaway copies of one AVD), but do not
      run the Gradle gate beside a test that counts screen reads. Android gives an approximate-only app a new place about every
      10 minutes (lesson 207), so moving the watch takes that long per place.
+223. **adhan counts days in UTC, so near the date line it can answer for the neighbouring day** (1 Jan 2027). Given a date
+     it returns that UTC day's solar noon; in Samoa (UTC+13, 172° west) that is always the next civil day, and in Fiji it
+     is for part of the year. On the day noon crosses 00:00 UTC it also mixes two days (a Fajr after sunrise at Adak, 31 Jan
+     2027). `PrayerEngine.compute` now gives adhan the sun day whose noon is nearest midday of the date on the phone's clock,
+     from the longitude and the zone's standard time only, and within 5° of 180 calculates 10° further in and puts the 40
+     minutes back. Two earlier versions compared each day's own Dhuhr with midday: where that answer sat near the limit, one
+     date moved and its neighbour did not, and a saved Chicago on a phone in Auckland, then a saved Auckland in Los Angeles,
+     lost a day of alarms. Opus found both; the tests were green. A choice between days must rest on something that does not
+     drift through the year. It also ended an old crash: a saved Tokyo on a phone in Honolulu had no next prayer for hours
+     (`nextPrayer` threw). Comparing clock times alone hid the bug: compare whole instants. Tests: `DateLineTest`. Pass a zone
+     wherever the caller has one; the default is the phone's. A choice made here: on a phone far from its saved place a date means
+     the sun day nearest the phone's own midday (a saved Chicago in Auckland: Friday's list is Chicago's Thursday sun).
+     Also: after faking a place on an emulator, set gps, network AND fused, or the app rightly believes the fused one.
+224. **A screen reader that fails must fail loudly** (1 Jan 2027). `uiautomator dump` writes nothing when the screen is asleep,
+     and the next `cat` returned the dump from 31 minutes earlier: it looked like a wrong arrow in Jeddah (176°, Madinah's),
+     even after the app was reinstalled. Remove the file before each dump and stop when there is none (`qibla-motion-check.sh`
+     does since this day). Before blaming the app, check the age of what the test read, and that the screen is awake.

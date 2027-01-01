@@ -64,10 +64,17 @@ def pose(h, H_V=LONDON_FIELD, extra=(0.0, 0.0, 0.0), gyro_z=0.0):
     con.cmd(f"sensor set gyroscope 0:0:{gyro_z:.5f}")
     con.cmd(f"sensor set gyroscope-uncalibrated 0:0:{gyro_z:.5f}")
 
+def dump():
+    """The screen's XML, read now. Removed first, so an old dump never passes for the screen; no dump stops the run:
+    an empty screen would pass every "no arrow" check (1 Jan 2027, lesson 224)."""
+    for _ in range(3):
+        xml = adb("shell", "rm -f /sdcard/qmc.xml; uiautomator dump /sdcard/qmc.xml >/dev/null 2>&1; cat /sdcard/qmc.xml 2>/dev/null")
+        if "<hierarchy" in xml: return xml
+        time.sleep(0.5)
+    sys.exit("could not read the screen (asleep?): nothing after this was checked")
+
 def screen():
-    adb("shell", "uiautomator", "dump", "/sdcard/qmc.xml")
-    xml = adb("shell", "cat", "/sdcard/qmc.xml")
-    return [t for t in re.findall(r'(?:text|content-desc)="([^"]*)"', xml) if t]
+    return [t for t in re.findall(r'(?:text|content-desc)="([^"]*)"', dump()) if t]
 
 LONDON_BEARING = 118.99   # the app's Qibla bearing from London (QiblaDialDeviceTest)
 
@@ -138,7 +145,7 @@ threading.Thread(target=feeder, daemon=True).start()
 def open_qibla():
     adb("shell", "am", "force-stop", PKG); time.sleep(1)
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(4)
-    xml = adb("shell", "uiautomator", "dump", "/sdcard/qmc.xml") and adb("shell", "cat", "/sdcard/qmc.xml")
+    xml = dump()
     m = re.search(r'text="Qibla"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
     if not m: sys.exit("no Qibla tab on screen")
     x1, y1, x2, y2 = map(int, m.groups()); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))

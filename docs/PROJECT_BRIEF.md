@@ -8,7 +8,10 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   a figure of eight after a turn in a clean field (0 of 20 turns; the old code 8 of 8); not tried on a real watch (Ali: add it
   if it passes on the watch emulator; it did). Within about 230 km of Makkah, Jeddah included, the
   watch shows no arrow and points to the phone (Ali: ship as it is).
-- **Checked:** unit tests, lint, both bundles, the full emulator suite twice, the Qibla checks several times, phone beside watch.
+- **Also fixed, an older bug:** near the date line (Samoa, Tonga, and Fiji for part of the year) today's list, tracker and some
+  reminders used the neighbouring day's prayer times, and in some of these places (Fiji, Chatham, Tuvalu) alarms were missed on a
+  day or two a year. Only places close to the date line change, or a phone whose clock is far from its saved place.
+- **Checked:** unit tests, lint, both bundles, the full emulator suite four times (twice on the final code), the Qibla checks several times, phone beside watch.
   Results, failures included, in HANDOVER §11, first block.
 - **Order (Ali):** emulators, then Ali's phones, then a talk about going live. Never submit before 1.8.3 is live.
 

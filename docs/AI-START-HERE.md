@@ -39,7 +39,7 @@ when a release publishes.
 | Branch | What it is | What you do with it |
 |---|---|---|
 | `main` | **1.8.3** (phone 16), on `main` since 1 Jan 2027, **submitted 1 Jan 2027, in review**; its watch code waits for the watch update. Live on Play: **1.8.2** (phone 15, source commit `8201727`; watch 1003 / 1.7.0): the Today widget only (slim countdown band in a taller widget, rows at their own height, the card ends under its last row; DESIGN_SYSTEM §9, 16 Dec 2026), **LIVE since 16 Dec 2026** (public page "Updated on 16 Dec 2026"). 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, steady Qibla; HANDOVER 5.43 to 5.46) was live before it (public page "Updated on 2 Dec 2026") until the page moves again | Never push to it or merge into it yourself. Cut new work from it |
-| `claude/1-9-0` | **1.9.0** (phone 17, watch 1004): near Makkah only a GPS reading points; the watch update. Not released; submit only after 1.8.3 is live | In use since 1 Jan 2027; see HANDOVER §11, first block |
+| `claude/1-9-0` | **1.9.0** (phone 17, watch 1004): near Makkah only a GPS reading points; the watch update; prayer times near the date line. Not released; submit only after 1.8.3 is live | In use since 1 Jan 2027; see HANDOVER §11, first block |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
 Apart from `claude/1-9-0`, no other branch is in use (1 Jan 2027). The 1.8.3 branches were deleted once their work was on
@@ -187,7 +187,7 @@ Platform:
 ./gradlew clean test lint :app:bundleRelease :wear:bundleRelease
 ```
 
-- Unit test counts on 1 Jan 2027 (1.9.0): **app 441, core 321 (1 skipped), wear 28**, 0 failed (`main`, 1.8.3: app 435). If you add tests, update
+- Unit test counts on 1 Jan 2027 (1.9.0): **app 441, core 327 (1 skipped), wear 28**, 0 failed (`main`, 1.8.3: app 435). If you add tests, update
   `EXPECTED_COUNTS` in `docs/release-tools/release-1.9.0.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.

@@ -78,8 +78,8 @@ EOF
   # 1 Dec 2026 (1.8.1): app 386 (field strength hysteresis), core 295 (SteadyAccuracyTest, judged over a window), wear 27.
   # 16 Dec 2026 (1.8.2): the same counts; the widget change added no unit test.
   # 31 Dec 2026 (1.8.3, 84d2b63): app 435, core 321 (1 skipped), wear 28.
-  # 1 Jan 2027 (1.9.0): app 441 (near Makkah only the GPS points), core 321 (1 skipped), wear 28.
-  EXPECTED_COUNTS="app 441 tests 0 failed, core 321 tests 0 failed, wear 28 tests 0 failed"
+  # 1 Jan 2027 (1.9.0): app 441 (near Makkah only the GPS points), core 327 (1 skipped; DateLineTest added 6), wear 28.
+  EXPECTED_COUNTS="app 441 tests 0 failed, core 327 tests 0 failed, wear 28 tests 0 failed"
   if [ "$COUNTS" = "$EXPECTED_COUNTS" ]; then result gate "PASS ($COUNTS; lint: ${LINT%, })"
   else result gate "CHECK (counts are $COUNTS, expected $EXPECTED_COUNTS; lint: ${LINT%, })"; fi
   GATE=pass
