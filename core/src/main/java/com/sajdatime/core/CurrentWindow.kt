@@ -27,8 +27,9 @@ data class CurrentWindow(val current: PrayerSlot, val target: WindowTarget, val 
         ): CurrentWindow? {
             val current = PrayerEngine.currentPrayer(coordinates, prefs, now, zone) ?: return null
             val today = now.atZone(zone).toLocalDate()
-            // The day the current prayer belongs to: at 00:30 Isha is still yesterday's.
-            val day = (-1L..0L)
+            // The day the current prayer belongs to: at 00:30 Isha is still yesterday's, and far from home
+            // it can already be tomorrow's Fajr (PrayerEngine.currentPrayer).
+            val day = (-1L..1L)
                 .map { PrayerEngine.compute(coordinates, today.plusDays(it), prefs, zone) }
                 .last { d -> d.times.any { (slot, at) -> slot == current && at <= now } }
             val direct = when (current) {

@@ -407,7 +407,9 @@ object PrayerEngine {
         zone: ZoneId,
     ): PrayerSlot? {
         val today = now.atZone(zone).toLocalDate()
-        val started = (-1L..0L)
+        // Tomorrow too: on a phone far from its saved place, tomorrow's Fajr can begin before midnight here (a saved Makkah in
+        // New York at 22:00 was still shown as Isha; 1 Jan 2027). Where clock and place agree it changes nothing.
+        val started = (-1L..1L)
             .flatMap { offset -> compute(coordinates, today.plusDays(offset), prefs, zone).ordered }
             .filter { (_, at) -> at <= now }
         val (slot, _) = started.lastOrNull() ?: return null

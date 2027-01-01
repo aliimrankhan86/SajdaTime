@@ -64,6 +64,9 @@ class QiblaEverydayDeviceTest {
     /** Where the test providers say the phone is: latitude, longitude, GPS and network accuracy in metres. */
     @Volatile private var here = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
     @Volatile private var networkHere = Coordinates(0.0, 0.0)
+
+    /** The fused provider too: always on a real phone, on the emulator only where a test turns it on. */
+    @Volatile private var feedsFused = false
     @Volatile private var feeding = true
     /** No readings, as a GPS gives none when nothing asks: Android's last known position then ages. */
     @Volatile private var paused = false
@@ -114,7 +117,7 @@ class QiblaEverydayDeviceTest {
         } finally {
             // The device's own location again, whatever failed above: on a real phone every app reads these providers, and
             // on the emulator later tests (QiblaSensorDeviceTest) would read a test place.
-            for (p in providerNames) DeviceSupport.shell("cmd location providers remove-test-provider $p")
+            for (p in providerNames + "fused") DeviceSupport.shell("cmd location providers remove-test-provider $p")
             // As a phone has it unless a developer allowed mock locations to the shell (Ali's S23: default, deny).
             if (realPhone) DeviceSupport.shell("appops set 2000 android:mock_location default")
         }
@@ -137,7 +140,7 @@ class QiblaEverydayDeviceTest {
                 if (!gps.isNaN()) DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
                 DeviceSupport.shell("cmd location providers set-test-provider-location network --location ${networkHere.latitude},${networkHere.longitude} --accuracy $net")
                 // Fused follows [at], not networkAt, so on a real phone the ride test's old hotel comes from network alone.
-                if (realPhone) {
+                if (realPhone || feedsFused) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${if (gps.isNaN()) net else minOf(gps, net)}")
                 }
                 Thread.sleep(1_000)
@@ -606,6 +609,12 @@ class QiblaEverydayDeviceTest {
         fieldSetFor("makkah")
         // One GPS reading here first, well before the opening (which refuses it near Makkah): otherwise Android still holds
         // the emulator's own GPS place, London, and an arrow from there would say nothing about the rule (review, 1 Jan 2027).
+        // Fused too (1 Jan 2027): Android's own name for it must not count as the GPS either. From Android 12.
+        if (!realPhone && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            DeviceSupport.shell("cmd location providers add-test-provider fused")
+            DeviceSupport.shell("cmd location providers set-test-provider-enabled fused true")
+            feedsFused = true
+        }
         feed(ajyad, 8.0, 5.0)
         Thread.sleep(3_000)
         feed(ajyad, Double.NaN, 5.0)

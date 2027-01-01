@@ -31,6 +31,10 @@ class DateLineTest {
         Place("Adak, the other side", Coordinates(51.88, -176.65), ZoneId.of("America/Adak")),
         Place("Pago Pago, the other side", Coordinates(-14.27, -170.7), ZoneId.of("Pacific/Pago_Pago")),
         Place("Auckland", Coordinates(-36.8509, 174.7645), ZoneId.of("Pacific/Auckland")),
+        // East of 175, so calculated the 10 degree way every day.
+        Place("Tauranga", Coordinates(-37.6878, 176.1651), ZoneId.of("Pacific/Auckland")),
+        Place("Napier", Coordinates(-39.4928, 176.912), ZoneId.of("Pacific/Auckland")),
+        Place("Gisborne", Coordinates(-38.6623, 178.0176), ZoneId.of("Pacific/Auckland")),
     )
 
     @Test
@@ -101,6 +105,88 @@ class DateLineTest {
                 val now = LocalDate.of(2027, 1, 1).plusDays(day).atTime(hour, 30).atZone(zone).toInstant()
                 assertEquals("$name on $clock at $now", all.first { it > now }, PrayerEngine.nextPrayer(place, CalculationPrefs(), now, zone).at)
             }
+        }
+    }
+
+    /** The 10 degree step is not a different calculation: just inside it and just outside give the same times, to the rounding. */
+    @Test
+    fun `the step near the line gives the same times as the direct calculation`() {
+        val start = LocalDate.of(2027, 1, 1)
+        for (latitude in listOf(-46.0, -37.8, 0.0, 45.0, 60.0, 64.7)) for (side in listOf(1, -1)) for (method in CalcMethod.entries) {
+            val prefs = CalculationPrefs(method = method)
+            val zone = ZoneId.of(if (side == 1) "Pacific/Fiji" else "Pacific/Pago_Pago")
+            val direct = PrayerEngine.computeRange(Coordinates(latitude, 175.0 * side), start, 366, prefs, zone)
+            val stepped = PrayerEngine.computeRange(Coordinates(latitude, 175.01 * side), start, 366, prefs, zone)
+            direct.zip(stepped).forEach { (a, b) ->
+                val pairs = a.ordered.zip(b.ordered).map { (x, y) -> x.second to y.second } + listOfNotNull(a.sunset?.let { it to b.sunset!! })
+                for ((x, y) in pairs) {
+                    assertTrue("$latitude $side $method ${a.date}: $x and $y", Duration.between(x, y).abs() <= Duration.ofMinutes(1))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `180 east and 180 west are the same place`() {
+        val zone = ZoneId.of("Pacific/Fiji")
+        for (day in 0L..365L) {
+            val date = LocalDate.of(2027, 1, 1).plusDays(day)
+            val (east, west) = listOf(180.0, -180.0).map { PrayerEngine.compute(Coordinates(-16.8, it), date, CalculationPrefs(), zone).ordered }
+            // A minute at most: adhan rounds each to the minute.
+            east.zip(west).forEach { (e, w) -> assertTrue("$date $e $w", Duration.between(e.second, w.second).abs() <= Duration.ofMinutes(1)) }
+        }
+    }
+
+    /**
+     * A saved Makkah on a phone in New York: by 22:00 there Makkah's next Fajr has begun (1 Jan 2027, Fable). The screen showed
+     * Isha until midnight. Whatever the two clocks, the current prayer is the last one begun, and the night has not ended.
+     */
+    @Test
+    fun `far from home the current prayer is the last one begun`() {
+        val makkah = QiblaEngine.KAABA
+        val newYork = ZoneId.of("America/New_York")
+        val late = LocalDateTime.parse("2027-01-10T22:30").atZone(newYork).toInstant()
+        assertEquals(PrayerSlot.FAJR, PrayerEngine.currentPrayer(makkah, CalculationPrefs(), late, newYork))
+        assertEquals(WindowTarget.SUNRISE, CurrentWindow.at(makkah, CalculationPrefs(), late, newYork, true)!!.target)
+
+        for (clock in listOf("America/New_York", "Pacific/Auckland", "Pacific/Honolulu", "Asia/Riyadh")) {
+            val zone = ZoneId.of(clock)
+            val days = PrayerEngine.computeRange(makkah, LocalDate.of(2027, 1, 1), 40, CalculationPrefs(), zone)
+            val all = days.flatMap { it.ordered }
+            for (step in 0 until 24 * 30) {
+                val now = LocalDate.of(2027, 1, 5).atTime(0, 10).atZone(zone).toInstant().plus(Duration.ofHours(step.toLong()))
+                val (slot, _) = all.last { it.second <= now }
+                val expected = slot.takeIf { it.isPrayer }
+                assertEquals("$clock $now", expected, PrayerEngine.currentPrayer(makkah, CalculationPrefs(), now, zone))
+                assertEquals("$clock $now", expected, CurrentWindow.at(makkah, CalculationPrefs(), now, zone, true)?.current)
+                CurrentWindow.at(makkah, CalculationPrefs(), now, zone, true)?.let { assertTrue("$clock $now: ${it.at}", it.at > now) }
+                // The night on now, or the one coming: it ends at the first Fajr still ahead.
+                val fajr = all.first { it.first == PrayerSlot.FAJR && it.second > now }.second
+                val night = Night.at(makkah, CalculationPrefs(), now, zone)!!
+                val third = Duration.between(night.lastThirdStart, fajr)
+                assertEquals("$clock $now", Duration.between(night.midnight, fajr).toMinutes() * 2 / 3.0, third.toMinutes().toDouble(), 1.5)
+            }
+        }
+    }
+
+    /** Looking at tomorrow too changes nothing where the phone's clock belongs to the place: today and yesterday give the same answer. */
+    @Test
+    fun `at home the current prayer and the night are as they were`() {
+        val home = places + listOf(
+            Place("London", Coordinates(51.5074, -0.1278), ZoneId.of("Europe/London")),
+            Place("Makkah", QiblaEngine.KAABA, ZoneId.of("Asia/Riyadh")),
+            Place("Tromso", Coordinates(69.6492, 18.9553), ZoneId.of("Europe/Oslo")),
+            Place("Kashgar", Coordinates(39.47, 75.99), ZoneId.of("Asia/Shanghai")),
+        )
+        for (place in home) for (day in 0L..365L step 5) for (hour in 0..23) {
+            val date = LocalDate.of(2027, 1, 1).plusDays(day)
+            val now = date.atTime(hour, 20).atZone(place.zone).toInstant()
+            val (yesterday, today, tomorrow) = PrayerEngine.computeRange(place.at, date.minusDays(1), 3, CalculationPrefs(), place.zone)
+            val before = (yesterday.ordered + today.ordered).last { it.second <= now }.first.takeIf { it.isPrayer }
+            assertEquals("${place.name} $now", before, PrayerEngine.currentPrayer(place.at, CalculationPrefs(), now, place.zone))
+            val (start, end) = if (now < today[PrayerSlot.FAJR]) yesterday to today else today to tomorrow
+            val night = start.sunset?.let { Night.between(it, end[PrayerSlot.FAJR], start.approximated || end.approximated) }
+            assertEquals("${place.name} $now", night, Night.at(place.at, CalculationPrefs(), now, place.zone))
         }
     }
 

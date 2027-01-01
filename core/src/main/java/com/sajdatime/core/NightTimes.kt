@@ -36,18 +36,15 @@ object Night {
     }
 
     /**
-     * The night that is on now: before today's Fajr, yesterday's sunset to today's Fajr; otherwise today's
-     * sunset to tomorrow's Fajr (the same rule as [Sky.endOf]). Fajr is the one the screen shows, with the
+     * The night that is on now, or the one coming: it ends at the first Fajr still ahead. Fajr is the one the screen shows, with the
      * user's corrections, so the night ends where the list says Fajr begins.
      */
     fun at(coordinates: Coordinates, prefs: CalculationPrefs, now: Instant, zone: ZoneId): NightTimes? {
         val date = now.atZone(zone).toLocalDate()
-        val today = PrayerEngine.compute(coordinates, date, prefs, zone)
-        val (start, end) = if (now < today[PrayerSlot.FAJR]) {
-            PrayerEngine.compute(coordinates, date.minusDays(1), prefs, zone) to today
-        } else {
-            today to PrayerEngine.compute(coordinates, date.plusDays(1), prefs, zone)
-        }
+        // The first night whose Fajr is still ahead. The last pair is only reached on a phone far from its saved place, where
+        // tomorrow's Fajr can already have begun (PrayerEngine.currentPrayer).
+        val days = PrayerEngine.computeRange(coordinates, date.minusDays(1), 4, prefs, zone)
+        val (start, end) = days.zipWithNext().first { (_, next) -> now < next[PrayerSlot.FAJR] }
         val sunset = start.sunset ?: return null
         return between(sunset, end[PrayerSlot.FAJR], start.approximated || end.approximated)
     }

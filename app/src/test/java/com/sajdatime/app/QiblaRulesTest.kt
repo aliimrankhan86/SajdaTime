@@ -561,6 +561,26 @@ class QiblaRulesTest {
         assertTrue(QiblaRules.nearKaaba(QiblaRules.notGps(QiblaFix(ajyadHotel, 20.0, precise = true, atElapsedMs = t))))
     }
 
+    /** The edge of the ring (about 46 km): outside it a network reading points, inside it never, with no gap between (Fable). */
+    @Test
+    fun a_network_reading_points_exactly_where_an_approximate_one_could() {
+        val sides = mutableSetOf<Boolean>()
+        for (turn in 0 until 8) for (m in 40_000..50_000 step 100) {
+            val a = Math.toRadians(turn * 45.0)
+            val place = Coordinates(
+                QiblaEngine.KAABA.latitude + m * kotlin.math.cos(a) / 111_320.0,
+                QiblaEngine.KAABA.longitude + m * kotlin.math.sin(a) / (111_320.0 * kotlin.math.cos(Math.toRadians(QiblaEngine.KAABA.latitude))),
+            )
+            val outside = !QiblaRules.approximateCannotPoint(place)
+            sides += outside
+            for (claim in listOf(1.0, 20.0, 499.0)) {
+                val fix = QiblaRules.notGps(QiblaFix(place, claim, precise = true, atElapsedMs = 0L))
+                assertEquals("$m m, ${turn * 45}°, $claim m", outside, pointsOnScreen(fix, 0L))
+            }
+        }
+        assertEquals("the edge is within 40 to 50 km", setOf(true, false), sides)
+    }
+
     @Test
     fun nothing_but_the_gps_points_anywhere_within_45_km_whatever_android_calls_the_source() {
         val perLon = 111_320.0 * kotlin.math.cos(Math.toRadians(QiblaEngine.KAABA.latitude))
