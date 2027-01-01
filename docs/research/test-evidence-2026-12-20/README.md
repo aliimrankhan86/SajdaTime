@@ -153,7 +153,7 @@ After these fixes: core 312 and app 398 tests on the 1.8.3 branch, 0 failures, l
 - Qibla bearings: the existing Aladhan agreement to 0.01° across ten cities still passes.
 - Sun: the published 2026 equinox and solstices; adhan-java's own sunrise and sunset in Makkah, London, Jakarta and Oslo across four seasons; the published Rasd al-Qibla days (28 May 12:18, 15/16 July 12:27 Makkah time).
 - Fable's independent reviews (read only): four rounds on the position rule, one on the sun maths (its own port and the ephem library, 20,000 cases, largest difference 0.017°).
-- Ali's field case, 20 Dec 2026, by the Clock Towers (screenshots in `docs/research/`): a permanent test.
+- Ali's field case, 20 Dec 2026, by the Clock Towers (screenshots deleted on 1 Jan 2027; the measurements are in HANDOVER §5.47): a permanent test.
 
 ## 5. NOT tested, and why
 

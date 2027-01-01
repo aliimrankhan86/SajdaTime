@@ -1,4 +1,4 @@
-# SajdaTime: project brief (snapshot 31 Dec 2026 evening; 1.8.2 is LIVE; 1.8.3 final code tested on the emulators, checked on the S23 and the Xiaomi, and compared with 1.8.2; code frozen; Ali's merges still to come, then internal testing first)
+# SajdaTime: project brief (snapshot 1 Jan 2027; 1.8.2 is LIVE; 1.8.3 final code signed off by Ali and ready in PR 32; Ali presses "Squash and merge", then internal testing first)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
@@ -11,7 +11,8 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   turn; the sun on the dial, sun directions without a compass, Rasd al-Qibla days; two new sounds from Ali's own recording at
   Masjid an-Nabawi, "Madinah adhan" (Sunni, 110 s) and "Allahu Akbar (short)" (Sunni and Shia, 9 s). Since 30 Dec also
   "Qibla for everyday use" (Ali): it points at once when it is safe, without "hold the phone still for 30 seconds".
-- **Where:** all on `claude/adhan-madinah-app` (PR 32, stacked on PR 30 and PR 29); PR 31 is notes only. `main` has none of it.
+- **Where:** all on `claude/adhan-madinah-app`, which is PR 32 against `main` (1 Jan 2027; it holds PRs 29, 30 and 31 too).
+  `main` has none of it yet.
 - **Checked 30 Dec 2026 on the emulator:** unit tests and lint; device tests; every permission path and eight places in
   Makkah, Jeddah and London in light, dark, Urdu and larger text, with bearings matching hand calculation; turning and
   walking checked by a script (`tools/qibla-motion-check.sh`): no false notice in 20 turns, the walk through Makkah 13 of 13;
@@ -20,7 +21,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds and drops the
   arrow at once if the phone has moved. Checked by script on the emulator (32 of 32), reviewed three times.
 - **S23 Ultra (30 Dec, hands off, test copy only, then removed):** away from metal the arrow showed 2.4 s after opening the
-  Qibla tab, its bearing equal to an independent calculation (118.479°), the heading equal to the phone's compass; the
+  Qibla tab, its bearing equal to an independent calculation (to 0.001°), the heading equal to the phone's compass; the
   short Allahu Akbar played through a real prayer notification (9.5 s). Not checked: the movement check on a moving phone.
 - **30 Dec, late:** an independent review asked for seven more safety fixes (all in; the Makkah fallback point kept for the
   live watch; no arrow carried past a closed screen near Makkah; stricter counting within 5 km of the Kaaba, so a hotel room
@@ -52,9 +53,16 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   just inside the limit with chip noise reaches it sooner (32.3 µT: about 4 s against about 8 s; both end on it). Both can keep it while the screen
   stays open after a field settles just inside the limit; 1.8.3 clears it on Home and back, 1.8.2 (on the emulator) only on
   another tab.
-- **Then Ali:** first his word for one update to PR 32's branch that changes no file (without it GitHub refuses PR 32); then Merge PR 31, 32, 30, 29 in that order (29, 30 and 32 are drafts: "Ready for review"
-  first), then the bundle goes to **internal testing first** (a tester list with Ali's own account), then production: store text, Data safety (one
-  question about precise location) and Submit.
+- **Signed off (31 Dec 2026):** Ali listened to both new sounds and approves them; the independent review passed the final
+  app code.
+- **Privacy clean up (1 Jan 2027):** two map screenshots kept as evidence on the public 1.8.3 branches also showed another person's
+  live shared location. All 8 research pictures and the raw recording are deleted from the branch (Ali keeps the
+  recording privately), the notes no longer name the hotel or give the exact bearing from home, and the merge is a squash
+  so none of it enters `main`'s history.
+- **Then Ali:** presses **"Squash and merge"** on PR 32 (one commit on `main`, the same app code as the reviewed `84d2b63`);
+  PRs 29, 30 and 31 are then closed, the old branches deleted and a GitHub Support request (Ali sends it) asks for the old
+  pull request pages to be purged. Then the bundle goes to **internal testing first** (a tester list with Ali's own account),
+  then production: store text, Data safety (one question about precise location) and Submit.
 
 ## Where it stands (16 Dec 2026)
 - **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget

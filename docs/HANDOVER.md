@@ -2452,13 +2452,13 @@ Sunni or Shia, and the madhab).
   couple of km, and can be yesterday's hotel. The compass was not the fault this time (assumed: the "Facing" figure was not
   checked against Google Maps). The `NearKaaba` rule is the fix: inside 5 km, no hand. **This is the most urgent part of 1.8.3:
   it misleads anyone using the app in central Makkah now.**
-- **Google Maps check, 20 Dec 2026 18:09 (`docs/research/2026-12-20-kaaba-google-maps.jpg`, measured off the screenshot with
-  its 200 m scale bar, north up):** Ali was about 350 m south of the Kaaba, just north of the Clock Towers. True Qibla from there
+- **Google Maps check, 20 Dec 2026 18:09 (Ali's Google Maps screenshot, measured with its 200 m scale bar, north up; the
+  screenshot was deleted on 1 Jan 2027, lesson 221, and these figures are its record):** Ali was about 350 m south of the Kaaba, just north of the Clock Towers. True Qibla from there
   is about 355°. Google's beam pointed about 11°, the app said "Facing 7°" and "Facing 8°" (18 minutes earlier, he may have
   moved): **the compass agreed with Google's to within a few degrees, so the compass was not the fault.** The app's 262° was
   about 95° wrong, all from the position. (Pixel measurements are approximate, ±5° and ±30 m.)
-- **Hotel check, 24 Dec 2026 05:19 (`docs/research/2026-12-24-ajyad-hotel-google-maps.jpg`, Ali indoors at the Noor Al Sukun hotel,
-  Ajyad):** measured off the screenshot (scale taken from the 20 Dec one, so about ±10%): about 970 m south east of the Masjid
+- **Hotel check, 24 Dec 2026 05:19 (Ali's Google Maps screenshot, indoors at a hotel in Ajyad; deleted on 1 Jan 2027, lesson
+  221):** measured off the screenshot (scale taken from the 20 Dec one, so about ±10%): about 970 m south east of the Masjid
   al-Haram pin, Qibla from there about 326°. Google's accuracy circle is at most about 38 m, indoors. With the 5° rule (2 x accuracy)
   that is a worst case of 4.7° at 38 m, 2.4° at 20 m: **the hand would show from this hotel room with precise location.** This is the
   only data from inside a hotel near the Haram; Ali left Makkah after it, so no more field data is coming.
@@ -2602,12 +2602,12 @@ Sunni or Shia, and the madhab).
   the app said "You are now facing the Kaaba", facing 178°. True Qibla there is 176.2° (great circle to 21.4225, 39.826167),
   so 2° off, inside the facing tolerance. Google Maps' beam pointed the same way (about due south). A town level position is
   enough here: 5 km of error moves the Qibla by 0.1°. Confirms the far case was never the fault; the fault was near the Kaaba.
-  Screenshots: `docs/research/2026-12-24-madinah-*.jpg`.
+  Screenshots: deleted on 1 Jan 2027 (lesson 221).
 - **Near the Kaaba messages reviewed by Fable (24 Dec 2026): "partly" useful as first written. Fixed the same day:** the Haram
   reason now says a phone's location is not reliable enough there (the "few metres" claim was only true within about 50 m), "surest
   guide" instead of "true guide", and adds "In a hotel room, look for the Qibla sign or ask the staff"; rows "or carpet lines" (rows
   are not formed between prayers); "close" now means within 25 km (Mina, Muzdalifah, Arafat), not 50; the mark is a new one-colour
-  `ic_kaaba_notice.xml` with band and door cut out (rendered light and dark: `docs/research/2026-12-24-kaaba-notice-mark.png`);
+  `ic_kaaba_notice.xml` with band and door cut out (rendered light and dark; the picture was deleted on 1 Jan 2027);
   finding and not-good-enough lead with the instruction near the Kaaba; "your exact position is never saved". Tests: core 312, app 399.
 - **Kaaba point corrected (verified against Wikipedia, latlong.net and a scholarly gazetteer, which agree within about 5 m):**
   `QiblaEngine.KAABA` was 21.4224779, 39.8251832 (the point Google's Qibla Finder publishes), which is **105 m west of the Kaaba**.
@@ -2909,7 +2909,7 @@ Sunni or Shia, and the madhab).
     the new start, no arrow from the cached reading, then an arrow with fresh ones; Ajyad second opening 0.2 s with 15 m
     counted 30 m; Wi-Fi alone did not point; "Getting a more exact position" at 3.1 s; the screen answered through 20 s
     without readings (longest gap 0.14 s); Madinah to Makkah, the arrow only from Makkah. Bearing in Slough from a fresh
-    23 m reading: app 118.479°, independent 118.479°. **UK opening and reopening: no arrow**, "The compass needs
+    23 m reading: app and independent calculation equal to 0.001°. **UK opening and reopening: no arrow**, "The compass needs
     calibrating" in every read after the first (the screen says nothing about the compass for its first 2.5 s,
     `COMPASS_START_MS`) for 35 s each time, and 20 of 20 after. The field read 39.7 µT just before the first opening, inside
     the 35% limit (31.9 to 66.2 µT against Earth's 49), and 28.3 µT at the end, outside it. **Which check raised the
@@ -2925,7 +2925,7 @@ Sunni or Shia, and the madhab).
   - **Xiaomi** (short check): the test copy installed through the phone's installer (Play Protect scanned it, "This app
     looks safe", Install); the test package over USB needs a tap on HyperOS's "Install this app via USB?" within its
     6 second Deny countdown (it refused twice before; "Remember my choice" left off). Bearing from a fresh 23 m reading:
-    app 118.479°, independent 118.479°; heading equal to the raw sensor (0.00°). **UK opening and reopening: no arrow**,
+    app and independent calculation equal to 0.001°; heading equal to the raw sensor (0.00°). **UK opening and reopening: no arrow**,
     the calibrating notice in every read after the first: the field 41 µT passes the 35% check (and its dip, worked
     out by hand from one raw reading assuming the phone lay flat, about 69° against Slough's 67°), and the rotation vector
     reports accuracy 3. So the LOW most likely comes from the magnet chip's own "uncalibrated" report, as on 30 Dec (lesson
@@ -6881,9 +6881,34 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 31 Dec 2026, evening: 1.8.3 (16) final code = the "last round" commit `84d2b63`. Emulator PASS; S23 and Xiaomi checks on it done; compared with live 1.8.2 on the emulator, the same compass readings (in 144 cases never "calibrating" where 1.8.2 points; fewer notices, except a short disturbance, and sooner near the limit). Code frozen by Ali. NO merges until Ali says; then internal testing first. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) final app code = `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). PR 32 carries all of 1.8.3 against `main`, Ready for review; Ali presses "Squash and merge", so `main` gets the same app code in one new commit, not `84d2b63` itself, and none of the deleted pictures or recording. Then internal testing first. NOT released. 1.8.2 is live
 
-**Latest (31 Dec 2026, evening): 1.8.2 against 1.8.3 on the emulator, the same compass readings** (§5.47, "Live 1.8.2
+**Latest (1 Jan 2027, just after midnight): sign off, privacy clean up, one squash merge** (Ali's words; this replaces the
+stacked merge order and the commit that changed no file, in "Earlier (31 Dec 2026, evening)" below). Ali listened to both new sounds
+and approves them; the independent review passed `84d2b63`. **Merge:** PR 32's base was changed from
+`claude/qibla-sun-checks` to `main` (`main` is wholly inside the branch, one common ancestor); its title and description
+cover all of 1.8.3; GitHub showed it mergeable, with a trial merge whose files equal the branch's; this repo has no
+automatic checks. **Ali presses "Squash and merge"**, not a merge commit, so the deleted files below never enter `main`'s
+history: `main` will not contain commit `84d2b63`, only the same app code, which is checked by comparing files, not commit
+ids. The squash message is replaced with a short one, because three of the branch's commit messages carry the exact
+bearing from Ali's home. A squash does not mark PRs 29, 30 and 31 merged, so they are closed by hand. **Privacy clean up
+(Ali, 1 Jan 2027):** the fact check of the PR description found that two of the Google Maps screenshots in `docs/research`
+showed a named person's live shared location beside two hotels Ali stayed in. They had been public on GitHub since 24 Dec
+2026 on the 1.8.3 branches (a 20 Dec one, public since 20 Dec, showed the same marker at its edge, unnamed). One notes only commit deleted:
+- all 8 research pictures;
+- the two copies of the new sounds in `docs/research/2026-12-28-adhan-madinah/`, byte identical to `adhan_madinah.ogg` and
+  `adhan_takbir.ogg` in `app/src/main/res/raw/`;
+- the raw recording `source-audio.m4a`, the audio of Ali's own video. Nobody listened to it for other people's voices; it
+  carries no location tag. Ali keeps a private copy on his Mac, outside the repo (GBrain says where), never in a public place.
+
+The notes no longer name the hotel. They also leave out the exact bearing from Ali's home, which to three decimals marks a
+line about 60 m wide through the town. A scan of every file and commit message in PR 32 found no keys, email addresses,
+phone numbers or other people's names. Known and kept: the Ajyad test point in the tests and `tools/qibla-motion-check.sh`
+is the hotel's position (past, and test code is frozen with the app); the home town has been in code and notes since Aug
+2026. **After "merged"** (Next, step 1): check `main`, close the three PRs, delete the branches that hold the pictures,
+and draft a GitHub Support request (lesson 221).
+
+**Earlier (31 Dec 2026, evening; its merge plan is replaced by "Latest" above): 1.8.2 against 1.8.3 on the emulator, the same compass readings** (§5.47, "Live 1.8.2
 against 1.8.3"; Ali's questions, no phones, no app code changed). In the 144 main cases each (field 25 to 79 µT, chip high
 to uncalibrated, still or turned, cold or reopened) 1.8.3 never ended on "calibrating" where 1.8.2 ended on the arrow, and
 the settled answer was the same in all 144 (the 35% check and the chip's report are unchanged). 1.8.3 says it less: no
@@ -6961,7 +6986,7 @@ review fixes do not touch what was tested here), Play copy 15 untouched:**
   battery saver on (`low_power`, the phone told it was unplugged): the alarm played 9.4 s. With the screen off (dozing): the
   alarm played 9.5 s. Not covered: an alarm to an app whose process HyperOS has killed (the test keeps it alive; Android
   force-stops an app when a test run ends, which cancelled the first attempt), and HyperOS's own battery saver modes.
-- Compass and Qibla: a fresh reading of 200 m; bearing 118.479° equal to an independent calculation; the app's heading equal
+- Compass and Qibla: a fresh reading of 200 m; bearing equal to an independent calculation to 0.001°; the app's heading equal
   to the raw sensor (0.00°). The field read 54 to 57 µT (Earth's here about 49, inside the 35% check), but the magnet chip
   reports itself uncalibrated (as on 1 Dec 2026), so the app rightly showed "The compass needs calibrating" in 20 of 20 reads
   over a minute, on first opening and on reopening, and no arrow. Not a false notice. **The arrow's time to appear on the
@@ -6973,13 +6998,13 @@ review fixes do not touch what was tested here), Play copy 15 untouched:**
   "looks safe", Mi Protect scan), 30 Dec 2026 late:** the chip stayed uncalibrated after a figure of eight with no app using
   the compass; a second figure of eight WITH the Qibla screen open calibrated it (lesson 214). Then: **arrow at the first
   screen read, 3.5 s after opening from cold and 2.6 s on reopening** (a read takes about 2.5 s); **no calibrating notice in
-  20 reads over a minute** (field about 41 µT); a fresh reading of 23 m; **bearing 118.479°, equal to an independent
-  calculation**; heading equal to the raw sensor (0.00°); the Kaaba mark 0.4 px from where the sensor puts it (2° is 12 px);
+  20 reads over a minute** (field about 41 µT); a fresh reading of 23 m; **bearing equal to an independent
+  calculation to 0.001°**; heading equal to the raw sensor (0.00°); the Kaaba mark 0.4 px from where the sensor puts it (2° is 12 px);
   the screen stays upright. Then both test packages removed, the installer file deleted, stay awake off, screen timeout back
   to 60 s, every setting as Ali had it; Play copy 1.8.2 (15), last updated 17 Dec 2026, untouched.
 - **S23 Ultra final Qibla test, final build (`.sideload` 1.8.3 (16) beside Play 1.8.2 (15), 31 Dec 2026 00:05 to 01:00, hands
   off):** arrow 2.4 s after opening from cold and 2.5 s on the next opening (a screen read takes about 2.5 s); a fresh reading
-  of 23 m; **bearing 118.479°, equal to an independent calculation**; heading equal to the raw sensor (0.01°). The field read
+  of 23 m; **bearing equal to an independent calculation to 0.001°**; heading equal to the raw sensor (0.01°). The field read
   32 µT where Earth's is about 49 (35% check: 31.9 to 66.2): just inside on the first openings, then 31 µT, just outside, so on
   reopening the app showed "The compass needs calibrating" in 20 of 20 reads over a minute and no arrow. Not a false notice:
   after Ali's figure of eight with the Qibla screen open the chip reported itself calibrated (accuracy 3) and the field still
@@ -7022,7 +7047,7 @@ wrong for 56 s; now a new reading every 2 s near Makkah, 5 s within 300 km, drop
   test newer; phone moved by Ali away from the Mac and metal):** the field read 79 µT first (something magnetic beside it;
   the app rightly showed its calibrate notice), then 38.5 µT after Ali moved it, accepted. With the test copy allowed
   location: **the arrow showed at the first screen read, 2.4 s after opening the Qibla tab** (a read takes about 2 s);
-  a fresh GPS reading of 8 m; **the app's bearing 118.479°, an independent calculation from the same position 118.479°**;
+  a fresh GPS reading of 8 m; **the app's bearing equal to an independent calculation from the same position, to 0.001°**;
   the app's heading equal to the raw compass to 0.07° while still, compass HIGH; the Kaaba mark 0.5 px from where the
   sensor puts it (2° is 15 px); "You are now facing the Kaaba" at 0.9° off. **The short Allahu Akbar played through a real
   prayer notification** (`BuiltInAdhanDeviceTest#a_real_prayer_notification_plays_the_short_takbir`, opt in with
@@ -7045,17 +7070,29 @@ at its first opening on 31 Dec afternoon (field 39.7 µT, inside the limit; the 
 not logged), so "no false calibrating" on the S23 is unproven on 1.8.3; a real phone's GPS timing for the steady arrow
 between about 16.5 and 18.25 m at the Ajyad hotel; close, move and reopen near Makkah on a real phone that is really there, with its real GPS and compass (the
 S23 ran the Makkah cases on 31 Dec 2026 with fake positions through Samsung's real location service, judged by the position
-decision, not the drawn hand; both real readings were in the UK, bearing 118.479°); the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
+decision, not the drawn hand; both real readings were in the UK); the movement fix on a real phone that moves (Android's real network and GPS cache windows; the emulator feeds
 every source each second, lesson 213); whether the S23's compass points to true north (needs a second reference); approximate-only users get no movement check (Android gives them a new reading at most every 10 minutes); a
 wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 
 **Next, in order (Ali's hands only where marked):**
 0. Done 31 Dec 2026: Ali decided the watch and Wi-Fi questions (below) and froze the code; both phones ran the last round.
    Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
-1. **Ali presses Merge** on PR 31, then 32, 30, 29 (one screen at a time, from the session). 29, 30 and 32 are drafts: "Ready
-   for review" first, then "Merge pull request" (a merge commit, not squash), "Confirm merge". Before that, at Ali's word, the
-   one commit on PR 32's branch described in "Latest" (it changes no file); without it GitHub refuses PR 32. Once it is pushed,
-   check `gh api repos/aliimrankhan86/SajdaTime/pulls/32` says mergeable true before Ali presses Merge.
+1. **Ali presses "Squash and merge" on PR 32**, then "Confirm squash and merge" (Ali, 1 Jan 2027). Replace GitHub's
+   prefilled message, which lists every commit message, with the squash message in the PR description's last section. After "merged":
+   - Check `main`:
+     - the app code equals `84d2b63`: `git diff 84d2b63 origin/main` lists only notes, `tools/compass-compare.sh` and
+       `CompassNoticeCompareDeviceTest.kt`;
+     - `main` has exactly one new commit over 1.8.2 (`8201727`);
+     - no deleted picture or recording appears anywhere in `main`'s history (`git log origin/main -- <each path>` is empty).
+   - Close PRs 29, 30 and 31, since a squash does not mark them merged.
+   - Delete every branch that holds the pictures or the recording: `claude/adhan-madinah-app`, `claude/qibla-everyday`,
+     `claude/qibla-everyday-fixes`, `claude/qibla-steady-1-8-3`, `claude/qibla-sun-checks`, and `claude/adhan-madinah` (no
+     PR; its commit `1ac4468` holds a second copy of the recording). Check first with `git branch -r --contains` on the
+     commits that added the files (466dd3e, 1ce1490, 39f3cab, 1ac4468 and the others in `git log --all --diff-filter=A`), after checking
+     that `main` has all of each branch's files. Before deleting, keep the branches' commit messages, which hold the
+     reasoning, as a text file beside the recording on Ali's Mac. HANDOVER also has the reasoning.
+   - Draft a GitHub Support request to erase the pictures and the recording from the old pull request pages (29 to 32) and
+     cached commits, including `1ac4468` (lesson 221). Ali sends it.
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Internal testing first, not public (Ali, 31 Dec 2026).** Play Console, Testing, Internal testing: a tester list with
    Ali's own account (the project has never used this track, RELEASING.md), then a new release with the bundle and the
@@ -7066,8 +7103,8 @@ wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 4. **Then production: Ali promotes the internal release to production (the same versionCode cannot be uploaded twice), pastes the store text from `docs/store/LISTING.md` and
    `LISTING-LOCALES.md` (1.8.3), answers Data safety (precise location: Google's rule says data that never leaves the phone
    is not "collected") and presses Submit.**
-5. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block, also deleting `claude/qibla-everyday`
-   and `claude/qibla-everyday-fixes`.
+5. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block, deleting any 1.8.3 branch still left
+   after step 1.
 
 **Next update, after 1.8.3 is live (Ali, 31 Dec 2026; not started, not in 1.8.3):**
 - **The network reading near Makkah:** today a network (Wi-Fi) reading can point there, including after the first search
@@ -7140,7 +7177,7 @@ stale town for up to 10 minutes (lesson 207; hide the row near the Kaaba in 1.8.
 
 **Why:** at the Kaaba (19 and 20 Dec 2026, Ali's S23 Ultra) live 1.8.2 said "calibrating" and then showed a settled hand about
 100° wrong. Ali: "any miscalculation is not affordable". He delegated the decisions. Full record: §5.47 (fix) and §5.48 (sun checks).
-Field screenshots: `docs/research/2026-12-2*`. Test evidence: `docs/research/test-evidence-2026-12-20/README.md`.
+Field screenshots: deleted on 1 Jan 2027 (lesson 221). Test evidence: `docs/research/test-evidence-2026-12-20/README.md`.
 
 **The two branches (both pushed, `main` untouched):**
 - PR 29 `claude/qibla-steady-1-8-3` (last commit `4c727fc`) into `main`: the fix. Magnet smoothing in the world frame (no false
@@ -7165,7 +7202,7 @@ opening within 3 s, Madinah to Makkah jump shows no arrow until a fresh reading,
 **Decisions already made (do not re-ask Ali):** 1.8.3 ships all three, built from PR 32's branch, if the device tests below pass.
 If a part fails and cannot be fixed quickly, drop that part and ship the rest: the Qibla fix (PR 29) must not wait. Ali decided
 on 28 Dec 2026 to include the Madinah adhan knowing the voice is the muezzin's and the permission email is unanswered. He
-listens to both sounds on his phone before he presses Merge (the files are also in `docs/research/2026-12-28-adhan-madinah/`).
+listens to both sounds on his phone before he presses Merge (he did, 31 Dec 2026; the copies once in `docs/research/2026-12-28-adhan-madinah/` were deleted on 1 Jan 2027).
 
 **To do on the Mac, in this order. Do it all without asking Ali except where marked:**
 1. [ ] `git fetch`, check out `claude/adhan-madinah-app` (it holds everything). If `main` moved, rebase 29, then 30, then 32.
@@ -7177,7 +7214,7 @@ listens to both sounds on his phone before he presses Merge (the files are also 
    Jeddah, London. Screenshots of every notice in light, dark and Urdu right to left, plus one quick look at 1.3 text. No 2.0 text sweep. Check against DESIGN_SYSTEM.md.
    Also the sound dialog (Settings, alarm and notification sound): Sunni shows Adhan, Madinah adhan, Allahu Akbar (short),
    From your phone; Shia shows Adhan, Allahu Akbar (short), From your phone. And About. Play each new sound
-   once as an alarm and as a notification. Fix anything ugly or untrue. Put the screenshots in `docs/research/` and show Ali
+   once as an alarm and as a notification. Fix anything ugly or untrue. Keep the screenshots out of the repo (lesson 221) and show Ali
    the near-Kaaba ones and the sound dialog.
 3b. [ ] **Turning and moving, done by machine, not by hand (Ali, 24 Dec 2026: testing by hand is sometimes accurate, sometimes
    not).** On the emulator, drive the sensors and the position from a script, so the test is exact and repeatable:
@@ -13760,3 +13797,14 @@ matters more than the stable hashes, that is the trade being made.
      after every push; git merging from the one ancestor GitHub reports as the base (`git merge-tree --merge-base=<it>`)
      conflicts, which is most likely what GitHub does. Check a stack the way GitHub will: `git merge-base --all` first; with more than one, test each step with a single
      `--merge-base`, or bring the base into the head first so there is one.
+221. **A phone screenshot can carry someone else's live location, and a public repo keeps it** (1 Jan 2027, PR 32). Google
+     Maps screenshots taken to measure Qibla bearings also showed another person's shared location: two from 24 Dec 2026
+     named them ("Just now") beside two hotels Ali stayed in, and one from 20 Dec showed their marker at the edge. They sat
+     in `docs/research` on public branches for up to 12 days, and only a fact check of
+     the PR text noticed them. Deleting a file in a new commit does not unpublish it: older commits, branches and GitHub's
+     pull request pages keep it. So the fix was (1) delete it on the branch; (2) "Squash and merge", so `main`'s history
+     never holds it; (3) delete the branches that hold it; (4) ask GitHub Support to purge the pull request pages and cached
+     commits. Rules: never commit a screenshot or raw recording (CLAUDE.md: no screenshots kept; write down what it
+     proves, then delete it); before any public push, look at every picture, audio or video file in the diff. Numbers can
+     leak too: a Qibla bearing to three decimals marks a line about 60 m wide through the place it was read, so round a
+     bearing read at home.
