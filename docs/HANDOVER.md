@@ -6928,7 +6928,7 @@ about going live. Do not merge until the phone checks are done. If Google reject
 | Watch, 90° turns on a healthy field: false "figure of eight" | old code 8 turns; fix 8, then 12 | old code 8 of 8; with the fix 0 of 8 and 0 of 12 |
 | Watch, real interference (north pulled 60°, field tilted, field too strong) | old code 1; fix 2 | fix raised the notice for all three, both runs; old code missed the pulled north |
 | Phone beside watch, London | 1 | the same five times and Qibla 119°; within 1 minute of Aladhan (Muslim World League); read off both screens, no log kept |
-| Watch near Makkah | 1 | Jeddah: no arrow, "Too close to Makkah for the watch to point the way". Makkah, and Madinah with its arrow back: not checked yet when this was written (Android moves the watch's place only about every 10 minutes) |
+| Watch near Makkah | 1 | Jeddah: no arrow, "Too close to Makkah for the watch to point the way". Makkah: the same. Madinah: the arrow is back, 176° (176.2° worked out by hand), once the emulator was given a field like Madinah's; with London's field it asked for a figure of eight, rightly |
 
 Two everyday failures, neither a wrong arrow: run 1 lost `ajyadSecondOpeningPointsWithinThreeSeconds` cut mid-test when
 the Mac's adb server restarted (its new start time matched) (it passed in runs 2 and 3); run 3 lost `londonPointsAtOnce` because the screen was read 8 times in
