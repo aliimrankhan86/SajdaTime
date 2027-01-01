@@ -162,7 +162,7 @@ and was only confirmed after saving.
 
 ## Full description (max 4000)
 
-The live listing is the 1.8.0 block below (it went to Google with 1.8.1 on 2 Dec 2026). The 1.8.3 block replaces it when 1.8.3 is sent.
+The 1.8.3 block was sent to Google with 1.8.3 on 1 Jan 2027 and is in review. Until it is approved, Play shows the 1.8.0 block below.
 Every older listing was removed from this file on 2 Dec 2026 to keep it current; git history holds them.
 
 ### 1.8.3 listing (30 Dec 2026): paste with 1.8.3. Until 1.8.3 is live, the 1.8.0 text further down is what Play shows

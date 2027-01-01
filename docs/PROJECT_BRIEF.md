@@ -1,8 +1,8 @@
-# SajdaTime: project brief (snapshot 1 Jan 2027; 1.8.2 is LIVE; 1.8.3 signed off by Ali and on `main` since 1 Jan 2027, not released; next the signed bundle and internal testing first)
+# SajdaTime: project brief (snapshot 1 Jan 2027; 1.8.2 is LIVE; 1.8.3 signed off by Ali and on `main`, SUBMITTED to production 1 Jan 2027, full rollout, in review)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
-## In progress: 1.8.3 (31 Dec 2026). Tested on the emulators, the final code checked on both phones; code frozen; store text and version ready; NOT released
+## In review: 1.8.3 (16), submitted to Google Play 1 Jan 2027, full rollout, with the new descriptions in six languages. It goes live by itself when approved
 - **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
   arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,
   and a Kaaba point 105 m off. Ali: "any miscalculation is not affordable".
@@ -60,9 +60,9 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   recording privately), the notes no longer name the hotel or give exact bearings from home. PR 32 went in as a merge commit by mistake, so with
   Ali's approval `main` was rewritten to one commit with the same files, after a full private backup; GitHub's block on
   force pushes was off for that one push only. `main`'s history now holds none of it.
-- **Then Ali:** sends the GitHub Support request (to purge the old pull request pages and commits). Then the signed bundle
-  goes to **internal testing first** (a tester list with Ali's own account),
-  then production: store text, Data safety (one question about precise location) and Submit.
+- **Left:** Google's review; GitHub Support ticket #5245767 (erase the old pull request commits). Data safety did not need a change.
+- **Ali's rule (1 Jan 2027): no internal testing, no tester or email lists, no staged percentage. Releases go straight to
+  everyone, and nothing he did not ask for is added without asking him.**
 
 ## Where it stands (16 Dec 2026)
 - **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget
@@ -75,7 +75,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **For Ali: open the unread 15 Dec 2026 Play policy notice in Play Console** (a review replies session flagged it; it may carry a deadline). Nothing else is pending for him. No scheduled check runs.
 - **After-release clean up done 16 Dec 2026** (a cloud session: records, branches; GBrain and Drive are not reachable from
   the cloud, so the first session that has them compares GBrain with HANDOVER §11 and updates it).
-- **Git (24 Dec 2026):** `main` plus the two 1.8.3 branches above (PR 29, PR 30). Before that only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
+- **Git (1 Jan 2027):** only `main`; the 1.8.3 branches are deleted. Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
 
 ## What 1.8.1 contains
 - **From 1.8.0:** optional morning and evening adhkar reminders after Fajr and Asr (tap opens the Tasbeeh); an optional Friday
@@ -112,6 +112,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - Design: Quiet Glass only (`docs/DESIGN_SYSTEM.md`), checked in light, dark and right to left. Large text: a quick look at 1.3 only, 2.0 is not checked (Ali, 24 Dec 2026).
 - Android 7 to 13 are supported but not tested; emulator testing is enough. Ali never tests the watch.
 - Ali presses every Merge, Submit and Publish button unless he says otherwise for that job.
+- Releases: straight to production, full rollout. No internal testing, tester lists or staged percentages (Ali, 1 Jan 2027).
 - Play Console trader status: Non-trader (already declared; checked 2 Dec 2026).
 
 ## Known, not fixed
