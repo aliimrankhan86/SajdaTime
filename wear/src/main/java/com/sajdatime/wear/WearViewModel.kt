@@ -20,6 +20,7 @@ import com.sajdatime.core.HeadingCrossCheck
 import com.sajdatime.core.Coordinates
 import com.sajdatime.core.DayPrayerTimes
 import com.sajdatime.core.Madhab
+import com.sajdatime.core.MagnetWorldField
 import com.sajdatime.core.NextPrayer
 import com.sajdatime.core.PrayerEngine
 import com.sajdatime.core.PrayerSlot
@@ -298,8 +299,8 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
         var field: Float? = null
         // Direction of the field against Earth's, as on the phone (CompassAccuracy.dipLooksWrong).
         val expectedDip = model?.inclination?.toDouble()
-        val rawField = FloatArray(3)
-        var haveRawField = false
+        // Smoothed in the world frame, as on the phone since 1.8.3: in the watch's own frame it trailed a turn.
+        val worldField = MagnetWorldField()
         var haveRotation = false
         var dipWrong = false
         val crossCheck = HeadingCrossCheck()
@@ -325,20 +326,17 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
                     val (x, y, z) = event.values
                     val now = kotlin.math.sqrt(x * x + y * y + z * z)
                     field = field?.let { it * 0.9f + now * 0.1f } ?: now
-                    for (i in 0..2) rawField[i] = if (haveRawField) rawField[i] * 0.9f + event.values[i] * 0.1f else event.values[i]
-                    haveRawField = true
-                    if (expectedDip != null && haveRotation) {
-                        dipWrong = CompassAccuracy.dipLooksWrong(
-                            CompassAccuracy.fieldDipDegrees(rotation, rawField[0], rawField[1], rawField[2]),
-                            expectedDip,
-                            dipWrong,
-                        )
-                    }
                     if (haveRotation) {
-                        crossCheck.update(
-                            fused = QiblaEngine.normalise(Math.toDegrees(kotlin.math.atan2(rotation[1].toDouble(), rotation[4].toDouble()))),
-                            rawMagnet = HeadingCrossCheck.magnetHeading(rotation, rawField[0], rawField[1], rawField[2]),
-                            nowMs = event.timestamp / 1_000_000L,
+                        val magnetMs = event.timestamp / 1_000_000L
+                        worldField.update(rotation, x, y, z, magnetMs)
+                        if (expectedDip != null && worldField.settled) {
+                            dipWrong = CompassAccuracy.dipLooksWrong(worldField.dipDegrees, expectedDip, dipWrong)
+                        }
+                        crossCheck.updateGap(
+                            fusedHeading = QiblaEngine.normalise(Math.toDegrees(kotlin.math.atan2(rotation[1].toDouble(), rotation[4].toDouble()))),
+                            gapDegrees = worldField.gapDegrees,
+                            settled = worldField.settled,
+                            nowMs = magnetMs,
                         )
                     }
                 } else {
