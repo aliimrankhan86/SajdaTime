@@ -1,17 +1,18 @@
 #!/bin/bash
-# SajdaTime 1.8.2 (the Today widget's list form: slim countdown band, rows keep their own height; Ali, 16 Dec 2026): run the full
-# gate, build the bundles, check the signed phone bundle. Run on the release branch before Ali's Merge (16 Dec 2026, the compact
-# widget came after PR 26): SAJDA_BRANCH=claude/1-8-2-compact-widget; the default stays main. Copied from release-1.8.1.sh on 16 Dec
-# 2026 (git history keeps that one). It never prints or opens the signing key: Gradle signs from the sajdatime.* values in
+# SajdaTime 1.8.3 (steadier Qibla, safer near Makkah, sun checks, Madinah adhan; on main since 1 Jan 2027): run the full gate,
+# build the bundles, check the signed phone bundle. Built from main (the default; SAJDA_BRANCH overrides). Copied from
+# release-1.8.2.sh on 1 Jan 2027 (git history keeps that one). Run a copy from outside the repo: it switches to main, and bash
+# reads a script while it runs. It never prints or opens the signing key: Gradle signs from the sajdatime.* values in
 # ~/.gradle/gradle.properties.
 #
-# What changed from 1.8.1, and why:
-# - Phone 15 / 1.8.2. The watch is NOT released: :wear and :core did not change, so its bundle is built as a gate check only.
-# - No emulator step: the widget was seen on the Pixel launcher (API 36) and WidgetRenderEvidenceTest#today_needs and
-#   every_slot_height_fits ran on the emulator before this script (HANDOVER §11, 16 Dec 2026).
-# - Bundle size limit: 300 KB over 1.8.1's 8,960,761 bytes. No new permission.
+# What changed from 1.8.2, and why:
+# - Phone 16 / 1.8.3. The watch is NOT released (Ali, 31 Dec 2026: a separate update): its bundle stays 1003 / 1.7.0 and is
+#   built as a gate check only, although its code changed.
+# - No emulator step: the emulators and both phones ran the final app code before the merge (HANDOVER §11, 31 Dec 2026).
+# - New permission: ACCESS_FINE_LOCATION (precise location, for the Qibla near Makkah only; privacy.html says so).
+# - Bundle size limit: 1.8.2's 8,962,319 bytes plus the two new sounds (1,004,802 bytes) plus 300 KB.
 #
-# Results land in build/release-1.8.2/ (summary.txt first), the signed bundle in ~/Developer/SajdaTime/SajdaTime-1.8.2/
+# Results land in build/release-1.8.3/ (summary.txt first), the signed bundle in ~/Developer/SajdaTime/SajdaTime-1.8.3/
 # (gitignored). Nothing here submits anything to Google Play.
 set -o pipefail
 MAIN_REPO="$HOME/Developer/SajdaTime"
@@ -19,7 +20,7 @@ BRANCH="${SAJDA_BRANCH:-main}"
 REPO="$(git -C "$MAIN_REPO" worktree list --porcelain 2>/dev/null \
   | awk -v b="refs/heads/$BRANCH" '/^worktree /{w=substr($0,10)} $0=="branch "b{print w; exit}')"
 [ -n "$REPO" ] || REPO="$MAIN_REPO"
-OUT="$REPO/build/release-1.8.2"
+OUT="$REPO/build/release-1.8.3"
 PKG="com.sajdatime.app"
 mkdir -p "$OUT"
 rm -f "$OUT/finished" "$OUT"/*.png "$OUT"/*.xml "$OUT"/test-*.txt
@@ -75,7 +76,8 @@ EOF
   # 26 Nov 2026 (1.8.0): app 385 (adhkar, Friday and picture tests), core 276, wear 27.
   # 1 Dec 2026 (1.8.1): app 386 (field strength hysteresis), core 295 (SteadyAccuracyTest, judged over a window), wear 27.
   # 16 Dec 2026 (1.8.2): the same counts; the widget change added no unit test.
-  EXPECTED_COUNTS="app 386 tests 0 failed, core 295 tests 0 failed, wear 27 tests 0 failed"
+  # 31 Dec 2026 (1.8.3, 84d2b63): app 435, core 321 (1 skipped), wear 28.
+  EXPECTED_COUNTS="app 435 tests 0 failed, core 321 tests 0 failed, wear 28 tests 0 failed"
   if [ "$COUNTS" = "$EXPECTED_COUNTS" ]; then result gate "PASS ($COUNTS; lint: ${LINT%, })"
   else result gate "CHECK (counts are $COUNTS, expected $EXPECTED_COUNTS; lint: ${LINT%, })"; fi
   GATE=pass
@@ -88,7 +90,7 @@ BT="$OUT/bundletool.jar"
 if java -jar "$BT" version; then result bundletool PASS; else result bundletool FAIL; fi
 
 step "5. Signed bundles: signature, version, languages, permissions, size"
-DEST="$MAIN_REPO/SajdaTime-1.8.2"
+DEST="$MAIN_REPO/SajdaTime-1.8.3"
 mkdir -p "$DEST"
 rm -f "$DEST"/*.aab "$DEST/sha256.txt"  # an earlier run's bundles must not get this run's checksums
 check_bundle() {  # label, aab, expected versionCode, expected versionName, copy (yes/no)
@@ -105,14 +107,14 @@ check_bundle() {  # label, aab, expected versionCode, expected versionName, copy
   vc="$(java -jar "$BT" dump manifest --bundle="$aab" --xpath /manifest/@android:versionCode 2>/dev/null)"
   vn="$(java -jar "$BT" dump manifest --bundle="$aab" --xpath /manifest/@android:versionName 2>/dev/null)"
   [ "$copy" = yes ] && cp "$aab" "$DEST/"; cp "$aab" "$OUT/"
-  result "$label" "PASS (signed by $signer, versionCode $vc, versionName $vn, $(wc -c < "$aab" | tr -d ' ') bytes, $([ "$copy" = yes ] && echo "copied to SajdaTime-1.8.2" || echo "gate check only, not for upload"))"
+  result "$label" "PASS (signed by $signer, versionCode $vc, versionName $vn, $(wc -c < "$aab" | tr -d ' ') bytes, $([ "$copy" = yes ] && echo "copied to SajdaTime-1.8.3" || echo "gate check only, not for upload"))"
   case "$signer" in *"Android Debug"*) result "$label-signer" "FAIL (debug key, do not upload)";; esac
   [ "$vc" = "$want_vc" ] || result "$label-version" "FAIL (expected versionCode $want_vc)"
   [ "$vn" = "$want_vn" ] || result "$label-version-name" "FAIL (expected versionName $want_vn)"
 }
 AAB="app/build/outputs/bundle/release/app-release.aab"
 WAAB="wear/build/outputs/bundle/release/wear-release.aab"
-if check_bundle bundle "$AAB" 15 1.8.2 yes; then
+if check_bundle bundle "$AAB" 16 1.8.3 yes; then
   # What Google Play would install on an English-only Galaxy S23 Ultra, from this exact file.
   echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en-GB"],"screenDensity":480,"sdkVersion":35}' > "$OUT/s23-en.json"
   rm -rf "$OUT/s23-en" && mkdir -p "$OUT/s23-en"
@@ -126,14 +128,14 @@ if check_bundle bundle "$AAB" 15 1.8.2 yes; then
   else
     result play-languages "FAIL (bundletool could not build the APK set)"
   fi
-  # Nothing slipped in. The twelve of 1.7.0 (it added VIBRATE); 1.7.1, 1.8.0, 1.8.1 and 1.8.2 add none.
+  # Nothing slipped in. The twelve of 1.7.0 (it added VIBRATE); 1.7.1 to 1.8.2 add none; 1.8.3 adds ACCESS_FINE_LOCATION.
   PERMS="$(java -jar "$BT" dump manifest --bundle="$AAB" 2>/dev/null | grep -o 'uses-permission[^>]*name="[^"]*"' | sed 's/.*name="//;s/"//' | sort | tr '\n' ' ')"
-  EXPECTED_PERMS="android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_NETWORK_STATE android.permission.ACCESS_NOTIFICATION_POLICY android.permission.FOREGROUND_SERVICE android.permission.INTERNET android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.SCHEDULE_EXACT_ALARM android.permission.VIBRATE android.permission.WAKE_LOCK com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE com.sajdatime.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION "
-  if [ "$PERMS" = "$EXPECTED_PERMS" ]; then result permissions "PASS (the eleven of 1.5.0 plus VIBRATE)"; else result permissions "FAIL (the permission list changed: $PERMS)"; fi
-  # 1.8.1 as uploaded: 8,960,761 bytes (HANDOVER §11, 2 Dec 2026). The limit allows 300 KB on top, as each release since 1.5.0 has.
+  EXPECTED_PERMS="android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_NETWORK_STATE android.permission.ACCESS_NOTIFICATION_POLICY android.permission.FOREGROUND_SERVICE android.permission.INTERNET android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.SCHEDULE_EXACT_ALARM android.permission.VIBRATE android.permission.WAKE_LOCK com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE com.sajdatime.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION "
+  if [ "$PERMS" = "$EXPECTED_PERMS" ]; then result permissions "PASS (the eleven of 1.5.0, VIBRATE, and ACCESS_FINE_LOCATION from 1.8.3)"; else result permissions "FAIL (the permission list changed: $PERMS)"; fi
+  # 1.8.2 as uploaded: 8,962,319 bytes. 1.8.3 adds adhan_madinah.ogg (925,427) and adhan_takbir.ogg (79,375), plus 300 KB.
   SIZE="$(wc -c < "$AAB" | tr -d ' ')"
-  if [ "$SIZE" -le 9260761 ]; then result bundle-size "PASS ($SIZE bytes, 1.8.1 was 8960761)"
-  else result bundle-size "FAIL ($SIZE bytes, more than 300 KB over the 8960761 of 1.8.1)"; fi
+  if [ "$SIZE" -le 10267121 ]; then result bundle-size "PASS ($SIZE bytes, 1.8.2 was 8962319 before the two sounds)"
+  else result bundle-size "FAIL ($SIZE bytes, more than 300 KB over 1.8.2 plus the two sounds, 9967121)"; fi
 fi
 if check_bundle watch-bundle "$WAAB" 1003 1.7.0 no; then
   # The watch asks for three permissions, unchanged by 1.7.0 (the watch change is the highlighted row, no new permission).

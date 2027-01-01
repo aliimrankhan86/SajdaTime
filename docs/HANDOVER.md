@@ -2421,7 +2421,7 @@ Sunni or Shia, and the madhab).
 - iPhone effect: carries over (plain Kotlin in `:core`; iOS reports heading accuracy in degrees, which would feed the same
   window). Watch untouched: it keeps the 1.7.0 rule (watch release not planned).
 
-### 5.47 Qibla after a turn, and beside the Kaaba (Ali at the Kaaba, 19 Dec 2026: "calibration message all the time ... completely unacceptable"). UNRELEASED, branch `claude/qibla-steady-1-8-3`
+### 5.47 Qibla after a turn, and beside the Kaaba (Ali at the Kaaba, 19 Dec 2026: "calibration message all the time ... completely unacceptable"). In 1.8.3, on `main` since 1 Jan 2027, not released yet (built on `claude/qibla-steady-1-8-3`, now deleted)
 
 - **Cause found (code and simulation, not yet a phone).** From 1.7.0 the raw magnet field was smoothed in the phone's own
   frame, once per reading, then turned into a heading with the phone's current orientation. The chip is read at 5 a second
@@ -3049,7 +3049,7 @@ Sunni or Shia, and the madhab).
     Makkah. Now "saves only your approximate position, never your exact one" (true: `keptApproximate`), six languages.
   - Design lead (Fable) judged 28 screenshots: every state fine in light, dark, Urdu right to left and 1.3 text.
 
-### 5.48 Sun checks for the Qibla (Ali, 20 Dec 2026: "the top 3 ... all tested ... do all the work possible right now"). UNRELEASED, branch `claude/qibla-sun-checks` (stacked on `claude/qibla-steady-1-8-3`, draft PR 30)
+### 5.48 Sun checks for the Qibla (Ali, 20 Dec 2026: "the top 3 ... all tested ... do all the work possible right now"). In 1.8.3, on `main` since 1 Jan 2027, not released yet (built on `claude/qibla-sun-checks`, PR 30, now deleted)
 
 Why these three: they are the only reliability gains that do not depend on the compass at all. The sun is a reference no magnet,
 steel building or uncalibrated chip can move, and it answers Ali's first complaint at the Kaaba (a calibration message and nothing
@@ -6881,18 +6881,46 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) final app code = `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). PR 32 carries all of 1.8.3 against `main`, Ready for review; Ali presses "Squash and merge", so `main` gets the same app code in one new commit, not `84d2b63` itself, and none of the deleted pictures or recording. Then internal testing first. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) is on `main` as one commit, `b70f37e`, with the same app code as the reviewed `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). Its history holds none of the deleted pictures or recording. The old branches are deleted. Next: Ali sends the GitHub Support request, then the signed bundle, then Play internal testing first. NOT released. 1.8.2 is live
 
-**Latest (1 Jan 2027, just after midnight): sign off, privacy clean up, one squash merge** (Ali's words; this replaces the
-stacked merge order and the commit that changed no file, in "Earlier (31 Dec 2026, evening)" below). Ali listened to both new sounds
-and approves them; the independent review passed `84d2b63`. **Merge:** PR 32's base was changed from
-`claude/qibla-sun-checks` to `main` (`main` is wholly inside the branch, one common ancestor); its title and description
-cover all of 1.8.3; GitHub showed it mergeable, with a trial merge whose files equal the branch's; this repo has no
-automatic checks. **Ali presses "Squash and merge"**, not a merge commit, so the deleted files below never enter `main`'s
-history: `main` will not contain commit `84d2b63`, only the same app code, which is checked by comparing files, not commit
-ids. The squash message is replaced with a short one, because three of the branch's commit messages carry the exact
-bearing from Ali's home. A squash does not mark PRs 29, 30 and 31 merged, so they are closed by hand. **Privacy clean up
-(Ali, 1 Jan 2027):** the fact check of the PR description found that two of the Google Maps screenshots in `docs/research`
+**Latest (1 Jan 2027, about 01:00): 1.8.3 is on `main` as one commit, with no private files in its history** (Ali's
+words throughout; this replaces the stacked merge order and the commit that changed no file, in "Earlier (31 Dec 2026,
+evening)" below). Ali listened to both new sounds and approves them; the independent review passed `84d2b63`.
+- **PR 32:** its base was changed from `claude/qibla-sun-checks` to `main`, and its title and description cover all of
+  1.8.3. GitHub showed it mergeable, with a trial merge whose files equal the branch's. This repo has no automatic checks.
+- **Merge commit by mistake:** after the privacy clean up below, Ali was to press "Squash and merge". The PR went in as a
+  merge commit instead (`063e373`; GitHub's button offers the method used last). That put the deleted files and the exact
+  home bearing into `main`'s history.
+- **Backup:** with Ali's approval, `main` was rewritten. First, a full private backup: a mirror of GitHub plus this Mac's
+  branches, in Ali's private folder, opened and checked.
+- **The new commit:** `b70f37e` on top of `8201727`, with exactly `063e373`'s files and the short squash message from
+  PR 32's description, authored with Ali's GitHub no-reply address.
+- **Proof before the push:** the same tree, and `git log --full-history` finds none of the 11 removed files, no home
+  bearing and no hotel or person's name. The same checks on `063e373` found 22 commits and 6 changes.
+- **The push:** the ruleset "Protect main" (Settings, Rules) blocks force pushes for everyone. At Ali's word, only "Block
+  force pushes" was switched off, for one push `--force-with-lease` expecting `063e373`, then straight back on. The
+  ruleset read back identical: deletion and non_fast_forward, active, no bypass. A fresh clone of `main` alone passed the
+  same checks.
+- **What `main` holds now:** `main` has neither commit `84d2b63` nor any branch commit. Its app code equals `84d2b63`;
+  only notes, `tools/compass-compare.sh` and `CompassNoticeCompareDeviceTest.kt` differ. GitHub shows PRs 29, 31 and 32
+  as merged (it marked them when `063e373` landed) and PR 30 as closed.
+- **Old branches:** all 7 were deleted on GitHub and on the Mac, after checking nothing was lost:
+  - five were wholly inside PR 32;
+  - `claude/qibla-sun-checks` had only two notes merges that change no file;
+  - `claude/adhan-madinah` (no PR) had only the draft sounds (byte identical to the app's), the recording (identical to
+    Ali's private copy) and an older README.
+
+  The branches' commit messages are kept as a private text file beside the backup. No tag reaches the removed files.
+- **Git identity:** from now on commits use Ali's GitHub no-reply address (Ali, 1 Jan 2027), set in this repo's git config.
+- **Commit ids in these notes:** the ids named before 1 Jan 2027 (for example `84d2b63`, `0043bce`, `06646a8`) are no
+  longer on any branch; only Ali's private backup holds them, and GitHub drops them once Support acts.
+- **Who made `b70f37e`:** it is authored with Ali's no-reply address and committed as `sim <sim@example.invalid>`, the
+  placeholder identity this Mac's sessions had used until then. From 1 Jan 2027 both are Ali's no-reply address.
+- **Still to do:** Ali sends the GitHub Support request (Next, step 1). Until GitHub acts, the old commits can be opened by
+  anyone who knows their ids, and PRs 29 to 32 still show them. GitHub records merge commits for PRs 29 (`8d3bec7`) and 31
+  (`f626a3e`) that hold the removed files too, so all four PRs are named in the request.
+
+**Privacy clean up (Ali, 1 Jan 2027):** the fact check of the PR description found that two of the Google Maps screenshots in `docs/research`
 showed a named person's live shared location beside two hotels Ali stayed in. They had been public on GitHub since 24 Dec
 2026 on the 1.8.3 branches (a 20 Dec one, public since 20 Dec, showed the same marker at its edge, unnamed). One notes only commit deleted:
 - all 8 research pictures;
@@ -6905,8 +6933,8 @@ The notes no longer name the hotel. They also leave out the exact bearing from A
 line about 60 m wide through the town. A scan of every file and commit message in PR 32 found no keys, email addresses,
 phone numbers or other people's names. Known and kept: the Ajyad test point in the tests and `tools/qibla-motion-check.sh`
 is the hotel's position (past, and test code is frozen with the app); the home town has been in code and notes since Aug
-2026. **After "merged"** (Next, step 1): check `main`, close the three PRs, delete the branches that hold the pictures,
-and draft a GitHub Support request (lesson 221).
+2026. The Xiaomi's exact home bearing from 12 Nov 2026 is now left out of this file too; Ali chose to leave older history
+and old commit emails as they are (1 Jan 2027).
 
 **Earlier (31 Dec 2026, evening; its merge plan is replaced by "Latest" above): 1.8.2 against 1.8.3 on the emulator, the same compass readings** (§5.47, "Live 1.8.2
 against 1.8.3"; Ali's questions, no phones, no app code changed). In the 144 main cases each (field 25 to 79 µT, chip high
@@ -7022,7 +7050,7 @@ review fixes do not touch what was tested here), Play copy 15 untouched:**
   phone, near Makkah".
 
 
-**What is true now (30 Dec 2026, one session; the second Mac session that made the everyday fixes is closed).** Everything for
+**What was true on 30 Dec 2026 (see "Latest" for now; one session; the second Mac session that made the everyday fixes is closed).** Everything for
 1.8.3 is on `claude/adhan-madinah-app` (PR 32, stacked on PR 30 and PR 29; PR 31 is notes only): the Qibla fix, the sun
 checks, the Madinah adhan and short Allahu Akbar, "Qibla for everyday use" with its review fixes (`0043bce`), and tonight's
 movement fix (§5.47 "Movement while the screen is open": with the screen open an instant jump kept the old arrow up to 79°
@@ -7077,22 +7105,11 @@ wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 **Next, in order (Ali's hands only where marked):**
 0. Done 31 Dec 2026: Ali decided the watch and Wi-Fi questions (below) and froze the code; both phones ran the last round.
    Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
-1. **Ali presses "Squash and merge" on PR 32**, then "Confirm squash and merge" (Ali, 1 Jan 2027). Replace GitHub's
-   prefilled message, which lists every commit message, with the squash message in the PR description's last section. After "merged":
-   - Check `main`:
-     - the app code equals `84d2b63`: `git diff 84d2b63 origin/main` lists only notes, `tools/compass-compare.sh` and
-       `CompassNoticeCompareDeviceTest.kt`;
-     - `main` has exactly one new commit over 1.8.2 (`8201727`);
-     - no deleted picture or recording appears anywhere in `main`'s history (`git log origin/main -- <each path>` is empty).
-   - Close PRs 29, 30 and 31, since a squash does not mark them merged.
-   - Delete every branch that holds the pictures or the recording: `claude/adhan-madinah-app`, `claude/qibla-everyday`,
-     `claude/qibla-everyday-fixes`, `claude/qibla-steady-1-8-3`, `claude/qibla-sun-checks`, and `claude/adhan-madinah` (no
-     PR; its commit `1ac4468` holds a second copy of the recording). Check first with `git branch -r --contains` on the
-     commits that added the files (466dd3e, 1ce1490, 39f3cab, 1ac4468 and the others in `git log --all --diff-filter=A`), after checking
-     that `main` has all of each branch's files. Before deleting, keep the branches' commit messages, which hold the
-     reasoning, as a text file beside the recording on Ali's Mac. HANDOVER also has the reasoning.
-   - Draft a GitHub Support request to erase the pictures and the recording from the old pull request pages (29 to 32) and
-     cached commits, including `1ac4468` (lesson 221). Ali sends it.
+1. **Merged and cleaned, 1 Jan 2027** (Latest, above). Left for Ali: send the GitHub Support request drafted that day (kept
+   in his private folder beside the backup; GBrain says where) through the GitHub Support portal. It names the repository,
+   the affected pull requests (29 to 32), their merge commits, the first changed commits and the kind of data, never the
+   data itself. GitHub may remove only the pull requests' references to the old commits, or delete the pull requests;
+   Ali asked to keep the conversations.
 2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
 3. **Internal testing first, not public (Ali, 31 Dec 2026).** Play Console, Testing, Internal testing: a tester list with
    Ali's own account (the project has never used this track, RELEASING.md), then a new release with the bundle and the
@@ -7103,8 +7120,8 @@ wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 4. **Then production: Ali promotes the internal release to production (the same versionCode cannot be uploaded twice), pastes the store text from `docs/store/LISTING.md` and
    `LISTING-LOCALES.md` (1.8.3), answers Data safety (precise location: Google's rule says data that never leaves the phone
    is not "collected") and presses Submit.**
-5. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block, deleting any 1.8.3 branch still left
-   after step 1.
+5. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block (the 1.8.3 branches are already
+   deleted; merge or delete `claude/1-8-3-release-records`).
 
 **Next update, after 1.8.3 is live (Ali, 31 Dec 2026; not started, not in 1.8.3):**
 - **The network reading near Makkah:** today a network (Wi-Fi) reading can point there, including after the first search
@@ -7814,7 +7831,7 @@ Fused Orientation Provider (step 4); the 5 km and ~29 km distances.
   (Facing within 2°). If MIUI shows magnetic north the gaps are 1.2 to 3.2°, one reading 0.2 over the 3° limit;
   which north MIUI shows is not settled. The separate 20 s stillness pair turned out byte-identical, so it proves
   nothing on its own; the in-round MIUI pairs carry the stillness.
-- **Redmi evidence, earlier the same day:** the independent raw sensor probe got 118.497° from both bearing calculations, with +1.23°
+- **Redmi evidence, earlier the same day:** the independent raw sensor probe got the same bearing, to 0.001°, from both bearing calculations, with +1.23°
   magnetic declination. App and raw heading were both 187.99° (60 still samples over 12 seconds), and the Kaaba mark
   was 0.4 px from its expected position. The calibration warning appeared with no facing claim. The three-round MIUI
   comparison on the desk did not pass: 5–6° apart after a passed stillness check, before any declination correction
@@ -13802,9 +13819,19 @@ matters more than the stable hashes, that is the trade being made.
      named them ("Just now") beside two hotels Ali stayed in, and one from 20 Dec showed their marker at the edge. They sat
      in `docs/research` on public branches for up to 12 days, and only a fact check of
      the PR text noticed them. Deleting a file in a new commit does not unpublish it: older commits, branches and GitHub's
-     pull request pages keep it. So the fix was (1) delete it on the branch; (2) "Squash and merge", so `main`'s history
-     never holds it; (3) delete the branches that hold it; (4) ask GitHub Support to purge the pull request pages and cached
-     commits. Rules: never commit a screenshot or raw recording (CLAUDE.md: no screenshots kept; write down what it
+     pull request pages keep it. So the fix was:
+     1. Delete it on the branch.
+     2. Merge with "Squash and merge", so `main`'s history never holds it. The PR went in as a merge commit anyway,
+        because GitHub's button offers the method used last. So `main` was rewritten:
+        - a full private backup first;
+        - one commit with the same files;
+        - proof with `git log --full-history`;
+        - the ruleset's "Block force pushes" off for that one `--force-with-lease` push, and straight back on;
+        - a check from a fresh clone.
+     3. Delete the branches that hold it.
+     4. Ask GitHub Support to purge the pull request pages and cached commits.
+
+     Choose the merge method from the button's arrow, and read the button before confirming. Rules: never commit a screenshot or raw recording (CLAUDE.md: no screenshots kept; write down what it
      proves, then delete it); before any public push, look at every picture, audio or video file in the diff. Numbers can
      leak too: a Qibla bearing to three decimals marks a line about 60 m wide through the place it was read, so round a
      bearing read at home.

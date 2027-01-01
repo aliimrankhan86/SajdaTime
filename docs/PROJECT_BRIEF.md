@@ -1,4 +1,4 @@
-# SajdaTime: project brief (snapshot 1 Jan 2027; 1.8.2 is LIVE; 1.8.3 final code signed off by Ali and ready in PR 32; Ali presses "Squash and merge", then internal testing first)
+# SajdaTime: project brief (snapshot 1 Jan 2027; 1.8.2 is LIVE; 1.8.3 signed off by Ali and on `main` since 1 Jan 2027, not released; next the signed bundle and internal testing first)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
@@ -11,8 +11,8 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   turn; the sun on the dial, sun directions without a compass, Rasd al-Qibla days; two new sounds from Ali's own recording at
   Masjid an-Nabawi, "Madinah adhan" (Sunni, 110 s) and "Allahu Akbar (short)" (Sunni and Shia, 9 s). Since 30 Dec also
   "Qibla for everyday use" (Ali): it points at once when it is safe, without "hold the phone still for 30 seconds".
-- **Where:** all on `claude/adhan-madinah-app`, which is PR 32 against `main` (1 Jan 2027; it holds PRs 29, 30 and 31 too).
-  `main` has none of it yet.
+- **Where:** on `main` since 1 Jan 2027, as one commit with the same app code as the reviewed `84d2b63`. The old 1.8.3
+  branches are deleted.
 - **Checked 30 Dec 2026 on the emulator:** unit tests and lint; device tests; every permission path and eight places in
   Makkah, Jeddah and London in light, dark, Urdu and larger text, with bearings matching hand calculation; turning and
   walking checked by a script (`tools/qibla-motion-check.sh`): no false notice in 20 turns, the walk through Makkah 13 of 13;
@@ -57,11 +57,11 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   app code.
 - **Privacy clean up (1 Jan 2027):** two map screenshots kept as evidence on the public 1.8.3 branches also showed another person's
   live shared location. All 8 research pictures and the raw recording are deleted from the branch (Ali keeps the
-  recording privately), the notes no longer name the hotel or give the exact bearing from home, and the merge is a squash
-  so none of it enters `main`'s history.
-- **Then Ali:** presses **"Squash and merge"** on PR 32 (one commit on `main`, the same app code as the reviewed `84d2b63`);
-  PRs 29, 30 and 31 are then closed, the old branches deleted and a GitHub Support request (Ali sends it) asks for the old
-  pull request pages to be purged. Then the bundle goes to **internal testing first** (a tester list with Ali's own account),
+  recording privately), the notes no longer name the hotel or give exact bearings from home. PR 32 went in as a merge commit by mistake, so with
+  Ali's approval `main` was rewritten to one commit with the same files, after a full private backup; GitHub's block on
+  force pushes was off for that one push only. `main`'s history now holds none of it.
+- **Then Ali:** sends the GitHub Support request (to purge the old pull request pages and commits). Then the signed bundle
+  goes to **internal testing first** (a tester list with Ali's own account),
   then production: store text, Data safety (one question about precise location) and Submit.
 
 ## Where it stands (16 Dec 2026)
@@ -124,8 +124,8 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 ## Where things are
 - Code: GitHub `aliimrankhan86/SajdaTime`, `main`, cloned on Ali's Mac at `~/Developer/SajdaTime`.
 - Rules: `CLAUDE.md`. Briefing for any AI: `docs/AI-START-HERE.md`. How a job and a release day run: `docs/AI-WORKFLOW.md`.
-- Release script to copy for the next release: `docs/release-tools/release-1.8.2.sh` (next phone versionCode 16).
-- Privacy policy: https://aliimrankhan86.github.io/SajdaTime/privacy.html (data handling unchanged since 1.7.0).
+- Release script to copy for the next release: `docs/release-tools/release-1.8.3.sh` (next phone versionCode 17).
+- Privacy policy: https://aliimrankhan86.github.io/SajdaTime/privacy.html (updated 30 Dec 2026 for 1.8.3: precise location, near Makkah, for the Qibla only).
 - GBrain (Ali's memory on the Mac): `projects/sajdatime`.
 
 ## Contact
