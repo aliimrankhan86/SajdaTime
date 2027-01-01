@@ -26,7 +26,7 @@ ask Ali to test anything or to do a step for you.
 
 - **Live on Play now:** 1.8.2 (phone 15: the Today widget only, compact and with a countdown band; live since 16 Dec 2026), on
   top of 1.8.1 (adhkar and Friday reminders, share today's times as a picture, the steady Qibla compass); watch 1003 / 1.7.0.
-  `main` holds exactly this.
+  `main` holds 1.8.3 (phone 16), submitted to Google Play on 1 Jan 2027 and in review.
 - **Branches:** only `main`. Cut yours from it.
 - **The single source of truth for "what is true now"** is the first block (marked 📍) at the top of `docs/HANDOVER.md`
   section 11. Its title names the latest step; an older block titled "STATE OF PLAY, 24 Oct 2026" further down is
@@ -83,7 +83,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 
 **Read `docs/AI-START-HERE.md` first** (the full briefing for any AI).
 
-**Which branch:** cut your branch from `main` (it holds 1.8.3, not released yet; 1.8.2 is live since 16 Dec 2026). Read `README.md` (Drive "SajdaTime (private)" > 01 Design system) before anything visual.
+**Which branch:** cut your branch from `main` (it holds 1.8.3, submitted 1 Jan 2027 and in review; 1.8.2 is live until it is approved). Read `README.md` (Drive "SajdaTime (private)" > 01 Design system) before anything visual.
 
 Full gate (31 Dec 2026, release 1.8.3): app 435 tests, core 321 (1 skipped), wear 28, 0 failures. A change that
 adds tests moves these numbers; `docs/release-tools/release-1.8.3.sh` holds them in `EXPECTED_COUNTS`.

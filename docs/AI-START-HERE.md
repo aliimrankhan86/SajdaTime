@@ -4,9 +4,11 @@ Self-contained. Read all of it before you change anything or ask Ali a question.
 is, what is live, which branch to use, how the design system works, the rules that cause the most mistakes,
 and how to finish. Kept current by every session that moves the project (last updated 1 Jan 2027).
 
-> **Work in progress (1 Jan 2027): 1.8.3 (16) is on `main` (one commit, merged and cleaned 1 Jan 2027), signed off by Ali, NOT released; tested on the emulators (final code, 31 Dec 2026, Ali's last round included) and checked on the S23 and the Xiaomi on that code (no wrong arrow, crash or missed alarm); code frozen by Ali (no change unless a phone test finds one of those); the watch update and the near-Makkah Wi-Fi fix are for the next update, after 1.8.3; compared with live 1.8.2 on the emulator with the same compass readings (`tools/compass-compare.sh`); next: Ali sends the GitHub Support request, then the signed bundle and internal testing before production.** Read
-> the first STATE OF PLAY block in `docs/HANDOVER.md` §11 (on `claude/1-8-3-release-records` until Ali merges it). It has what was
-> done, the decisions Ali made or delegated, and the numbered steps to finish. Do them without asking him except where marked.
+> **State (1 Jan 2027, 14:05): 1.8.3 (16) is on `main`, submitted to Google Play production by Ali as a full rollout, IN REVIEW;
+> it goes live by itself when approved.** 1.8.2 is live until the public page's "Updated on" date moves. Ali does not want
+> internal testing, tester or email lists, or staged percentages: releases go straight to everyone. Read the first STATE OF
+> PLAY block in `docs/HANDOVER.md` §11 for what was done, the decisions and what is left. The watch update and the
+> near-Makkah Wi-Fi fix come after 1.8.3.
 
 `AGENTS.md` (loaded by Codex, Cursor and similar tools) and `CLAUDE.md` (loaded by Claude) both point here.
 
@@ -35,11 +37,10 @@ when a release publishes.
 
 | Branch | What it is | What you do with it |
 |---|---|---|
-| `main` | **1.8.3** (phone 16), on `main` since 1 Jan 2027, **NOT released yet** (internal testing first); its watch code waits for the watch update. Live on Play: **1.8.2** (phone 15, source commit `8201727`; watch 1003 / 1.7.0): the Today widget only (slim countdown band in a taller widget, rows at their own height, the card ends under its last row; DESIGN_SYSTEM §9, 16 Dec 2026), **LIVE since 16 Dec 2026** (public page "Updated on 16 Dec 2026"). 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, steady Qibla; HANDOVER 5.43 to 5.46) was live before it (public page "Updated on 2 Dec 2026") until the page moves again | Never push to it or merge into it yourself. Cut new work from it |
-| `claude/1-8-3-release-records` | Notes only: how 1.8.3 reached `main` (1 Jan 2027) and the release steps as they happen | Add the 1.8.3 release records here; Ali merges it |
+| `main` | **1.8.3** (phone 16), on `main` since 1 Jan 2027, **submitted 1 Jan 2027, in review**; its watch code waits for the watch update. Live on Play: **1.8.2** (phone 15, source commit `8201727`; watch 1003 / 1.7.0): the Today widget only (slim countdown band in a taller widget, rows at their own height, the card ends under its last row; DESIGN_SYSTEM §9, 16 Dec 2026), **LIVE since 16 Dec 2026** (public page "Updated on 16 Dec 2026"). 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, steady Qibla; HANDOVER 5.43 to 5.46) was live before it (public page "Updated on 2 Dec 2026") until the page moves again | Never push to it or merge into it yourself. Cut new work from it |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
-Besides `main`, only `claude/1-8-3-release-records` exists (1 Jan 2027). The 1.8.3 branches were deleted once their work was on
+No other branch is in use (1 Jan 2027). The 1.8.3 branches were deleted once their work was on
 `main` (HANDOVER §11, Latest); a private backup on Ali's Mac holds them.
 Two sessions on one Mac: each its own worktree and emulator port (HANDOVER §15 lesson 208).
 

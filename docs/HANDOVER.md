@@ -6881,9 +6881,21 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) is on `main` as one commit, `b70f37e`, with the same app code as the reviewed `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). Its history holds none of the deleted pictures or recording. The old branches are deleted. Next: Ali sends the GitHub Support request, then the signed bundle, then Play internal testing first. NOT released. 1.8.2 is live
+### 📍 STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) is on `main` as one commit, `b70f37e`, with the same app code as the reviewed `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). Its history holds none of the deleted pictures or recording. The old branches are deleted. SUBMITTED to Google Play production on 1 Jan 2027, full rollout, IN REVIEW. 1.8.2 is live until the public page's "Updated on" moves
 
-**Latest (1 Jan 2027, about 01:00): 1.8.3 is on `main` as one commit, with no private files in its history** (Ali's
+**Newest (1 Jan 2027, 14:05): 1.8.3 is submitted and in review.** Ali uploaded `SajdaTime-1.8.3/app-release.aab` (versionCode
+16, built from `b70f37e`, sha256 `21133936931bb58016cf06e77a02228908a3d1b16d832f50458748c2b6cf44a5`) and pressed Submit about
+12:38 UK. Sent: Production 16 (1.8.3) "Start full rollout", What's new in six languages, and the 1.8.3 full description in six
+languages, each read back equal to `docs/store/`. Read at 14:03: quick checks finished, "Your changes are now in review".
+Managed publishing is off, so it goes live by itself. One warning only, optional (no native debug symbols).
+- **Ali's decision: no internal testing, no tester or email lists, no staged percentage. Releases go straight to everyone.
+  Do not propose or set these up again, and add nothing he did not ask for without asking first.**
+- **Data safety not changed:** it declares approximate location. The precise reading stays on the phone, and Google's rule
+  says data that never leaves the phone is not "collected". Play's new "AI asset declaration" was left at "Don't label assets".
+- **GitHub Support ticket #5245767**, sent 1 Jan 2027, asks them to erase the old commits behind pull requests 29 to 32.
+- **Accepted by Ali:** both phones asked for calibrating in the UK on 31 Dec 2026 and the cause is not proven (1.9 work).
+
+**Earlier (1 Jan 2027, about 01:00): 1.8.3 is on `main` as one commit, with no private files in its history** (Ali's
 words throughout; this replaces the stacked merge order and the commit that changed no file, in "Earlier (31 Dec 2026,
 evening)" below). Ali listened to both new sounds and approves them; the independent review passed `84d2b63`.
 - **PR 32:** its base was changed from `claude/qibla-sun-checks` to `main`, and its title and description cover all of
@@ -7105,23 +7117,11 @@ wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 **Next, in order (Ali's hands only where marked):**
 0. Done 31 Dec 2026: Ali decided the watch and Wi-Fi questions (below) and froze the code; both phones ran the last round.
    Ali says when to merge (his word, 30 Dec 2026: no Merge until he says so).
-1. **Merged and cleaned, 1 Jan 2027** (Latest, above). Left for Ali: send the GitHub Support request drafted that day (kept
-   in his private folder beside the backup; GBrain says where) through the GitHub Support portal. It names the repository,
-   the affected pull requests (29 to 32), their merge commits, the first changed commits and the kind of data, never the
-   data itself. GitHub may remove only the pull requests' references to the old commits, or delete the pull requests;
-   Ali asked to keep the conversations.
-2. Build the bundle from `main` per RELEASING.md; check it is signed and versionCode 16.
-3. **Internal testing first, not public (Ali, 31 Dec 2026).** Play Console, Testing, Internal testing: a tester list with
-   Ali's own account (the project has never used this track, RELEASING.md), then a new release with the bundle and the
-   English What's new, "Start rollout to Internal testing" (Ali's button). The store listing and Data safety wait for
-   production. Ali joins from the tester link on a phone and updates from Play; his Play copy becomes 1.8.3 there. Not
-   checked: RELEASING.md says internal testing "behaves differently" from the other tracks (it has never been used here);
-   with 16 on both tracks after step 4 nothing should differ for him, unconfirmed.
-4. **Then production: Ali promotes the internal release to production (the same versionCode cannot be uploaded twice), pastes the store text from `docs/store/LISTING.md` and
-   `LISTING-LOCALES.md` (1.8.3), answers Data safety (precise location: Google's rule says data that never leaves the phone
-   is not "collected") and presses Submit.**
-5. After live (public page "Updated on" past 16 Dec 2026): step 8 of the 28 Dec block (the 1.8.3 branches are already
-   deleted; merge or delete `claude/1-8-3-release-records`).
+1. Done 1 Jan 2027: merged and cleaned, GitHub Support ticket #5245767 sent, signed bundle built, submitted to production
+   (Newest, above).
+2. Wait for Google's review. Check the public page's "Updated on" date (16 Dec 2026 until it is live).
+3. If GitHub Support answers (to Ali's GitHub email), do what they ask; they may remove only the references to the old commits.
+4. After live: record it here, in PROJECT_BRIEF and in GBrain, and remove `SajdaTime-1.8.3/` and `build/release-1.8.3/` on the Mac.
 
 **Next update, after 1.8.3 is live (Ali, 31 Dec 2026; not started, not in 1.8.3):**
 - **The network reading near Makkah:** today a network (Wi-Fi) reading can point there, including after the first search
