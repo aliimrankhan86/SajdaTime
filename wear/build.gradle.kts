@@ -52,7 +52,8 @@ android {
         // 1003 / 1.7.0 (set 4 Nov 2026): the watch Times list now marks the current prayer like the phone (commit 6041c48), so it ships
         // with phone 1.7.0. Upload both bundles. Permissions unchanged.
         // 1004 / 1.9.0 (set 1 Jan 2027): the watch code on main since 1.8.3 (no arrow near Makkah, WearApp.kt) with the shared core's
-        // changes since 1.7.0. Upload both bundles. Permissions unchanged.
+        // changes since 1.7.0, the phone's compass smoothing (no needless figure of eight after a turn; the compass stops with the
+        // screen) and the right day's times near the date line. Upload both bundles. Permissions unchanged.
         versionName = "1.9.0"
     }
 

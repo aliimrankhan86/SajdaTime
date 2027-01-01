@@ -1,6 +1,10 @@
 package com.sajdatime.wear
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
 import android.os.SystemClock
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
@@ -21,11 +25,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,8 +47,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -51,6 +56,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -65,12 +72,12 @@ import androidx.wear.compose.material3.Text
 import com.sajdatime.core.AppLocale
 import com.sajdatime.core.Coordinates
 import com.sajdatime.core.Madhab
-import com.sajdatime.core.QiblaGuidance
 import com.sajdatime.core.PrayerSlot
+import com.sajdatime.core.QiblaEngine
+import com.sajdatime.core.QiblaGuidance
+import com.sajdatime.core.R as CoreR
 import com.sajdatime.core.Sect
 import com.sajdatime.core.labelRes
-import com.sajdatime.core.QiblaEngine
-import com.sajdatime.core.R as CoreR
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -123,6 +130,30 @@ private fun roundListPadding(fromScaffold: PaddingValues): PaddingValues = Paddi
     bottom = (LocalConfiguration.current.screenHeightDp * 0.20f).dp,
 )
 
+/**
+ * False while the watch is dimmed or off. From the system's own screen broadcasts, and read live, never taken from the message. Not
+ * androidx's ambient helpers: those would also make the app stay on show on Wear OS 5 and older, where the system rightly covers it
+ * with its clock.
+ */
+@Composable
+private fun screenIsInteractive(): Boolean {
+    val context = LocalContext.current
+    val power = remember(context) { ContextCompat.getSystemService(context, PowerManager::class.java) }
+    var interactive by remember { mutableStateOf(power?.isInteractive != false) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                interactive = power?.isInteractive != false
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        interactive = power?.isInteractive != false // it may have changed before the receiver was there
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return interactive
+}
+
 /** The two settings screens opened from the times list. */
 private enum class SettingsPage { NONE, SCHOOL, LOCATION }
 
@@ -133,8 +164,13 @@ fun WearApp(viewModel: WearViewModel, onRequestLocationPermission: () -> Unit = 
     val pager = rememberPagerState(pageCount = { 2 })
     var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.NONE) }
 
-    LaunchedEffect(pager.currentPage, state.settings.coordinates) {
-        viewModel.setQiblaVisible(pager.currentPage == PAGE_QIBLA)
+    // Off when the wrist drops, afresh when it comes back (Fable review, 1 Jan 2027). Left running, the smoothed field met a new
+    // wrist position with the old rotation and could ask for a figure of eight; the sensors also ran with the screen off.
+    // Two ways a wrist drop shows: up to Wear OS 5 the activity is paused; Wear OS 6 keeps it resumed and on show, dimmed.
+    val interactive = screenIsInteractive()
+    LifecycleResumeEffect(pager.currentPage, state.settings.coordinates, interactive) {
+        viewModel.setQiblaVisible(interactive && pager.currentPage == PAGE_QIBLA)
+        onPauseOrDispose { viewModel.setQiblaVisible(false) }
     }
 
     // Back from a settings screen returns to the times rather than closing the app.
@@ -760,6 +796,25 @@ private fun QiblaPage(state: WearUiState) {
                 } else if (QiblaEngine.hasLeftArrivalZone(arrivalHeading, qibla)) {
                     buzzArmed = true
                 }
+            }
+            // Dimmed, or just woken and no heading yet (Fable, 1 Jan 2027): the number and its reference are true whichever way
+            // the arm points; an arrow, or even the ticks, would be read as a direction. Before the calibrate notice, so a
+            // dimmed watch never asks for a figure of eight.
+            if (state.compassWaiting) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(R.string.wear_qibla_bearing, QiblaEngine.wholeDegrees(qibla)),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.wear_qibla_from_true_north),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                return@Box
             }
             if (accuracy.needsCalibration) {
                 Text(

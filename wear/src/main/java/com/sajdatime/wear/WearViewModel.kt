@@ -12,6 +12,7 @@ import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -51,6 +52,8 @@ data class WearUiState(
     val qiblaBearing: Double? = null,
     val heading: Double? = null,
     val compassAccuracy: CompassAccuracy = CompassAccuracy.UNAVAILABLE,
+    /** This watch has a compass, but it is off or has not spoken yet: no dial then, every mark on it would be read as a direction. */
+    val compassWaiting: Boolean = false,
     val needsLocation: Boolean = false,
     /** A fix has been asked for and has not arrived yet, and there is no place to show meanwhile. */
     val locating: Boolean = false,
@@ -62,6 +65,14 @@ data class WearUiState(
      */
     val watchLocationUnavailable: Boolean = false,
 )
+
+/**
+ * Whether the Qibla page still has to wait for the compass. Without a heading always: a dial drawn then would show the bearing from
+ * north as if it were a direction. With a heading but no magnet reading yet, up to 1 s after that heading, so that waking does not flash the figure of
+ * eight; a magnet sensor that stays silent longer does bring it.
+ */
+internal fun compassStillWaiting(hasHeading: Boolean, hasMagnetometer: Boolean, hasField: Boolean, elapsedMs: Long): Boolean =
+    !hasHeading || (hasMagnetometer && !hasField && elapsedMs < 1_000L)
 
 class WearViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -271,13 +282,15 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
     fun setQiblaVisible(visible: Boolean) {
         compassJob?.cancel()
         compassJob = null
-        _state.update { it.copy(heading = null, compassAccuracy = CompassAccuracy.UNAVAILABLE) }
-        if (!visible) return
+        val context = getApplication<Application>()
+        val manager = ContextCompat.getSystemService(context, SensorManager::class.java)
+        val rotationVector = manager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        _state.update {
+            it.copy(heading = null, compassAccuracy = CompassAccuracy.UNAVAILABLE, compassWaiting = rotationVector != null)
+        }
+        if (!visible || manager == null || rotationVector == null) return
 
         val coordinates = _state.value.settings.coordinates ?: return
-        val context = getApplication<Application>()
-        val manager = ContextCompat.getSystemService(context, SensorManager::class.java) ?: return
-        val rotationVector = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return
         val magnetometer = manager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
 
         val model = runCatching {
@@ -305,7 +318,14 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
         var dipWrong = false
         val crossCheck = HeadingCrossCheck()
 
+        var headingSince: Long? = null
+
         fun publish() {
+            // Since 1.9.0 the compass starts afresh on every wrist raise, so the page waits for it (review, 1 Jan 2027).
+            val clock = SystemClock.elapsedRealtime()
+            if (heading != null && headingSince == null) headingSince = clock
+            val elapsed = clock - (headingSince ?: clock)
+            if (compassStillWaiting(heading != null, magnetometer != null, field != null, elapsed)) return
             val accuracy = if (magnetometer != null && field == null) {
                 CompassAccuracy.UNKNOWN
             } else {
@@ -315,9 +335,8 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
                     disturbed = field?.let { CompassAccuracy.fieldLooksDisturbed(it, expectedField) } == true || dipWrong || crossCheck.disagrees,
                 )
             }
-            _state.update { it.copy(heading = heading, compassAccuracy = accuracy) }
+            _state.update { it.copy(heading = heading, compassAccuracy = accuracy, compassWaiting = false) }
         }
-        publish()
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
