@@ -231,7 +231,8 @@ class LocationRepository(private val context: Context) {
      *    is good enough ends the search; each is passed to [onReading] as it comes.
      * Precise looking readings are counted at twice their claim (QiblaRules.lone). Only GPS readings may keep their claim by
      * agreeing with the [anchor] (QiblaRules.confirm): a network reading stamped now can come from a Wi-Fi scan taken at
-     * the anchor's own spot, since Android throttles scans, so its agreement proves nothing (review, 30 Dec 2026).
+     * the anchor's own spot, since Android throttles scans, so its agreement proves nothing (review, 30 Dec 2026). Of the
+     * readings placed near Makkah only the GPS's own can point: every other one speaks only (QiblaRules.notGps, 1.9.0).
      * After a move was seen: no reading from before [notBeforeMs] (the phone's cache included), and none [rejects] refuses
      * (QiblaRules.backAtOld), is offered at any step (review, 30 Dec 2026). Near Makkah none from before
      * [nearMakkahNotBeforeMs] (the screen's opening) either, a fresh request that Android answers from its cache included.
@@ -254,7 +255,7 @@ class LocationRepository(private val context: Context) {
         val rules = com.sajdatime.app.ui.qibla.QiblaRules
         // Never better than Android's own 2 km blur without precise location (QiblaRules.honest, review of fab53b0).
         fun Location.asFix() = rules.honest(QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L))
-        fun Location.judged() = asFix().let { if (provider == LocationManager.GPS_PROVIDER) rules.confirm(it, anchor) else rules.lone(it) }
+        fun Location.judged() = rules.judged(asFix(), provider, anchor)
         val providers = buildList {
             add(LocationManager.GPS_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
@@ -307,15 +308,10 @@ class LocationRepository(private val context: Context) {
                     } else if (rules.approximateCannotPoint(fix.coordinates)) {
                         // Near Makkah, answered from Android's cache of before the screen's opening: wait for a newer network
                         // reading (31 Dec 2026), so the screen soon has a reading to speak from ("getting a more exact
-                        // position") rather than only "finding". It speaks only, never points: asked for after a ride, the
-                        // network can answer from the last Wi-Fi scan of the old place stamped now, and nothing has seen the
-                        // move yet to refuse it (Fable, 31 Dec 2026: the old hotel's arrow, about 90° out, for seconds). So
-                        // it counts as Android's own 2 km blur there, which cannot point and does not end the search; the
-                        // GPS, started at once near Makkah, brings the reading that points. Far away nothing changes.
+                        // position") rather than only "finding". Like every network reading there it speaks only, never
+                        // points (QiblaRules.notGps); the GPS, started at once near Makkah, brings the reading that points.
                         qiblaCheck(gps = false, newerThanMs = maxOf(notBeforeMs, nearMakkahNotBeforeMs), timeoutMs = ordinaryWait)
-                            ?.let { rules.lone(it) }
-                            ?.let { if (rules.approximateCannotPoint(it.coordinates)) it.copy(accuracyM = maxOf(it.accuracyM, rules.APPROXIMATE_M)) else it }
-                            ?.let { offer(it, gps = false) }
+                            ?.let { offer(rules.judged(it, LocationManager.NETWORK_PROVIDER, anchor), gps = false) }
                     }
                 }
             }

@@ -364,6 +364,7 @@ if "everyday" in PARTS:
         ("nothingIsSaidInTheFirstThreeSeconds", MAKKAH_FIELD, True),
         ("theScreenKeepsAnsweringWhileTheReadingIsRenewed", MAKKAH_FIELD, True),
         ("aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne", MAKKAH_FIELD, True),
+        ("nearMakkahNetworkReadingsAloneSpeakButNeverPoint", MAKKAH_FIELD, True),
         ("nearMakkahAClosedScreenDoesNotPointFromTheCachedReading", MAKKAH_FIELD, True),
         ("nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt", MAKKAH_FIELD, True),
         ("nearMakkahAReadingFromBeforeTheOpeningIsNotUsed", MAKKAH_FIELD, True),

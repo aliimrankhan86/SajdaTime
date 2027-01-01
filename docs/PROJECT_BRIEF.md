@@ -2,6 +2,15 @@
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
+## Started: 1.9.0 (phone 17, watch 1004), code written 1 Jan 2027, NOT tested on an emulator or phone, NOT released
+- **What it changes:** near Makkah only a GPS reading can show the arrow; a Wi-Fi reading can only say "Getting a more exact
+  position". Wi-Fi alone indoors there gives no arrow (Ali's decision, 31 Dec 2026). The watch gets the code already
+  on `main`: near Makkah, within about 230 km and so Jeddah too, it says "too close to Makkah" instead of pointing.
+- **Checked:** unit tests, lint and both bundles; plan checked by Fable, code by Opus.
+- **Left:** emulator, phone with fake positions and watch emulator checks; What's new in six languages; the release itself.
+  Submit only after 1.8.3 is live.
+- **For Ali:** the watch and Jeddah; whether the watch gets the phone's calibration fix (details in HANDOVER §11, first block).
+
 ## In review: 1.8.3 (16), submitted to Google Play 1 Jan 2027, full rollout, with the new descriptions in six languages. It goes live by itself when approved
 - **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
   arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,

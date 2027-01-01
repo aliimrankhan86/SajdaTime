@@ -3048,6 +3048,9 @@ Sunni or Shia, and the madhab).
   - The location sheet said "the app only ever asks for your approximate position": untrue since precise is asked near
     Makkah. Now "saves only your approximate position, never your exact one" (true: `keptApproximate`), six languages.
   - Design lead (Fable) judged 28 screenshots: every state fine in light, dark, Urdu right to left and 1.3 text.
+- **1.9.0 (1 Jan 2027, `claude/1-9-0`, not released): near Makkah only the GPS points** (`QiblaRules.judged`, `notGps`). It
+  replaces "Last round" item 4's single path cap. Do not soften it with a better claim or an agreement with the last
+  trusted reading: neither says when the Wi-Fi scan was taken. Costs, gaps and what is not tested: §11, first block.
 
 ### 5.48 Sun checks for the Qibla (Ali, 20 Dec 2026: "the top 3 ... all tested ... do all the work possible right now"). In 1.8.3, on `main` since 1 Jan 2027, not released yet (built on `claude/qibla-sun-checks`, PR 30, now deleted)
 
@@ -6881,7 +6884,48 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) is on `main` as one commit, `b70f37e`, with the same app code as the reviewed `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). Its history holds none of the deleted pictures or recording. The old branches are deleted. SUBMITTED to Google Play production on 1 Jan 2027, full rollout, IN REVIEW. 1.8.2 is live until the public page's "Updated on" moves
+### 📍 STATE OF PLAY, 1 Jan 2027, afternoon: 1.9.0 (phone 17, watch 1004) CODE WRITTEN on `claude/1-9-0`, unit tested only; NOT on an emulator, a phone or a watch, NOT released. 1.8.3 is in Google's review and 1.8.2 is live (the block below holds for both)
+
+Ali, 1 Jan 2027, away from the Mac: start 1.9 alone, do as much as possible, leave a list of done and not done. **Do not
+submit 1.9.0 before 1.8.3 is live.** If Google rejects 1.8.3, its fix needs version 17: move 1.9.0 up by one.
+
+**Done:**
+- **Near Makkah a reading that is not the GPS's own speaks but never points** (Ali's decision of 31 Dec 2026).
+  `QiblaRules.judged` chooses by Android's source name: "gps" as before, everything else through `notGps`, which within about
+  46 km of the Kaaba counts it as 2 km. So it cannot point, say "at the Haram", end the search or become the anchor. Far
+  from Makkah nothing changes. No new words, no data change (privacy page checked: still true). iPhone: carries over (plain
+  Kotlin; an iPhone does not name a reading's source, so there the rule needs its own test of what is GPS).
+- **Costs, accepted or to know:** Wi-Fi alone indoors gives no arrow near Makkah; deep inside the Haram with no GPS the
+  notice is "not exact enough" instead of the Haram one; with no GPS answer the search keeps trying (20 s in every 25 s)
+  while the screen is open; an old scan over about 2 km away can take a good arrow away for its last seconds (no arrow, never
+  a wrong one). **Not covered:** an old scan that says Jeddah can still point for someone now in Makkah. Never write "Wi-Fi
+  can never point in Makkah".
+- **Versions:** phone 17 / 1.9.0, watch 1004 / 1.9.0. The watch code is what `main` already had. Near Makkah it says "too close
+  to Makkah", and the distance is about 230 km, so **the watch stops pointing in Jeddah too**, where the live one points.
+- **A log line in debug and sideload builds only** (`adb logcat -s SajdaCompass`): which check raises "calibrating". For the
+  notice both phones showed in the UK on 31 Dec. The cause is still not known and nothing was changed for it.
+- **Checked:** unit tests app 441 (6 new), core 321 (1 skipped), wear 28, 0 failed; lint 0 errors; both bundles build
+  (a check only: build the ones for upload again from the merged commit). With the new rule switched off, 4 app tests fail. Plan checked by Fable, code reviewed by Opus.
+
+**Not done (that session had no emulator; committed and pushed after an Opus review of the whole diff, 1 Jan 2027, no must-fix):**
+1. Compile and run the new device test `nearMakkahNetworkReadingsAloneSpeakButNeverPoint`. First with `lone` in place of
+   `notGps`, where it must fail (the review worked out that 1.8.3 points only from its second search, at about 25 s, so it
+   watches for 40 s), then with the real code.
+2. The full device suite, `tools/qibla-motion-check.sh` (all four parts), and the near-Makkah cases on a phone with fake
+   positions (§5.47 "Real phone, near Makkah"; Ali's bar of 31 Dec). Watch `ajyadSecondOpeningPointsWithinThreeSeconds`: it now
+   depends on the first GPS reading. Missing: a taxi case (network at the old hotel, then GPS at the new place).
+3. The watch emulator beside the phone emulator. Never ask Ali to test the watch.
+4. The log line on both phones in the UK, to find what raises "calibrating".
+5. What's new in six languages for phone and watch, store listing check, `release-1.9.0.sh` from `release-1.8.3.sh` (this
+   time both bundles are for upload; counts above), signed bundles, pull request, Ali's Merge and Submit.
+
+**For Ali to decide:** (a) the watch says "too close to Makkah" within about 230 km, Jeddah included: ship as it is
+(recommended), or a smaller distance first; (b) bring the phone's 1.8.3 compass fix to the watch (`MagnetWorldField`; the watch
+can still ask for calibration after a turn): recommended once it can run on the watch emulator. It was written, compiled
+and taken out again on Fable's advice, because Ali had not asked for it. The older open questions are at the end of the
+block below. Urdu Timetable "AM 5:37" stays open: the notes disagree on which order is right (`TimeFormat.kt`, lesson 157).
+
+### 📍 (the block above is newer; this one holds for 1.8.3) STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) is on `main` as one commit, `b70f37e`, with the same app code as the reviewed `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). Its history holds none of the deleted pictures or recording. The old branches are deleted. SUBMITTED to Google Play production on 1 Jan 2027, full rollout, IN REVIEW. 1.8.2 is live until the public page's "Updated on" moves
 
 **Newest (1 Jan 2027, 14:05): 1.8.3 is submitted and in review.** Ali uploaded `SajdaTime-1.8.3/app-release.aab` (versionCode
 16, built from `b70f37e`, sha256 `21133936931bb58016cf06e77a02228908a3d1b16d832f50458748c2b6cf44a5`) and pressed Submit about
@@ -7123,7 +7167,7 @@ wrong arrow shorter than a poll (about 5 s) would not be seen by the script.
 3. If GitHub Support answers (to Ali's GitHub email), do what they ask; they may remove only the references to the old commits.
 4. After live: record it here, in PROJECT_BRIEF and in GBrain, and remove `SajdaTime-1.8.3/` and `build/release-1.8.3/` on the Mac.
 
-**Next update, after 1.8.3 is live (Ali, 31 Dec 2026; not started, not in 1.8.3):**
+**Next update, after 1.8.3 is live (Ali, 31 Dec 2026; not in 1.8.3; code written 1 Jan 2027 as 1.9.0, block above):**
 - **The network reading near Makkah:** today a network (Wi-Fi) reading can point there, including after the first search
   fails, and one computed from an old Wi-Fi scan can show a wrong arrow (about 90° after a taxi ride), corrected within about
   2 s outdoors but lasting about 20 to 60 s indoors without GPS (§5.47 "Last round", item 4 and (a)). Fix: within about
@@ -13790,7 +13834,7 @@ matters more than the stable hashes, that is the trade being made.
      quietly gave up: no reading in hand, so the screen lost its "near the Kaaba" words. Where an answer is refused, ask
      again for a newer one. And a newer network reading is not a new place: it can be computed from an old Wi-Fi scan, so
      near Makkah it may only speak, never point (in 1.8.3 only on the one path of §5.47 "Last round" item 4; other network
-     readings there can still point; the fix is planned for the next update, Ali 31 Dec 2026). Each guard needs the
+     readings there can still point; 1.9.0 covers them all, `QiblaRules.notGps`, 1 Jan 2027). Each guard needs the
      question "what does the screen have instead?".
 218. **Undo a fake place in the order the phone reads it** (31 Dec 2026, S23). The clean-up turned location time zone
      detection back on before the fake Makkah place had left the passive and fused last location; the detector read it at

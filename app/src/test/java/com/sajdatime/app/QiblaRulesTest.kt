@@ -532,4 +532,107 @@ class QiblaRulesTest {
         assertTrue(settler.offer(at(20.0, 3_000))) // two agreeing readings
         assertEquals(20.0, settler.confirmed!!.accuracyM, 0.0)
     }
+
+    // --- 1.9.0 (Ali, 31 Dec 2026): near Makkah a reading that is not the GPS's own speaks but never points ---------------
+
+    @Test
+    fun near_makkah_a_network_reading_never_points_whatever_it_claims() {
+        val t = 1_000_000L
+        val places = mapOf(
+            "the Haram" to Coordinates(21.4210, 39.8262),
+            "Ajyad" to ajyadHotel,
+            "3 km south" to Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude),
+            "Arafat" to Coordinates(21.3549, 39.9841),
+            "40 km north" to Coordinates(QiblaEngine.KAABA.latitude + 40_000.0 / 111_320.0, QiblaEngine.KAABA.longitude),
+        )
+        for ((name, place) in places) for (claim in listOf(1.0, 5.0, 20.0, 300.0, 499.0, 500.0, 1_999.0)) {
+            val judged = QiblaRules.notGps(QiblaFix(place, claim, precise = true, atElapsedMs = t))
+            assertEquals("$name, $claim m", 2_000.0, judged.accuracyM, 0.0)
+            assertFalse("$name, $claim m ends the search", QiblaRules.holds(judged, t))
+            for (age in listOf(0L, 3_000L, 30_000L)) assertFalse("$name, $claim m points", pointsOnScreen(judged, t + age))
+            // Kept as a rough reading, so the screen has something to say; never "you are at the Haram" from a Wi-Fi scan.
+            val seen = QiblaRules.usable(judged, t)!!
+            assertEquals("$name, $claim m", QiblaGuidance.Verdict.IMPROVE_FIX, QiblaGuidance.verdict(seen.coordinates, seen.accuracyM, true, true))
+        }
+        // The same claim from the GPS still points at Ajyad, so the rule is about the source, not the place.
+        assertTrue(pointsOnScreen(QiblaRules.confirm(QiblaFix(ajyadHotel, 15.0, precise = true, atElapsedMs = t), null), t))
+        // Never made better than it claims, and it still lets the screen say "You are close to the Kaaba".
+        assertEquals(3_000.0, QiblaRules.notGps(QiblaFix(ajyadHotel, 3_000.0, precise = true, atElapsedMs = t)).accuracyM, 0.0)
+        assertTrue(QiblaRules.nearKaaba(QiblaRules.notGps(QiblaFix(ajyadHotel, 20.0, precise = true, atElapsedMs = t))))
+    }
+
+    @Test
+    fun nothing_but_the_gps_points_anywhere_within_45_km_whatever_android_calls_the_source() {
+        val perLon = 111_320.0 * kotlin.math.cos(Math.toRadians(QiblaEngine.KAABA.latitude))
+        for (m in listOf(0.0, 300.0, 700.0, 1_500.0, 5_000.0, 10_000.0, 20_000.0, 30_000.0, 45_000.0)) {
+            for ((north, east) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                val place = Coordinates(QiblaEngine.KAABA.latitude + north * m / 111_320.0, QiblaEngine.KAABA.longitude + east * m / perLon)
+                for (provider in listOf("network", "fused", "passive", "something new", null)) for (precise in listOf(true, false)) {
+                    val fix = QiblaRules.honest(QiblaFix(place, 5.0, precise, atElapsedMs = 0L))
+                    // Even with an anchor at the very same spot.
+                    val judged = QiblaRules.judged(fix, provider, anchor = fix)
+                    val verdict = QiblaGuidance.verdict(place, judged.accuracyM, precise, true)
+                    val what = "$provider at $m m ($north, $east), precise $precise: $verdict"
+                    assertFalse(what, verdict == QiblaGuidance.Verdict.SHOW || verdict == QiblaGuidance.Verdict.AT_HARAM)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun only_a_reading_android_calls_gps_leans_on_the_last_trusted_one() {
+        val london = Coordinates(51.5074, -0.1278)
+        val anchor = QiblaFix(london, 50.0, precise = true, atElapsedMs = 0L)
+        val fix = anchor.copy(atElapsedMs = 1_000L)
+        assertEquals(android.location.LocationManager.GPS_PROVIDER, "gps")
+        assertEquals(50.0, QiblaRules.judged(fix, "gps", anchor).accuracyM, 0.0)
+        assertEquals(100.0, QiblaRules.judged(fix, "gps", null).accuracyM, 0.0)
+        for (provider in listOf("network", "fused", "passive", "something new", null)) {
+            assertEquals("$provider", 100.0, QiblaRules.judged(fix, provider, anchor).accuracyM, 0.0)
+        }
+        // In the Haram the GPS still says so.
+        val haram = QiblaFix(Coordinates(21.4210, 39.8262), 10.0, precise = true, atElapsedMs = 0L)
+        val judged = QiblaRules.judged(haram, "gps", null)
+        assertEquals(QiblaGuidance.Verdict.AT_HARAM, QiblaGuidance.verdict(judged.coordinates, judged.accuracyM, true, true))
+    }
+
+    @Test
+    fun an_old_scan_far_from_a_held_gps_reading_takes_the_arrow_away_rather_than_moving_it() {
+        // Accepted (Fable, 1 Jan 2027): no arrow until the GPS answers again, never the old hotel's arrow.
+        val now = 1_001_000L
+        val held = QiblaRules.judged(QiblaFix(ajyadHotel, 8.0, precise = true, atElapsedMs = 1_000_000L), "gps", null)
+        val oldHotel = Coordinates(ajyadHotel.latitude - 3_000.0 / 111_320.0, ajyadHotel.longitude)
+        val stale = QiblaRules.judged(QiblaFix(oldHotel, 20.0, precise = true, atElapsedMs = now), "network", null)
+        assertTrue(pointsOnScreen(held, now))
+        val kept = QiblaRules.keptFix(stale, held, now, QiblaRules.SHOWN_MAX_MS) { pointsOnScreen(it, now) }!!
+        assertEquals(stale, kept)
+        assertFalse(pointsOnScreen(kept, now))
+        // After a short move the old-place guard lets a 2 km reading through; it cannot point.
+        val to = QiblaFix(clockTowersMove, 8.0, precise = true, atElapsedMs = now)
+        val back = QiblaRules.judged(QiblaFix(ajyadHotel, 30.0, precise = true, atElapsedMs = now + 2_000), "network", null)
+        assertFalse(QiblaRules.backAtOld(held, to, back))
+        assertFalse(pointsOnScreen(back, now + 2_000))
+    }
+
+    @Test
+    fun away_from_makkah_a_network_reading_counts_as_before() {
+        for (place in listOf(Coordinates(21.5433, 39.1728), Coordinates(24.4672, 39.6111), Coordinates(51.5074, -0.1278))) {
+            for (claim in listOf(20.0, 300.0, 800.0, 2_000.0)) {
+                val fix = QiblaFix(place, claim, precise = true, atElapsedMs = 0L)
+                assertEquals("$place, $claim m", QiblaRules.lone(fix), QiblaRules.notGps(fix))
+                assertTrue("$place, $claim m points", pointsOnScreen(QiblaRules.notGps(fix), 0L))
+            }
+        }
+    }
+
+    @Test
+    fun a_network_reading_near_makkah_neither_replaces_a_good_gps_reading_nor_is_chosen_over_one() {
+        val gps = QiblaRules.lone(QiblaFix(ajyadHotel, 10.0, precise = true, atElapsedMs = 1_000_000L))
+        val wifi = QiblaRules.notGps(QiblaFix(ajyadHotel, 5.0, precise = true, atElapsedMs = 1_001_000L))
+        assertEquals(gps, QiblaRules.keptFix(wifi, gps, 1_001_000L, QiblaRules.SHOWN_MAX_MS) { pointsOnScreen(it, 1_001_000L) })
+        assertEquals(gps, QiblaRules.pick(listOf(wifi, gps)) { QiblaRules.holds(it, 1_001_000L) })
+        // Even when both fall short, the GPS's figure is the one kept.
+        val rough = QiblaRules.lone(QiblaFix(ajyadHotel, 60.0, precise = true, atElapsedMs = 1_001_000L))
+        assertEquals(rough, QiblaRules.pick(listOf(wifi, rough)) { false })
+    }
 }

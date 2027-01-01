@@ -37,7 +37,7 @@ android {
         // Google recommends exactly this (an independent scheme per form factor) in
         // https://developer.android.com/training/wearables/packaging. Bump freely; the two
         // sequences can never collide. Version codes can never be reused or decreased.
-        versionCode = 1003
+        versionCode = 1004
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Normally kept in step with the phone's versionName so one release never shows two
         // version numbers to the same user. **Deliberate exception for phone 1.3.0 (3 Oct
@@ -51,7 +51,9 @@ android {
         // the disclaimer no longer under the clock at large text). Upload both bundles in that release.
         // 1003 / 1.7.0 (set 4 Nov 2026): the watch Times list now marks the current prayer like the phone (commit 6041c48), so it ships
         // with phone 1.7.0. Upload both bundles. Permissions unchanged.
-        versionName = "1.7.0"
+        // 1004 / 1.9.0 (set 1 Jan 2027): the watch code on main since 1.8.3 (no arrow near Makkah, WearApp.kt) with the shared core's
+        // changes since 1.7.0. Upload both bundles. Permissions unchanged.
+        versionName = "1.9.0"
     }
 
     signingConfigs {

@@ -8,7 +8,8 @@ and how to finish. Kept current by every session that moves the project (last up
 > it goes live by itself when approved.** 1.8.2 is live until the public page's "Updated on" date moves. Ali does not want
 > internal testing, tester or email lists, or staged percentages: releases go straight to everyone. Read the first STATE OF
 > PLAY block in `docs/HANDOVER.md` §11 for what was done, the decisions and what is left. The watch update and the
-> near-Makkah Wi-Fi fix come after 1.8.3.
+> near-Makkah Wi-Fi fix are 1.9.0 (phone 17, watch 1004): code written 1 Jan 2027 on `claude/1-9-0`, unit tested only, not
+> released. Submit it only after 1.8.3 is live.
 
 `AGENTS.md` (loaded by Codex, Cursor and similar tools) and `CLAUDE.md` (loaded by Claude) both point here.
 
@@ -38,9 +39,10 @@ when a release publishes.
 | Branch | What it is | What you do with it |
 |---|---|---|
 | `main` | **1.8.3** (phone 16), on `main` since 1 Jan 2027, **submitted 1 Jan 2027, in review**; its watch code waits for the watch update. Live on Play: **1.8.2** (phone 15, source commit `8201727`; watch 1003 / 1.7.0): the Today widget only (slim countdown band in a taller widget, rows at their own height, the card ends under its last row; DESIGN_SYSTEM §9, 16 Dec 2026), **LIVE since 16 Dec 2026** (public page "Updated on 16 Dec 2026"). 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, steady Qibla; HANDOVER 5.43 to 5.46) was live before it (public page "Updated on 2 Dec 2026") until the page moves again | Never push to it or merge into it yourself. Cut new work from it |
+| `claude/1-9-0` | **1.9.0** (phone 17, watch 1004): near Makkah only a GPS reading points; the watch update. Not released; submit only after 1.8.3 is live | In use since 1 Jan 2027; see HANDOVER §11, first block |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
-No other branch is in use (1 Jan 2027). The 1.8.3 branches were deleted once their work was on
+Apart from `claude/1-9-0`, no other branch is in use (1 Jan 2027). The 1.8.3 branches were deleted once their work was on
 `main` (HANDOVER §11, Latest); a private backup on Ali's Mac holds them.
 Two sessions on one Mac: each its own worktree and emulator port (HANDOVER §15 lesson 208).
 
@@ -60,7 +62,7 @@ all of them were already wholly inside `claude/1-6-0`, except two dropped on pur
 design deviations was dropped on 31 Oct 2026 (Ali: "if it is not required then remove it"), kept as tag
 `archive/ds-deviations-record`: the deviations themselves are listed in `03-components.md` (Drive "SajdaTime (private)" > 01 Design system) §3.6. Tag `v1.5.0` is old (it marks 1.5.0, not what is live now); releases since are not tagged, the public Play page is the record.
 
-Version numbers: phone 1.8.3 / versionCode 16 on `main` since 1 Jan 2027, not released yet (live: 1.8.2 / 15); the watch stays 1.7.0 / 1003 on Play, its code changes wait for the watch update; the next phone release is versionCode 17. Release steps for any release: bump the phone versionCode (and the watch only if it changes), retake `docs/store/screenshots/` (Times, Ramadan, widget), update the store listing so it sells the whole app first then the changes (`CLAUDE.md` rule, HANDOVER §5.38), `RELEASE-<version>.md`, the privacy page date only if data handling changed (`set-release-date.sh` on release day; 1.8.0 did it on 26 Nov 2026). The release script is `docs/release-tools/release-<version>.sh`, copied from the last one (`release-1.8.3.sh` now). Ali presses every merge, submit and publish button.
+Version numbers: phone 1.8.3 / versionCode 16 on `main` since 1 Jan 2027, not released yet (live: 1.8.2 / 15); the watch stays 1.7.0 / 1003 on Play, its code changes ship with 1.9.0 (watch 1004); 1.9.0 is phone versionCode 17, or 18 if Google rejects 1.8.3 and its fix takes 17. Release steps for any release: bump the phone versionCode (and the watch only if it changes), retake `docs/store/screenshots/` (Times, Ramadan, widget), update the store listing so it sells the whole app first then the changes (`CLAUDE.md` rule, HANDOVER §5.38), `RELEASE-<version>.md`, the privacy page date only if data handling changed (`set-release-date.sh` on release day; 1.8.0 did it on 26 Nov 2026). The release script is `docs/release-tools/release-<version>.sh`, copied from the last one (`release-1.8.3.sh` now). Ali presses every merge, submit and publish button.
 
 ## 3. Read before you work, in this order
 

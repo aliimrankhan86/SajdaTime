@@ -202,7 +202,9 @@ internal object QiblaRules {
      * After a move was seen, a reading that still describes the old place: it agrees with the reading the phone moved away
      * [from] but not with the one that showed the move ([to]). A network reading stamped after the move can come from a Wi-Fi
      * scan taken before it (Android throttles scans), and would point the old arrow again (review, 30 Dec 2026). Applied for
-     * [BACK_AT_OLD_MS] after the move only, so a phone that really goes back is not refused for long.
+     * [BACK_AT_OLD_MS] after the move only, so a phone that really goes back is not refused for long. Near Makkah, since
+     * 1.9.0, a reading counted at 2 km ([notGps]) agrees with both places for a move under about 2 km, so it is not
+     * refused here; it cannot point either.
      */
     fun backAtOld(from: QiblaFix, to: QiblaFix, reading: QiblaFix): Boolean =
         reading.atElapsedMs - to.atElapsedMs < BACK_AT_OLD_MS && agree(from, reading) && !agree(to, reading)
@@ -229,6 +231,25 @@ internal object QiblaRules {
      */
     fun lone(fix: QiblaFix): QiblaFix =
         if (fix.accuracyM < LONE_LIMIT_M) fix.copy(accuracyM = fix.accuracyM * LONE_FACTOR) else fix
+
+    /**
+     * Any reading that is not the GPS's own (network, fused, or a source Android does not name): counted as a [lone] one and,
+     * near Makkah ([approximateCannotPoint]), never better than Android's 2 km blur. So there it speaks ("getting a more
+     * exact position") but never points, never says "at the Haram" and never ends the search before the GPS (Ali, 31 Dec
+     * 2026, for 1.9.0). Why: Android throttles Wi-Fi scans, so a reading stamped now can be computed from a scan taken
+     * before a taxi ride; in 1.8.3 that could point the old hotel's arrow, about 90° out, for 20 to 60 s indoors. Cost,
+     * accepted by Ali: Wi-Fi alone indoors gives no arrow there. Do not soften it with a better claim or an agreement:
+     * neither says when the scan was taken. Not covered, known: the place is the reading's own, so an old scan that says
+     * Jeddah, outside the ring, can still point for someone now in Makkah. And an old scan over about 2 km from a held GPS
+     * reading still takes its arrow away until the GPS answers ([keptFix]): no arrow is the safe side.
+     */
+    fun notGps(fix: QiblaFix): QiblaFix = lone(fix).let {
+        if (it.accuracyM < APPROXIMATE_M && approximateCannotPoint(it.coordinates)) it.copy(accuracyM = APPROXIMATE_M) else it
+    }
+
+    /** How a reading counts, by the [provider] Android names: only "gps" may lean on the [anchor] or point near Makkah. */
+    fun judged(fix: QiblaFix, provider: String?, anchor: QiblaFix?): QiblaFix =
+        if (provider == "gps") confirm(fix, anchor) else notGps(fix) // "gps" is LocationManager.GPS_PROVIDER
 
     /** After the waits, the reading to use: one that [passes] first (never discard a good one), else the most accurate. */
     fun pick(candidates: List<QiblaFix>, passes: (QiblaFix) -> Boolean): QiblaFix? =

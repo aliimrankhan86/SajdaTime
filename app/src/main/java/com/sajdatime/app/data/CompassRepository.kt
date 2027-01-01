@@ -1,6 +1,7 @@
 package com.sajdatime.app.data
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -8,6 +9,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
 import android.os.SystemClock
+import android.util.Log
 import android.view.Display
 import android.view.Surface
 import androidx.core.content.ContextCompat
@@ -106,8 +108,21 @@ class CompassRepository(private val context: Context) {
         // Judges the self-report over the last two seconds, so a flickering flag cannot swap the dial for the
         // calibration notice and back (SteadyAccuracy).
         val steady = SteadyAccuracy()
+        // Debug and sideload builds only: which check raises the calibration notice, for the one seen on both phones in the
+        // UK whose cause is not known (HANDOVER §11, 31 Dec 2026). `adb logcat -s SajdaCompass`. Never a position.
+        val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        var logged = ""
 
         fun publish() {
+            if (debuggable) {
+                val checks = "vector=$vectorAccuracy magnet=$magnetAccuracy strength=$strengthWrong dip=$dipWrong heading=${crossCheck.disagrees}"
+                // How far off, against what is expected here; never the expected values, which would tell a rough region.
+                if (checks != logged) Log.d(
+                    "SajdaCompass",
+                    "$checks; field ${field?.let { Math.round((it / expectedField - 1) * 100) }}% off, " +
+                        "dip ${expectedDip?.let { Math.round(worldField.dipDegrees - it) }}° off, heading ${Math.round(worldField.gapDegrees)}° off",
+                ).also { logged = checks }
+            }
             val heading = smoothed ?: return
             val waitingForMagnet = magnetometer != null && field == null
             val accuracy = if (waitingForMagnet) {

@@ -567,8 +567,9 @@ class QiblaEverydayDeviceTest {
     /**
      * Only GPS readings may lean on the last trusted one (second review, 30 Dec 2026): a network reading stamped now can
      * come from a Wi-Fi scan taken at the anchor's own spot. The Ajyad hotel's second opening with only network readings of
-     * 25 m (as indoors, no GPS): alone each counts as 50 m, too rough there, so no arrow. With the anchor applied to network
-     * readings too, this pointed at once.
+     * 25 m (as indoors, no GPS): alone each counted as 50 m in 1.8.3, too rough there, so no arrow. With the anchor applied to network
+     * readings too, this pointed at once. Since 1.9.0 the 2 km count (QiblaRules.notGps) alone keeps the arrow away here, so the
+     * anchor rule itself is held by QiblaRulesTest, only_a_reading_android_calls_gps_leans_on_the_last_trusted_one.
      */
     @Test
     fun aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne() {
@@ -587,6 +588,28 @@ class QiblaEverydayDeviceTest {
         report("Ajyad, second opening with network readings only: arrow at ${arrow ?: "never"} ms; ${timeline(second)}")
         assertQuietFirst(second, "Ajyad, network only")
         assertTrue("a network reading leaned on the anchor and pointed at $arrow ms", arrow == null)
+    }
+
+    /**
+     * 1.9.0 (Ali, 31 Dec 2026): near Makkah a network reading speaks but never points, however good its claim, since it can
+     * come from a Wi-Fi scan taken before a ride. A first opening at the Ajyad hotel with network readings of 5 m and no GPS:
+     * no arrow, and words that need a reading in hand. Then the GPS answers, and the arrow comes. Watched for 40 s because
+     * 1.8.3 should point only from its SECOND search, at about 25 s (20 s of GPS, 5 s pause; worked out from the code by the
+     * review of 1 Jan 2027). Before trusting a pass, run it once with lone in place of notGps and see it fail.
+     */
+    @Test
+    fun nearMakkahNetworkReadingsAloneSpeakButNeverPoint() {
+        fieldSetFor("makkah")
+        feed(ajyad, Double.NaN, 5.0)
+        launchAt(ajyad)
+        val seen = openQiblaAndWatch(40_000)
+        val arrow = seen.firstOrNull { arrowAlong(it) != null }?.atMs
+        report("Ajyad, first opening with network readings only: arrow at ${arrow ?: "never"} ms; ${timeline(seen)}")
+        assertTrue("a network reading pointed at $arrow ms", arrow == null)
+        assertTrue("never said it is getting a more exact position", seen.any { text(R.string.qibla_finding_fix_near) in it.texts })
+
+        feed(ajyad, 8.0, 5.0)
+        assertTrue("an arrow once the GPS answered", firstArrow(openWatchFor(20_000), bearingFrom(ajyad)) != null)
     }
 
     /** Reads the screen every 100 ms for [forMs] without tapping anything. */
