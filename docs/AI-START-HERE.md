@@ -2,7 +2,11 @@
 
 Self-contained. Read all of it before you change anything or ask Ali a question. It tells you what the app
 is, what is live, which branch to use, how the design system works, the rules that cause the most mistakes,
-and how to finish. Kept current by every session that moves the project (last updated 3 Nov 2026).
+and how to finish. Kept current by every session that moves the project (last updated 1 Jan 2027).
+
+> **Work in progress (1 Jan 2027): 1.8.3 is PR 32 against `main` (it holds PRs 29, 30 and 31 too), signed off by Ali, to be squash merged by him; not on `main` yet; tested on the emulators (final code, 31 Dec 2026, Ali's last round included) and checked on the S23 and the Xiaomi on that code (no wrong arrow, crash or missed alarm); code frozen by Ali (no change unless a phone test finds one of those); the watch update and the near-Makkah Wi-Fi fix are for the next update, after 1.8.3; compared with live 1.8.2 on the emulator with the same compass readings (`tools/compass-compare.sh`); Ali presses "Squash and merge", then internal testing before production.** Check out
+> `claude/adhan-madinah-app` (it holds all three) and read the first STATE OF PLAY block in `docs/HANDOVER.md` §11 on that branch. It has what was
+> done, the decisions Ali made or delegated, and the numbered steps to finish. Do them without asking him except where marked.
 
 `AGENTS.md` (loaded by Codex, Cursor and similar tools) and `CLAUDE.md` (loaded by Claude) both point here.
 
@@ -32,9 +36,23 @@ when a release publishes.
 | Branch | What it is | What you do with it |
 |---|---|---|
 | `main` | **1.8.2** (phone 15, watch 1003 / 1.7.0): the Today widget only (slim countdown band in a taller widget, rows at their own height, the card ends under its last row; DESIGN_SYSTEM §9, 16 Dec 2026), **LIVE since 16 Dec 2026** (public page "Updated on 16 Dec 2026"). 1.8.1 (phone 14: adhkar and Friday reminders, share today's times as a picture, steady Qibla; HANDOVER 5.43 to 5.46) was live before it (public page "Updated on 2 Dec 2026") until the page moves again | Never push to it or merge into it yourself. Cut new work from it |
+| `claude/qibla-steady-1-8-3` (PR 29), `claude/qibla-sun-checks` (PR 30, on 29), `claude/adhan-madinah-app` (PR 32, against `main`, holds all of 1.8.3) | 1.8.3: Qibla fix, sun checks, Madinah adhan, everyday Qibla (merged 30 Dec 2026); emulator tested 30 Dec 2026, not released | Finish per HANDOVER §11 first block, on `claude/adhan-madinah-app` |
 | your branch | `claude/<task>` or `deepseek/<task>`, cut from `main` | Commit and push here; a pull request into `main` only when Ali says so, after review |
 
-`main` is the only branch, on GitHub and on the Mac (checked 2 Dec 2026). The 1.8.1 branch `claude/qibla-steady` was merged at Ali's word on 1 Dec and deleted. On 2 Dec 2026 old release scripts, finished one-off briefs and superseded store text were removed (git history keeps them; `802d34c` is the last commit that has them).
+Besides `main`, only the 1.8.3 branches exist (30 Dec 2026: 29, 30, 32, 31 notes, `claude/qibla-everyday` and its fixes branch
+`claude/qibla-everyday-fixes`, both merged into 32, plus the superseded `claude/adhan-madinah`). Right after Ali squash merges PR 32, every one that holds the deleted pictures or
+recording is deleted (HANDOVER §11, Next, step 1); any other, after 1.8.3 is live.
+Two sessions on one Mac: each its own worktree and emulator port (HANDOVER §15 lesson 208).
+
+**Nothing depends on Ali's Mac (Ali, 24 Dec 2026: "even if I've lost this laptop, an AI can understand the current situation").**
+Everything an AI needs lives on GitHub: the code, every branch and pull request, `docs/HANDOVER.md` §11 (state and to-do),
+`docs/PROJECT_BRIEF.md`, this file, `DESIGN_SYSTEM.md`, store text, test evidence in `docs/research/` (field screenshots are never kept, HANDOVER lesson 221).
+Any machine can pick up with a fresh clone of `aliimrankhan86/SajdaTime`. GBrain (on the Mac) and the claude.ai project docs
+are copies for convenience; if they disagree with GitHub, GitHub wins. Two things are not on GitHub, on purpose: the
+upload key (never read, copy or commit it), and Ali's raw Madinah adhan recording, kept privately on his Mac (nothing builds
+from it). The app is signed by Google (Play App Signing), so a lost upload key is not fatal:
+Ali asks Play Console support for an upload key reset and a new one is made on the new machine. Every session that moves the
+project pushes its notes before it ends, so a lost Mac loses nothing but uncommitted work. The 1.8.1 branch `claude/qibla-steady` was merged at Ali's word on 1 Dec and deleted. On 2 Dec 2026 old release scripts, finished one-off briefs and superseded store text were removed (git history keeps them; `802d34c` is the last commit that has them).
 
 Every other branch was deleted on 30 Oct 2026 at Ali's word ("delete the old branches ... which could cause confusion"):
 all of them were already wholly inside `claude/1-6-0`, except two dropped on purpose, kept as tags
@@ -171,7 +189,7 @@ Platform:
   `EXPECTED_COUNTS` in `docs/release-tools/release-1.8.2.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.
-- Any visual change: screenshots in light, dark, 2x text and Urdu, shown to Ali with the install command and
+- Any visual change: screenshots in light, dark and Urdu (one quick look at 1.3 text; 2.0 text is not checked, Ali 24 Dec 2026), shown to Ali with the install command and
   the commit he should see. He decides.
 - Get an independent review of the diff before committing (the `reviewer` agent, or ask Ali).
 - Commit messages explain why, what was rejected and what was not tested. Update the first block of

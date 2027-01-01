@@ -1537,9 +1537,10 @@ private fun SoundChoices(sound: SoundChoice) {
         BuiltInAdhan.forSect(sound.sect).forEach { adhan ->
             RadioRow(
                 label = stringResource(adhan.labelRes),
-                // Any built-in adhan counts as this row: each school has one, and a stored adhan from the
-                // other school (not reachable today, setSect moves it) must not leave the group unticked.
-                selected = builtIn != null,
+                // Its own row is ticked. A stored adhan from the other school (not reachable today, setSect
+                // moves it) ticks this school's first row, so the group is never left unticked.
+                selected = builtIn == adhan ||
+                    (builtIn != null && sound.sect !in builtIn.sects && adhan == BuiltInAdhan.forSect(sound.sect).first()),
                 onSelect = { sound.onPickBuiltIn(adhan) },
             )
         }

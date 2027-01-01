@@ -49,7 +49,8 @@ class QiblaArrivalBuzzDeviceTest {
     private fun buzzes(): Set<String> {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         return DeviceSupport.shell("dumpsys vibrator_manager").lines()
-            .filter { "$app (uid" in it && "original: Step=70ms" in it && "finished" in it }
+            // Android writes "original: Step=70ms"; Samsung's One UI writes "played: Step=70ms" (the S23, 30 Dec 2026).
+            .filter { "$app (uid" in it && ("original: Step=70ms" in it || "played: Step=70ms" in it) && "finished" in it }
             .map { it.trim().substringBefore(" |") } // the time it was asked for
             .toSet()
     }
@@ -75,6 +76,8 @@ class QiblaArrivalBuzzDeviceTest {
                             compassAccuracy = accuracy,
                             qiblaBearing = qibla,
                             qiblaDistanceKm = 4788.0,
+                            // Since 1.8.3 the hand and the buzz wait for a fresh fix or the saved place (QiblaRules.blocker).
+                            qiblaUseSaved = true,
                         ),
                         onUseGps = {},
                         onSearchCity = {},

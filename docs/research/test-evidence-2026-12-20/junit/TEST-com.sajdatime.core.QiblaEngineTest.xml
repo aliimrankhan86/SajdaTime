@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.core.QiblaEngineTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:30.433Z" hostname="vm" time="0.007">
+  <properties/>
+  <testcase name="standing at the kaaba is degenerate but does not crash" classname="com.sajdatime.core.QiblaEngineTest" time="0.001"/>
+  <testcase name="bearings match the reference implementation worldwide" classname="com.sajdatime.core.QiblaEngineTest" time="0.003"/>
+  <testcase name="a printed angle is a whole number from 0 to 359, never 360" classname="com.sajdatime.core.QiblaEngineTest" time="0.001"/>
+  <testcase name="distance to the kaaba matches known values" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="declination correction shifts the bearing by exactly the declination" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="arriving takes two degrees but leaving takes four" classname="com.sajdatime.core.QiblaEngineTest" time="0.001"/>
+  <testcase name="heading smoothing crosses north and settles after a half turn" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="great circle bearing differs from naive flat map bearing" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="the vibration rearms beyond eight degrees" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="hysteresis works across the 360 degree seam" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="relative turn takes the short way round the circle" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="normalise always returns zero to 360" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <testcase name="alignment tolerance works across the wrap point" classname="com.sajdatime.core.QiblaEngineTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

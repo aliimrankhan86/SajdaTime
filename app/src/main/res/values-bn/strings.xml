@@ -107,7 +107,7 @@
 
     <!-- Location sheet -->
     <string name="location_sheet_title">আপনার অবস্থান</string>
-    <string name="location_sheet_body">নামাজের সময় ও কিবলা দুটোই নির্ভর করে আপনি কোথায় আছেন তার ওপর। ভ্রমণে গেলে প্রতিবার এটি হালনাগাদ করুন।\n\nআপনার গোপনীয়তা রক্ষায় অ্যাপটি শুধু আপনার আনুমানিক অবস্থান চায়, তাই এটি আপনার জায়গার বদলে কাছের কোনো শহর বা বৃহত্তর এলাকার নাম দেখাতে পারে। এতে সময় খুব সামান্যই বদলায়: দশ মাইলে প্রায় এক মিনিট। নামটি ভুল মনে হলে, নিচে লিখুন আপনি কোথায় আছেন।</string>
+    <string name="location_sheet_body">নামাজের সময় ও কিবলা দুটোই নির্ভর করে আপনি কোথায় আছেন তার ওপর। ভ্রমণে গেলে প্রতিবার এটি হালনাগাদ করুন।\n\nআপনার গোপনীয়তা রক্ষায় অ্যাপটি শুধু আপনার আনুমানিক অবস্থান সংরক্ষণ করে, নির্ভুল অবস্থান কখনো নয়, তাই এটি আপনার জায়গার বদলে কাছের কোনো শহর বা বৃহত্তর এলাকার নাম দেখাতে পারে। এতে সময় খুব সামান্যই বদলায়: দশ মাইলে প্রায় এক মিনিট। নামটি ভুল মনে হলে, নিচে লিখুন আপনি কোথায় আছেন।</string>
     <string name="action_use_my_location">আমার বর্তমান অবস্থান ব্যবহার করুন</string>
     <string name="location_sheet_search_heading">অথবা লিখুন আপনি কোথায় আছেন</string>
 
@@ -152,7 +152,31 @@
     <string name="qibla_turn_left">বাঁয়ে %1$d° ঘুরুন</string>
     <string name="qibla_turn_right">ডানে %1$d° ঘুরুন</string>
     <string name="qibla_no_compass">প্রকৃত উত্তর থেকে %1$d° দিকে মুখ করুন</string>
-    <string name="qibla_calibrate">কম্পাস ঠিক করা দরকার। ফোনটি হাতে ধরে কয়েকবার 8 এর আকারে ঘোরান।</string>
+    <string name="qibla_calibrate">কম্পাস ঠিক করা দরকার। ফোনটি চুম্বক ও ধাতু থেকে দূরে রেখে কয়েকবার 8 এর আকারে ঘোরান।</string>
+    <string name="qibla_need_precise">এখান থেকে কাবার দিক দেখানোর জন্য আপনার অবস্থান যথেষ্ট নির্ভুল নয়। কিবলার জন্য নির্ভুল অবস্থানের অনুমতি দিন, অথবা কাবা দেখতে পেলে সেদিকে মুখ করুন।</string>
+    <string name="qibla_use_precise">নির্ভুল অবস্থান ব্যবহার করুন</string>
+    <string name="qibla_finding_fix">আপনার অবস্থান খোঁজা হচ্ছে…</string>
+    <string name="qibla_finding_saved">আপনার অবস্থান খোঁজা হচ্ছে… অথবা এখনও সেখানে থাকলে আপনার সংরক্ষিত স্থান, %1$s, ব্যবহার করুন।</string>
+    <string name="qibla_fix_not_good">কাবার দিক দেখানোর জন্য আপনার অবস্থান এখনও যথেষ্ট নির্ভুল নয়। খোলা জায়গায় বা জানালার কাছে গিয়ে আবার চেষ্টা করুন। কাবা দেখতে পেলে সেদিকে মুখ করুন।</string>
+    <string name="qibla_try_again">আবার চেষ্টা করুন</string>
+    <string name="qibla_fix_unavailable">আপনার বর্তমান অবস্থান পড়া যায়নি। লোকেশন চালু করুন, অথবা এখনও সেখানে থাকলে আপনার সংরক্ষিত স্থান, %1$s, ব্যবহার করুন।</string>
+    <string name="qibla_fix_not_allowed">SajdaTime আপনার অবস্থান পড়ার অনুমতি পায়নি। অনুমতি দিতে, সময় স্ক্রিনের ওপরে আপনার স্থানের নাম খুলুন এবং “আমার বর্তমান অবস্থান ব্যবহার করুন” বেছে নিন। অথবা এখনও সেখানে থাকলে আপনার সংরক্ষিত স্থান, %1$s, ব্যবহার করুন।</string>
+    <string name="qibla_use_saved">সংরক্ষিত স্থান ব্যবহার করুন</string>
+    <string name="qibla_legend_sun">সূর্য</string>
+    <string name="qibla_sun_check">ডায়ালের সূর্য আসল সূর্যের সাথে এক রেখায় থাকা উচিত। না থাকলে কম্পাস বা ফোনের ঘড়ি ভুল।</string>
+    <string name="qibla_sun_left">কম্পাস ছাড়া: সূর্যের দিকে মুখ করুন, তারপর প্রায় %1$d° বাঁয়ে ঘুরুন।</string>
+    <string name="qibla_sun_right">কম্পাস ছাড়া: সূর্যের দিকে মুখ করুন, তারপর প্রায় %1$d° ডানে ঘুরুন।</string>
+    <string name="qibla_sun_ahead">কম্পাস ছাড়া: কিবলা সূর্যের দিকে। সূর্যের দিকে মুখ করুন।</string>
+    <string name="qibla_sun_behind">কম্পাস ছাড়া: কিবলা সূর্যের ঠিক বিপরীত দিকে। সূর্যকে পেছনে রেখে দাঁড়ান।</string>
+    <string name="qibla_rasd">%1$s তারিখে %2$s-এ (আপনার সময়) সূর্য ঠিক কাবার ওপরে থাকে। তখন যেখানে সূর্য দেখা যায়, ছায়া কিবলার ঠিক বিপরীত দিকে পড়ে: ফোন ছাড়াই যাচাই করার উপায়।</string>
+    <string name="qibla_at_haram">কাবার দিকে মুখ করুন, অথবা নামাজের কাতার বা কার্পেটের রেখা অনুসরণ করুন, যা কাবার দিকে মুখ করা।</string>
+    <string name="qibla_near_why">কাবার কাছে মোটামুটি অবস্থান ভুল দিক দেখাতে পারে, তাই আপনার অবস্থান যথেষ্ট নির্ভুল না হওয়া পর্যন্ত তীর দেখানো হয় না। নির্ভুল অবস্থান শুধু কিবলার জন্য, আপনার ফোনে ব্যবহার হয় এবং আপনার সঠিক অবস্থান কখনো সংরক্ষণ করা হয় না।</string>
+    <string name="qibla_fix_not_good_near">খোলা জায়গায় বা জানালার কাছে গিয়ে আবার চেষ্টা করুন, অথবা কাবা দেখতে পেলে সেদিকে মুখ করুন।</string>
+    <string name="qibla_finding_fix_near">আরও নির্ভুল অবস্থান নেওয়া হচ্ছে। জানালার কাছে বা খোলা জায়গায় দ্রুত হয়।</string>
+    <string name="qibla_need_precise_near">সঠিক দিকের জন্য নির্ভুল অবস্থানের অনুমতি দিন, অথবা কাবা দেখতে পেলে সেদিকে মুখ করুন।</string>
+    <string name="qibla_near_title">আপনি কাবার কাছে আছেন</string>
+    <string name="qibla_haram_why">কাবার এত কাছে ফোনের অবস্থান দিক দেখানোর জন্য যথেষ্ট নির্ভরযোগ্য নয়, তাই কোনো তীর দেখানো হয় না। এখানে প্রতিটি তলায় কাবা ও নামাজের কাতারই সবচেয়ে নিশ্চিত দিশা। হোটেলের কক্ষে কিবলার চিহ্ন দেখুন বা কর্মীদের জিজ্ঞেস করুন।</string>
+    <string name="qibla_haram_title">আপনি মসজিদুল হারামে বা তার কাছে আছেন</string>
     <string name="qibla_sensor_missing">এই ফোনে কম্পাস নেই, তাই আমরা কোণটি বলতে পারি কিন্তু দিক দেখাতে পারি না।</string>
     <string name="qibla_accuracy_medium">আরও স্থির ফল পেতে ফোনটি 8 সংখ্যার মতো করে নাড়ান।</string>
 
@@ -195,6 +219,8 @@
     <string name="settings_alarm_play_on_silent">সাইলেন্টেও বাজুক</string>
     <string name="settings_alarm_play_on_silent_desc">ফোন সাইলেন্ট বা বিরক্ত করবে না মোডে থাকলেও বাজে। বন্ধ থাকলে: শুধু নোটিফিকেশন ও কাঁপুনি।</string>
     <string name="adhan_builtin">আজান</string>
+    <string name="adhan_madinah">মদিনার আজান</string>
+    <string name="adhan_takbir">আল্লাহু আকবার (সংক্ষিপ্ত)</string>
     <string name="settings_dnd_title">বিরক্ত করবে না মোডে শব্দের অনুমতি দিন</string>
     <string name="settings_dnd_desc">এটি না দিলে, ফোন বিরক্ত করবে না মোডে থাকলে আপনার অ্যালার্ম চুপ থাকে।</string>
 
@@ -246,7 +272,7 @@
     <string name="about_data">ডেটা ও লাইব্রেরি</string>
     <string name="about_data_desc">নামাজের সময় Batoul Apps এর adhan-java (MIT) দিয়ে হিসাব করা হয়। শহর খোঁজায় Open-Meteo geocoding API ব্যবহার হয়, CC BY 4.0 লাইসেন্সে।</string>
     <string name="about_adhan">আজানের রেকর্ডিং</string>
-    <string name="about_adhan_desc">সুন্নি আজান: রেকর্ড করেছেন Adam-synagda, CC0।\nশিয়া আজান: কণ্ঠ দিয়েছেন Saeed Hatamzadeh-Varmazyar, CC BY-SA 4.0।\nদুটিই Wikimedia Commons থেকে। দুটিই এই অ্যাপের জন্য ছোট করা হয়েছে।</string>
+    <string name="about_adhan_desc">সুন্নি আজান: রেকর্ড করেছেন Adam-synagda, CC0।\nশিয়া আজান: কণ্ঠ দিয়েছেন Saeed Hatamzadeh-Varmazyar, CC BY-SA 4.0।\nদুটিই Wikimedia Commons থেকে। দুটিই এই অ্যাপের জন্য ছোট করা হয়েছে।\nমদিনার আজান ও আল্লাহু আকবার: এই অ্যাপের নির্মাতা মসজিদে নববীতে রেকর্ড করেছেন, পরিষ্কার ও ছোট করা হয়েছে।</string>
     <string name="about_adhan_link_source">সুন্নি আজানের উৎস</string>
     <string name="about_adhan_link_shia">শিয়া আজানের উৎস</string>
     <string name="about_adhan_link_licence">CC BY-SA 4.0 লাইসেন্স</string>

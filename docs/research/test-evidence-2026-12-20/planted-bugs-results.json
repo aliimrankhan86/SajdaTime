@@ -1,0 +1,194 @@
+{
+ "M01": {
+  "desc": "Kaaba point moved back to the old one, 105 m west",
+  "file": "core/src/main/java/com/sajdatime/core/QiblaEngine.kt",
+  "change": "longitude = 39.826167)  ->  longitude = 39.8251832)",
+  "caught": true,
+  "failing_tests": [
+   "QiblaGuidanceTest > the 20 Dec field case FAILED",
+   "> Task :core:testDebugUnitTest FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 9
+ },
+ "M02": {
+  "desc": "Trust the phone's 68% accuracy figure as it is (no 2x margin)",
+  "file": "core/src/main/java/com/sajdatime/core/QiblaGuidance.kt",
+  "change": "const val CONFIDENCE_FACTOR = 2.0  ->  const val CONFIDENCE_FACTOR = 1.0",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "QiblaGuidanceTest > the worked numbers in HANDOVER 5_47 FAILED",
+   "QiblaGuidanceTest > near the Kaaba's antipode the same rule applies, because every direction converges there too FAILED",
+   "QiblaGuidanceTest > precise allowed but the fix is poor away from the Haram keeps trying with no hand FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 7
+ },
+ "M03": {
+  "desc": "Worst case measured at 4 points instead of 720, no allowance",
+  "file": "core/src/main/java/com/sajdatime/core/QiblaGuidance.kt",
+  "change": "private const val SAMPLES = 720  ->  private const val SAMPLES = 4",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "QiblaGuidanceTest > near the Kaaba's antipode the same rule applies, because every direction converges there too FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 6
+ },
+ "M04": {
+  "desc": "Allow the hand inside the Haram radius",
+  "file": "core/src/main/java/com/sajdatime/core/QiblaGuidance.kt",
+  "change": "if (d - margin > HARAM_RADIUS_M && worstCaseErrorDegrees  ->  if (worstCaseErrorDegrees",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "QiblaGuidanceTest > inside the Haram radius the hand is never shown, however good the fix claims to be FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 4
+ },
+ "M05": {
+  "desc": "Tolerate 30 degrees of position error instead of 5",
+  "file": "core/src/main/java/com/sajdatime/core/QiblaGuidance.kt",
+  "change": "const val MAX_ERROR_DEGREES = 5.0  ->  const val MAX_ERROR_DEGREES = 30.0",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "QiblaGuidanceTest > the worked numbers in HANDOVER 5_47 FAILED",
+   "QiblaGuidanceTest > precise allowed but the fix is poor away from the Haram keeps trying with no hand FAILED",
+   "QiblaGuidanceTest > in Makkah, approximate location never shows a hand, and asks for precise FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 5
+ },
+ "M06": {
+  "desc": "Smooth the magnet in the phone's frame again (the 1.7.0 lag)",
+  "file": "core/src/main/java/com/sajdatime/core/MagnetWorldField.kt",
+  "change": "val e = rotation[0] * x.toDouble() + rotation[1] * y + rotation[2] * z  ->  val e = x.toDouble()",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "MagnetWorldFieldTest > a chip 15 degrees out is inside the limit and passes FAILED",
+   "MagnetWorldFieldTest > a healthy compass never raises the notice after a turn, at any chip rate FAILED",
+   "MagnetWorldFieldTest > a quick turn does not raise it either FAILED",
+   "MagnetWorldFieldTest > a chip that is really 32 degrees out, as the S23 was on 13 Nov, still raises the notice FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 5
+ },
+ "M07": {
+  "desc": "Loosen the compass cross check from 20 to 40 degrees",
+  "file": "core/src/main/java/com/sajdatime/core/HeadingCrossCheck.kt",
+  "change": "const val ENTER_DEGREES = 20.0  ->  const val ENTER_DEGREES = 40.0",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "MagnetWorldFieldTest > a chip that is really 32 degrees out, as the S23 was on 13 Nov, still raises the notice FAILED",
+   "HeadingCrossCheckTest > the S23 Ultra's 131 against 163 on a still phone is a disagreement FAILED",
+   "HeadingCrossCheckTest > the verdict holds through a turn and clears at the next still agreement, with hysteresis FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 5
+ },
+ "M08": {
+  "desc": "Sun azimuth off by 180 degrees",
+  "file": "core/src/main/java/com/sajdatime/core/SunPosition.kt",
+  "change": "cosD(lat))) + 180.0,  ->  cosD(lat))) + 0.0,",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "SunPositionTest > at Rasd al-Qibla the sun's bearing is the Qibla bearing, so shadows point away from it, far from Makkah FAILED",
+   "SunPositionTest > the azimuth is east in the morning, south at noon in London, west in the evening FAILED",
+   "SunPositionTest > the Rasd shadow check is offered only where it is true and readable FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 5
+ },
+ "M09": {
+  "desc": "Equation of time applied with the wrong sign",
+  "file": "core/src/main/java/com/sajdatime/core/SunPosition.kt",
+  "change": "utcMinutes + eotMinutes + 4  ->  utcMinutes - eotMinutes + 4",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "SunPositionTest > Rasd al-Qibla 2026 falls on the published days, with the sun straight over the Kaaba FAILED",
+   "SunPositionTest > at adhan-java's sunrise and sunset the sun is 0_833 degrees below the horizon, everywhere FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 5
+ },
+ "M10": {
+  "desc": "Rasd al-Qibla offered even where the shadow is 43 degrees off",
+  "file": "core/src/main/java/com/sajdatime/core/SunPosition.kt",
+  "change": "const val RASD_MAX_ERROR_DEGREES = 1.0  ->  const val RASD_MAX_ERROR_DEGREES = 90.0",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "SunPositionTest > the Rasd shadow check is offered only where it is true and readable FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 4
+ },
+ "M11": {
+  "desc": "Left and right swapped in the sun directions",
+  "file": "core/src/main/java/com/sajdatime/core/SunPosition.kt",
+  "change": "else QiblaEngine.relativeTurn(sky.azimuth, qiblaTrueBearing)  ->  else QiblaEngine.relativeTurn(qiblaTrueBearing, sky.azimuth)",
+  "caught": true,
+  "failing_tests": [
+   "> Task :core:testDebugUnitTest FAILED",
+   "SunPositionTest > turning from the sun to the Qibla FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 5
+ },
+ "M12": {
+  "desc": "Point before any fresh fix (blocker never set)",
+  "file": "app/src/main/java/com/sajdatime/app/ui/qibla/QiblaRules.kt",
+  "change": "hasFix || useSaved -> null  ->  true -> null",
+  "caught": true,
+  "failing_tests": [
+   "QiblaRulesTest > nothing points before a fresh fix, unless the person chose the saved place FAILED",
+   "> Task :app:testDebugUnitTest FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 10
+ },
+ "M13": {
+  "desc": "Keep a fix forever (no age limit)",
+  "file": "app/src/main/java/com/sajdatime/app/ui/qibla/QiblaRules.kt",
+  "change": "(new ?: old)?.takeIf { nowElapsedMs - it.atElapsedMs < maxAgeMs }  ->  (new ?: old)",
+  "caught": true,
+  "failing_tests": [
+   "QiblaRulesTest > a fix is kept only while younger than a minute by its own time FAILED",
+   "> Task :app:testDebugUnitTest FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 7
+ },
+ "M14": {
+  "desc": "Save the precise position unrounded",
+  "file": "app/src/main/java/com/sajdatime/app/ui/qibla/QiblaRules.kt",
+  "change": "Coordinates(Math.round(at.latitude / gridDegrees) * gridDegrees, Math.round(at.longitude / gridDegrees) * gridDegrees)  ->  at",
+  "caught": true,
+  "failing_tests": [
+   "QiblaRulesTest > saved positions stay approximate, about 2 km, and prayer-time places barely move FAILED",
+   "> Task :app:testDebugUnitTest FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 7
+ },
+ "M15": {
+  "desc": "Show the hand while still finding the position",
+  "file": "app/src/main/java/com/sajdatime/app/ui/qibla/QiblaRules.kt",
+  "change": "blocker != null || verdict != QiblaGuidance.Verdict.SHOW  ->  verdict != QiblaGuidance.Verdict.SHOW",
+  "caught": true,
+  "failing_tests": [
+   "QiblaRulesTest > the hand shows only with no blocker and a SHOW verdict, in every combination FAILED",
+   "> Task :app:testDebugUnitTest FAILED"
+  ],
+  "compile_errors": [],
+  "seconds": 7
+ }
+}

@@ -98,7 +98,7 @@
 
     <!-- Location sheet -->
     <string name="location_sheet_title">Lokasi Anda</string>
-    <string name="location_sheet_body">Waktu salat dan arah kiblat bergantung pada tempat Anda berada. Perbarui ini setiap kali Anda bepergian.\n\nUntuk melindungi privasi Anda, aplikasi hanya meminta perkiraan posisi Anda, jadi yang muncul bisa nama kota terdekat atau wilayah yang lebih luas, bukan tempat Anda. Itu hanya sedikit mengubah waktu: jarak sekitar 16 km (sepuluh mil) setara kira-kira satu menit. Jika nama itu tampak salah, ketik di mana Anda berada di bawah.</string>
+    <string name="location_sheet_body">Waktu salat dan arah kiblat bergantung pada tempat Anda berada. Perbarui ini setiap kali Anda bepergian.\n\nUntuk melindungi privasi Anda, aplikasi hanya menyimpan perkiraan posisi Anda, tidak pernah lokasi akurat Anda, jadi yang muncul bisa nama kota terdekat atau wilayah yang lebih luas, bukan tempat Anda. Itu hanya sedikit mengubah waktu: jarak sekitar 16 km (sepuluh mil) setara kira-kira satu menit. Jika nama itu tampak salah, ketik di mana Anda berada di bawah.</string>
     <string name="action_use_my_location">Pakai lokasi saya saat ini</string>
     <string name="location_sheet_search_heading">Atau ketik di mana Anda berada</string>
 
@@ -140,7 +140,31 @@
     <string name="qibla_turn_left">Putar ke kiri %1$d°</string>
     <string name="qibla_turn_right">Putar ke kanan %1$d°</string>
     <string name="qibla_no_compass">Hadap %1$d° dari utara sejati</string>
-    <string name="qibla_calibrate">Kompas perlu dikalibrasi. Pegang ponsel Anda dan gerakkan membentuk angka delapan beberapa kali.</string>
+    <string name="qibla_calibrate">Kompas perlu dikalibrasi. Jauhkan ponsel Anda dari magnet dan logam, lalu gerakkan membentuk angka delapan beberapa kali.</string>
+    <string name="qibla_need_precise">Posisi Anda terlalu kasar untuk menunjukkan arah Ka\'bah dari sini. Izinkan lokasi akurat untuk kiblat, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>
+    <string name="qibla_use_precise">Gunakan lokasi akurat</string>
+    <string name="qibla_finding_fix">Mencari posisi Anda…</string>
+    <string name="qibla_finding_saved">Mencari posisi Anda… Atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
+    <string name="qibla_fix_not_good">Posisi Anda belum cukup tepat untuk menunjukkan arah Ka\'bah. Pindahlah ke luar ruangan atau dekat jendela, lalu coba lagi. Jika Anda dapat melihat Ka\'bah, hadaplah ke sana.</string>
+    <string name="qibla_try_again">Coba lagi</string>
+    <string name="qibla_fix_unavailable">Posisi Anda saat ini tidak dapat dibaca. Nyalakan lokasi, atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
+    <string name="qibla_fix_not_allowed">SajdaTime tidak diizinkan membaca lokasi Anda. Untuk mengizinkannya, buka nama tempat Anda di bagian atas layar Waktu, lalu pilih Pakai lokasi saya saat ini. Atau gunakan tempat tersimpan Anda, %1$s, jika Anda masih di sana.</string>
+    <string name="qibla_use_saved">Gunakan tempat tersimpan</string>
+    <string name="qibla_legend_sun">Matahari</string>
+    <string name="qibla_sun_check">Matahari di piringan harus sejajar dengan matahari sebenarnya. Jika tidak, kompas atau jam ponsel meleset.</string>
+    <string name="qibla_sun_left">Tanpa kompas: hadaplah matahari, lalu berputarlah sekitar %1$d° ke kiri.</string>
+    <string name="qibla_sun_right">Tanpa kompas: hadaplah matahari, lalu berputarlah sekitar %1$d° ke kanan.</string>
+    <string name="qibla_sun_ahead">Tanpa kompas: kiblat searah dengan matahari. Hadaplah matahari.</string>
+    <string name="qibla_sun_behind">Tanpa kompas: kiblat tepat berlawanan dengan matahari. Berdirilah membelakangi matahari.</string>
+    <string name="qibla_rasd">Pada %1$s pukul %2$s (waktu Anda) matahari tepat di atas Ka\'bah. Di mana pun matahari terlihat saat itu, bayangan menunjuk tepat berlawanan dengan kiblat: cara memeriksa tanpa ponsel.</string>
+    <string name="qibla_at_haram">Hadaplah Ka\'bah, atau ikuti shaf salat atau garis karpet yang menghadap ke sana.</string>
+    <string name="qibla_near_why">Di dekat Ka\'bah, posisi yang kasar bisa menunjuk arah yang salah, jadi panah tidak ditampilkan sampai posisi Anda cukup tepat. Lokasi akurat hanya dipakai untuk kiblat, di ponsel Anda, dan posisi tepat Anda tidak pernah disimpan.</string>
+    <string name="qibla_fix_not_good_near">Pindahlah ke luar ruangan atau dekat jendela lalu coba lagi, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>
+    <string name="qibla_finding_fix_near">Mencari posisi yang lebih tepat. Lebih cepat di dekat jendela atau di luar ruangan.</string>
+    <string name="qibla_need_precise_near">Izinkan lokasi akurat untuk arah yang tepat, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>
+    <string name="qibla_near_title">Anda dekat dengan Ka\'bah</string>
+    <string name="qibla_haram_why">Sedekat ini dengan Ka\'bah, lokasi ponsel tidak cukup andal untuk menunjukkan arah, jadi panah tidak ditampilkan. Di sini Ka\'bah dan shaf salat adalah petunjuk paling pasti, di setiap lantai. Di kamar hotel, carilah tanda kiblat atau tanyakan kepada petugas.</string>
+    <string name="qibla_haram_title">Anda berada di atau dekat Masjidil Haram</string>
     <string name="qibla_sensor_missing">Ponsel ini tidak punya kompas, jadi kami bisa memberi sudutnya tetapi tidak bisa menunjukkan arahnya.</string>
     <string name="qibla_accuracy_medium">Gerakkan ponsel Anda membentuk angka delapan agar hasilnya lebih stabil.</string>
 
@@ -182,6 +206,8 @@
     <string name="settings_alarm_play_on_silent">Bunyikan saat senyap</string>
     <string name="settings_alarm_play_on_silent_desc">Tetap berbunyi saat ponsel senyap atau mode Jangan Ganggu. Nonaktif: hanya notifikasi dan getar.</string>
     <string name="adhan_builtin">Azan</string>
+    <string name="adhan_madinah">Azan Madinah</string>
+    <string name="adhan_takbir">Allahu Akbar (singkat)</string>
     <string name="settings_dnd_title">Izinkan suara saat Jangan Ganggu</string>
     <string name="settings_dnd_desc">Tanpa ini, alarm Anda tetap senyap saat ponsel dalam mode Jangan Ganggu.</string>
 
@@ -233,7 +259,7 @@
     <string name="about_data">Data dan pustaka</string>
     <string name="about_data_desc">Waktu salat dihitung dengan adhan-java dari Batoul Apps (MIT). Pencarian kota memakai API geocoding Open-Meteo, berlisensi CC BY 4.0.</string>
     <string name="about_adhan">Rekaman azan</string>
-    <string name="about_adhan_desc">Azan Sunni: direkam oleh Adam-synagda, CC0.\nAzan Syiah: dilantunkan oleh Saeed Hatamzadeh-Varmazyar, CC BY-SA 4.0.\nKeduanya melalui Wikimedia Commons. Keduanya dipersingkat untuk aplikasi ini.</string>
+    <string name="about_adhan_desc">Azan Sunni: direkam oleh Adam-synagda, CC0.\nAzan Syiah: dilantunkan oleh Saeed Hatamzadeh-Varmazyar, CC BY-SA 4.0.\nKeduanya melalui Wikimedia Commons. Keduanya dipersingkat untuk aplikasi ini.\nAzan Madinah dan Allahu Akbar: direkam di Masjid Nabawi oleh pembuat aplikasi ini, dibersihkan dan dipersingkat.</string>
     <string name="about_adhan_link_source">Sumber azan Sunni</string>
     <string name="about_adhan_link_shia">Sumber azan Syiah</string>
     <string name="about_adhan_link_licence">Lisensi CC BY-SA 4.0</string>

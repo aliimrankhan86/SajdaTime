@@ -98,7 +98,7 @@
 
     <!-- Location sheet -->
     <string name="location_sheet_title">Konumunuz</string>
-    <string name="location_sheet_body">Namaz vakitleri de kıble de nerede olduğunuza bağlıdır. Yolculuğa çıktığınızda bunu güncelleyin.\n\nGizliliğinizi korumak için uygulama yalnızca yaklaşık konumunuzu ister. Bu yüzden sizin yeriniz yerine yakındaki bir kasabanın ya da daha geniş bölgenin adını gösterebilir. Bu, vakitleri çok az değiştirir: 16 km yaklaşık bir dakikaya denk gelir. Ad size yanlış görünüyorsa nerede olduğunuzu aşağıya yazın.</string>
+    <string name="location_sheet_body">Namaz vakitleri de kıble de nerede olduğunuza bağlıdır. Yolculuğa çıktığınızda bunu güncelleyin.\n\nGizliliğinizi korumak için uygulama yalnızca yaklaşık konumunuzu kaydeder, hassas konumunuzu asla kaydetmez. Bu yüzden sizin yeriniz yerine yakındaki bir kasabanın ya da daha geniş bölgenin adını gösterebilir. Bu, vakitleri çok az değiştirir: 16 km yaklaşık bir dakikaya denk gelir. Ad size yanlış görünüyorsa nerede olduğunuzu aşağıya yazın.</string>
     <string name="action_use_my_location">Şu anki konumumu kullan</string>
     <string name="location_sheet_search_heading">Ya da nerede olduğunuzu yazın</string>
 
@@ -140,7 +140,31 @@
     <string name="qibla_turn_left">Sola dönün: %1$d°</string>
     <string name="qibla_turn_right">Sağa dönün: %1$d°</string>
     <string name="qibla_no_compass">Gerçek kuzeyden %1$d° yöne dönün</string>
-    <string name="qibla_calibrate">Pusulanın ayarlanması gerekiyor. Telefonunuzu tutun ve birkaç kez havada 8 rakamı çizer gibi hareket ettirin.</string>
+    <string name="qibla_calibrate">Pusulanın ayarlanması gerekiyor. Telefonunuzu mıknatıslardan ve metalden uzak tutun ve birkaç kez havada 8 rakamı çizer gibi hareket ettirin.</string>
+    <string name="qibla_need_precise">Konumunuz buradan Kâbe\'nin yönünü göstermek için yeterince hassas değil. Kıble için hassas konuma izin verin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_use_precise">Hassas konumu kullan</string>
+    <string name="qibla_finding_fix">Konumunuz bulunuyor…</string>
+    <string name="qibla_finding_saved">Konumunuz bulunuyor… Ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
+    <string name="qibla_fix_not_good">Konumunuz Kâbe\'nin yönünü göstermek için henüz yeterince hassas değil. Açık havaya ya da pencere yanına geçip yeniden deneyin. Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_try_again">Yeniden dene</string>
+    <string name="qibla_fix_unavailable">Şu anki konumunuz okunamadı. Konumu açın ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
+    <string name="qibla_fix_not_allowed">SajdaTime\'ın konumunuzu okuma izni yok. İzin vermek için Vakitler ekranının üstündeki yer adınızı açın ve Şu anki konumumu kullan seçeneğini seçin. Ya da hâlâ oradaysanız kayıtlı yerinizi, %1$s, kullanın.</string>
+    <string name="qibla_use_saved">Kayıtlı yeri kullan</string>
+    <string name="qibla_legend_sun">Güneş</string>
+    <string name="qibla_sun_check">Kadrandaki güneş gerçek güneşle aynı hizada olmalı. Değilse pusula ya da telefonun saati yanlıştır.</string>
+    <string name="qibla_sun_left">Pusula olmadan: güneşe dönün, sonra yaklaşık %1$d° sola dönün.</string>
+    <string name="qibla_sun_right">Pusula olmadan: güneşe dönün, sonra yaklaşık %1$d° sağa dönün.</string>
+    <string name="qibla_sun_ahead">Pusula olmadan: kıble güneş yönünde. Güneşe dönün.</string>
+    <string name="qibla_sun_behind">Pusula olmadan: kıble güneşin tam tersi yönde. Güneşi arkanıza alın.</string>
+    <string name="qibla_rasd">%1$s, saat %2$s (sizin saatinizle): güneş tam Kâbe\'nin üzerindedir. O anda güneşin göründüğü her yerde gölgeler kıbleye tam ters yönü gösterir: telefon gerektirmeyen bir kontrol.</string>
+    <string name="qibla_at_haram">Kâbe\'ye dönün ya da Kâbe\'ye dönük olan namaz saflarına veya halı çizgilerine uyun.</string>
+    <string name="qibla_near_why">Kâbe\'ye yakınken kaba bir konum yanlış yönü gösterebilir, bu yüzden konumunuz yeterince kesinleşene kadar ok gösterilmez. Hassas konum yalnızca kıble için, telefonunuzda kullanılır ve tam konumunuz asla kaydedilmez.</string>
+    <string name="qibla_fix_not_good_near">Açık havaya ya da pencere yanına geçip yeniden deneyin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_finding_fix_near">Daha kesin bir konum alınıyor. Pencere yanında ya da açık havada daha hızlı olur.</string>
+    <string name="qibla_need_precise_near">Tam yön için hassas konuma izin verin ya da Kâbe\'yi görebiliyorsanız ona dönün.</string>
+    <string name="qibla_near_title">Kâbe\'ye yakınsınız</string>
+    <string name="qibla_haram_why">Kâbe\'ye bu kadar yakınken telefonun konumu yönü göstermek için yeterince güvenilir değildir, bu yüzden ok gösterilmez. Burada her katta en sağlam rehber Kâbe ve namaz saflarıdır. Otel odasında kıble işaretine bakın ya da görevlilere sorun.</string>
+    <string name="qibla_haram_title">Mescid-i Haram\'dasınız ya da ona yakınsınız</string>
     <string name="qibla_sensor_missing">Bu telefonda pusula yok. Bu yüzden size açıyı verebiliriz ama yönü gösteremeyiz.</string>
     <string name="qibla_accuracy_medium">Daha sabit bir sonuç için telefonunuzu 8 çizer gibi hareket ettirin.</string>
 
@@ -182,6 +206,8 @@
     <string name="settings_alarm_play_on_silent">Sessizdeyken de çal</string>
     <string name="settings_alarm_play_on_silent_desc">Telefon sessizde veya Rahatsız Etmeyin modundayken de çalar. Kapalı: yalnızca bildirim ve titreşim.</string>
     <string name="adhan_builtin">Ezan</string>
+    <string name="adhan_madinah">Medine ezanı</string>
+    <string name="adhan_takbir">Allahu Ekber (kısa)</string>
     <string name="settings_dnd_title">Rahatsız Etmeyin modunda sese izin ver</string>
     <string name="settings_dnd_desc">Bu izin olmadan, telefon Rahatsız Etmeyin modundayken alarmınız sessiz kalır.</string>
 
@@ -233,7 +259,7 @@
     <string name="about_data">Veriler ve kütüphaneler</string>
     <string name="about_data_desc">Namaz vakitleri Batoul Apps tarafından geliştirilen adhan-java (MIT) ile hesaplanır. Şehir arama, CC BY 4.0 lisanslı Open-Meteo geocoding API\'sini kullanır.</string>
     <string name="about_adhan">Ezan kayıtları</string>
-    <string name="about_adhan_desc">Sünni ezanı: Adam-synagda kaydı, CC0.\nŞii ezanı: Saeed Hatamzadeh-Varmazyar okudu, CC BY-SA 4.0.\nİkisi de Wikimedia Commons aracılığıyla. İkisi de bu uygulama için kısaltıldı.</string>
+    <string name="about_adhan_desc">Sünni ezanı: Adam-synagda kaydı, CC0.\nŞii ezanı: Saeed Hatamzadeh-Varmazyar okudu, CC BY-SA 4.0.\nİkisi de Wikimedia Commons aracılığıyla. İkisi de bu uygulama için kısaltıldı.\nMedine ezanı ve Allahu Ekber: bu uygulamanın yapımcısı Mescid-i Nebevi\'de kaydetti, temizlendi ve kısaltıldı.</string>
     <string name="about_adhan_link_source">Sünni ezanının kaynağı</string>
     <string name="about_adhan_link_shia">Şii ezanının kaynağı</string>
     <string name="about_adhan_link_licence">CC BY-SA 4.0 lisansı</string>

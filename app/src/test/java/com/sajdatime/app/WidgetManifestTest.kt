@@ -77,6 +77,9 @@ class WidgetManifestTest {
             "android.permission.ACCESS_NOTIFICATION_POLICY",
             // 1.6.0 step 6: the Qibla arrival buzz (Ali, 24 Oct 2026), on the privacy page.
             "android.permission.VIBRATE",
+            // 1.8.3: precise location for the Qibla only, near Makkah (Ali, 20 Dec 2026, HANDOVER 5.47). Must be on the
+            // privacy page, the store listing and Play's Data safety form before release.
+            "android.permission.ACCESS_FINE_LOCATION",
         )
         assertEquals(baseline, declared)
     }

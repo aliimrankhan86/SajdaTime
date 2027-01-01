@@ -178,7 +178,8 @@ class WearSettingsStore(private val context: Context) {
             ?.let { return it to this[Keys.PHONE_CITY].orEmpty() }
         val legacy = Coordinates.orNull(this[Keys.LATITUDE], this[Keys.LONGITUDE]) ?: return null
         val name = this[Keys.CITY].orEmpty()
-        return if (name.isNotBlank() && legacy != QiblaEngine.KAABA) legacy to name else null
+        // Either Makkah point: watches before 1.8.3 stored the old one (QiblaEngine.MAKKAH_FALLBACK, review of fab53b0).
+        return if (name.isNotBlank() && !QiblaEngine.isMakkahPoint(legacy)) legacy to name else null
     }
 
     /** Null, automatic, for an absent or unknown name, so a renamed choice never crashes an update. */

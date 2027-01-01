@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.sajdatime.core.QiblaGuidanceTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:18:30.442Z" hostname="vm" time="0.073">
+  <properties/>
+  <testcase name="the 20 Dec field case" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.0"/>
+  <testcase name="inside the Haram radius the hand is never shown, however good the fix claims to be" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.0"/>
+  <testcase name="far away, approximate location is plenty, and nothing new is asked" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.007"/>
+  <testcase name="the worked numbers in HANDOVER 5_47" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.001"/>
+  <testcase name="near the Kaaba's antipode the same rule applies, because every direction converges there too" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.001"/>
+  <testcase name="precise allowed but the fix is poor away from the Haram keeps trying with no hand" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.001"/>
+  <testcase name="by the Kaaba, or with GPS bouncing off the towers, it says face the Kaaba or follow the rows" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.0"/>
+  <testcase name="in Makkah, approximate location never shows a hand, and asks for precise" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.001"/>
+  <testcase name="a rough fix that only might be at the Haram claims nothing about where you are" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.0"/>
+  <testcase name="in Makkah with a good precise fix the hand comes back, from a few hundred metres out" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.001"/>
+  <testcase name="the worst case is never exceeded, checked point by point" classname="com.sajdatime.core.QiblaGuidanceTest" time="0.06"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

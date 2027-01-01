@@ -162,8 +162,119 @@ and was only confirmed after saving.
 
 ## Full description (max 4000)
 
-The current listing is the 1.8.0 block below. It went to Google with 1.8.1 on 2 Dec 2026 (1.8.1 replaced 1.8.0 in review).
+The live listing is the 1.8.0 block below (it went to Google with 1.8.1 on 2 Dec 2026). The 1.8.3 block replaces it when 1.8.3 is sent.
 Every older listing was removed from this file on 2 Dec 2026 to keep it current; git history holds them.
+
+### 1.8.3 listing (30 Dec 2026): paste with 1.8.3. Until 1.8.3 is live, the 1.8.0 text further down is what Play shows
+
+Ali's rule (HANDOVER 5.38): every feature named, then What's new. Added in 1.8.3: the Madinah adhan (Sunni only) and a short
+Allahu Akbar on the adhan line, with the app's own sound names in every language; a sun line under the Qibla (the sun checks the
+compass, shows the way without it, and Rasd al-Qibla days); the privacy bullet says precise location is used only for the Qibla
+near Makkah, if allowed. "On the dial" is not said: the sun is drawn on the dial only with a working compass, and without one the
+way is a line of text (review, 30 Dec 2026). Every wording change made for room (Ali, 26 Nov 2026: keep every feature, tighten
+wording only), against the 1.8.0 text below:
+- Hijri line: "Hijri date (Islamic calendar) and the year's Islamic dates, Shia dates too, shiftable a day or two".
+- "Fajr ... time left, a changing sky" (no "and"); Islamic midnight line: "the night's last third, which method made your times".
+- "Timetable for today and the next six days ..." became "A 7 day timetable, the month or Ramadan as a PDF, today's times as a
+  picture to share". "Qibla direction:" is kept (search phrase, VISIBILITY-KEYWORDS.md).
+- Alerts: the full stop after "even with the app closed" dropped; "any sound on your phone" became "any phone sound".
+- My prayers: "move to a new phone". Ramadan: "iftar times, countdown, ... Eid al-Fitr and Eid al-Adha greetings"; suhoor reminder
+  "before it ends"; "Monday, Thursday" for "Mondays, Thursdays".
+- Mosque: "13 calculation methods, such as ..." (was "including"); "move it up to 30 minutes" (was "move a prayer").
+- Privacy: "Coordinates never reach the developer or usage counts" (was "Your coordinates never go to the developer or the usage
+  counts"); "Town names come from your phone's place service" (was "Your town's name comes from").
+- Honesty paragraph, same meaning in fewer words: "from the sun's position", "No mosque, scholar or authority supplies them" (the
+  semicolon goes), "One person wrote the app, with help from artificial intelligence, and the app can get things wrong".
+- Library paragraph: "Prayer times come from adhan-java", "open source" (no hyphen), "independent timetables" (was "independent
+  reference timetables"), "no warranty or promise of accuracy", "where being exact matters" (was "matters to you").
+The dua request and "FREE, AND STAYING FREE" are unchanged. Counts by script (Python len, line breaks included): full description
+3991 / 4000, What's new 263 / 500. The other five languages are in [LISTING-LOCALES.md](LISTING-LOCALES.md).
+Translations by Claude, checked by Claude, no native review.
+
+Data safety (Ali presses Submit): Location → Precise location: optional, used only on the device for the Qibla, never sent off
+the phone. Decide collected or not collected with Ali at the Data safety screen (Google: data processed only on the device is
+not "collected"; the §5.47 draft said collected).
+
+What's new:
+
+```
+The Qibla is steadier and more accurate. Close to the Kaaba it asks for precise location, or tells you to face the Kaaba, instead of guessing. The sun checks the compass, or shows the way without it. New sounds: the Madinah adhan (Sunni) and a short Allahu Akbar.
+```
+
+Full description:
+
+```
+SajdaTime gives you prayer times (namaz, salah or salat), adhan alerts, a Qibla compass and a private salah tracker, for Sunni and Shia Muslims, on your phone and Wear OS watch.
+In English, Arabic, Urdu, Bengali, Turkish and Indonesian. Worked out on your phone, no signal needed. No ads, no account.
+
+PRAYER TIMES AND QIBLA
+
+• Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha, time left, a changing sky
+• Optional Duha window (Sunni)
+• Hijri date (Islamic calendar) and the year's Islamic dates, Shia dates too, shiftable a day or two
+• Qibla direction: a true north compass that says which way to turn and buzzes facing the Kaaba
+• The sun checks the compass, or shows the way without it. Rasd al-Qibla days
+• Islamic midnight, the night's last third, which method made your times
+• A 7 day timetable, the month or Ramadan as a PDF, today's times as a picture to share
+
+ALERTS AND ADHAN
+
+• Each prayer: off, a notification, or an alarm loud enough for Fajr, even with the app closed
+• Adhan (azan) for Sunni and Shia, Madinah adhan (Sunni), a short Allahu Akbar or any phone sound. Hear it first
+• A quiet reminder 5 to 30 minutes before a prayer, a silent next prayer notification
+• A bell on each prayer turns its alert on or off
+• Alert check: what your phone is blocking
+• Optional reminders: morning and evening adhkar, Surah Al-Kahf on Fridays
+
+MY PRAYERS
+
+• Private: tick each prayer, see your week as rings and 30 days as a calendar
+• It records, never judges. Optional streak, Pause, move to a new phone
+• Fasts to make up: one count that goes down as you make them up
+• Tasbeeh counter: 33, 99, 100 or no target
+
+RAMADAN AND EID
+
+• Suhoor (sehri) and iftar times, countdown, the fast's length, a Ramadan table, Eid al-Fitr and Eid al-Adha greetings
+• A suhoor reminder 15 to 60 minutes before it ends, on by default in Ramadan
+• Optional reminders the evening before a Sunnah fast: Monday, Thursday, White Days, Ashura, Arafah, Shawwal
+
+WIDGETS AND WEAR OS
+
+• Three widgets: next prayer, today's times, five prayers in a row
+• Wear OS app, tile and Qibla, with your phone or alone
+
+FOR EVERYONE
+
+• Light and dark themes, large text, screen readers
+
+YOUR SCHOOL, YOUR MOSQUE
+
+• Sunni: Hanafi, Shafi'i, Maliki, Hanbali, each with its Asr rule
+• Shia: Jafari / Ithna Ashari, with the correct Maghrib rule
+• 13 calculation methods, such as Muslim World League, ISNA, Umm al-Qura, Karachi, Diyanet and Jafari
+• Your mosque's jama'ah (iqamah) and Jumu'ah times
+• Match your mosque: see each time, move it up to 30 minutes or copy its board
+
+YOUR PRIVACY
+
+• Nothing to buy, no accounts, no login
+• Optional usage counts, off unless you say yes. No crash reports
+• Approximate location while the app is open (precise only for the Qibla near Makkah, if allowed), or type your town. Coordinates never reach the developer or usage counts
+• Town names come from your phone's place service, usually Google. A town you type is looked up online there, or by Open-Meteo
+
+HONEST ABOUT WHAT IT IS
+
+SajdaTime is a helper, not a religious authority. Your phone works these times out from the sun's position using published calculation methods. No mosque, scholar or authority supplies them. One person wrote the app, with help from artificial intelligence, and the app can get things wrong. Where SajdaTime and your mosque disagree, follow your mosque. If a time or a direction ever looks off, or you are unsure, please ask them or someone else qualified to advise you.
+
+Prayer times come from adhan-java by Batoul Apps, a widely used open source library, and are checked against independent timetables before each release. Even so, the app is given free and as it is, with no warranty or promise of accuracy, so where being exact matters, please do not rely on it alone.
+
+FREE, AND STAYING FREE
+
+No paid tier, nothing locked away. SajdaTime is given freely as an ongoing charity for the Ummah.
+
+I ask only one thing in return: please remember me, my family, and my parents in your duas. JazakAllah Kher.
+```
 
 ### 1.8.2 What's new (16 Dec 2026, a design improvement only; the FULL DESCRIPTION IS NOT TOUCHED and stays the 1.8.0 text below)
 

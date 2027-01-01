@@ -60,3 +60,15 @@ Licences were read on the file pages and through the Commons API on **17 October
   (the 2022 original was a different, 3 min 55 s recording) and the page says "own work" by Atcovi
   while the file name names a reciter. The owner asked for one recording that is safe to use, so the
   CC0 one was preferred. (The Shia adhan is a different recording, above.)
+
+## Madinah adhan and the short Allahu Akbar (Sunni, added for 1.8.3, Ali 28 Dec 2026)
+
+| | |
+|---|---|
+| In the app | `res/raw/adhan_madinah.ogg` "Madinah adhan", `res/raw/adhan_takbir.ogg` "Allahu Akbar (short)". Madinah adhan: Sunni users only. Allahu Akbar (short): both schools (Ali, 28 Dec 2026: the words open both adhans) |
+| Source | Ali's own video at Masjid an-Nabawi, Isha, 28 Dec 2026, Samsung S23 Ultra. Ali keeps the untouched audio track privately, off GitHub (removed from the repository on 1 Jan 2027: it is his own recording and was never checked for other people's voices) |
+| Rights | Ali owns the recording. The voice is the Haram muezzin's live call. The 3 Nov 2026 permission email to the muezzin agency is unanswered. Ali decided on 28 Dec 2026 to include it anyway, knowing this. Credited in About as recorded at Masjid an-Nabawi by the app's maker. Remove both files if the agency or the muezzin asks. |
+| Words | 12 lines found (Sunni adhan, no Fajr line). Line 1 was cut off at the start of the recording, so it is rebuilt from the same muezzin's closing "Allahu Akbar, Allahu Akbar" (right words and voice, not his opening melody). Lines matched by count and length, confirmed by Ali's ear before Merge. |
+| Method | Left channel only; high pass 120 Hz, low pass 8 kHz, afftdn nr=10 nf=-40 gs=8 with a noise sample from 7.8 to 11.4 s; lines joined with 0.5 s room tone; rubberband 1.8x, pitch kept; compressor, +16 dB, limiter -2 dB; Opus 64 kbps mono 48 kHz. Reviewed by Fable. Full detail: `docs/research/2026-12-28-adhan-madinah/README.md` |
+| Full | 110.6 s, -10.6 LUFS, peak -1.3 dBFS, 925,427 bytes, SHA-256 `d9f6f146d5c6322192556cd656c936e5294bf76ca21328d00940f311d47d9ccf` |
+| Takbir | line 2 alone ("Allahu Akbar, Allahu Akbar"), 1.8x, 9.3 s, 79,375 bytes, SHA-256 `36574247d5b5f6900dbb292e36594923c28af36304a30866bc0d7e1ec5ee3c27` |

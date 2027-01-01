@@ -35,6 +35,7 @@
     <string name="wear_madhab_hanbali">الحنبلي</string>
     <string name="wear_madhab_note">يتغيّر العصر فقط، ويتأخر عند الحنفية.</string>
     <string name="wear_qibla_needs_location">حدّد موقعك لتجد القبلة</string>
+    <string name="wear_qibla_near_makkah">الساعة قريبة جدًا من مكة لتحديد الاتجاه. استخدم القبلة في هاتفك، أو توجّه إلى الكعبة إن كنت تراها.</string>
     <string name="wear_qibla_facing">باتجاه الكعبة</string>
     <string name="wear_qibla_calibrate">حرّك ساعتك على شكل الرقم 8.</string>
     <string name="wear_qibla_bearing">%1$d°</string>

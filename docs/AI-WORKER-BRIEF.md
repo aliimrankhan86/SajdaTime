@@ -142,7 +142,7 @@ never `installDebug` (it would delete his Play copy).
   `compact = true`. A file with a new button must be added to the DESIGN_SYSTEM §4.1 inventory or the build fails.
   No two icon buttons side by side. Every dismissable dialog has a close X.
 - **Colours:** Material 3 roles from the theme (`MaterialTheme.colorScheme.*`). Never a hex colour in a composable.
-- **Touch targets** at least 48dp. Text must scale (check at 2x font size).
+- **Touch targets** at least 48dp. Text must scale with the phone's setting (a quick look at 1.3 is enough; 2.0 is not checked, Ali 24 Dec 2026).
 - **Right to left:** use start and end, never left and right. Arabic and Urdu must mirror correctly.
 - **Languages:** anything that names a language or formats for one goes through `AppLocale` (`AppLocale.wrap` at the
   moment of use), because the user can pick a language in the app that differs from the phone's.

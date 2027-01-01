@@ -659,7 +659,11 @@ class SettingsRepository(private val context: Context) {
     }
 
     private companion object {
-        /** The Kaaba. Used only when no real location can be established. */
+        /**
+         * Makkah, used only when no real location can be established. Deliberately the OLD point (QiblaEngine.MAKKAH_FALLBACK),
+         * not the corrected Kaaba: the live watch 1003 recognises the phone's fallback by these exact numbers (review of
+         * fab53b0, 30 Dec 2026). The Qibla screen never points from it (usingDefaultLocation), so its 105 m is harmless.
+         */
         const val DEFAULT_LATITUDE = 21.4224779
         const val DEFAULT_LONGITUDE = 39.8251832
         const val DEFAULT_CITY = "Makkah"

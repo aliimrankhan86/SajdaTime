@@ -1,0 +1,602 @@
+package com.sajdatime.app
+
+import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.sajdatime.app.ui.SajdaViewModel
+import com.sajdatime.app.ui.qibla.QiblaRules
+import com.sajdatime.core.Coordinates
+import com.sajdatime.core.QiblaEngine
+import com.sajdatime.core.QiblaGuidance
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.concurrent.thread
+import kotlin.math.abs
+
+/**
+ * Everyday use on the real app (Ali, 30 Dec 2026: "who's gonna hold the app and wait 30 seconds"; HANDOVER 5.47, "Everyday
+ * use"), the four emulator checks he asked for the same day: London points at once, the Ajyad hotel's second opening points
+ * within 3 s, a jump from Madinah to Makkah shows no arrow until a fresh reading, and nothing is said in the first 3 s.
+ *
+ * The real MainActivity, its view model and Android's own location service, fed through test providers, and the screen read
+ * as Compose's own semantics, the words TalkBack reads, ten times a second (a UI dump from the computer takes 2.5 s, too slow for
+ * "within 3 s"). An arrow
+ * is the turn line ("Turn right 23°", "You are now facing the Kaaba"), which is drawn only with the hand; the place it points
+ * from is worked out from that line and "Facing N°".
+ *
+ * On an emulator it sets mock locations. And the compass checks the magnetic field against the one expected at the saved
+ * place, which only the emulator console can set, so run it through `tools/qibla-motion-check.sh` (PARTS=everyday), which
+ * sets the field and the location permission for each test and says which field it set (`-e everydayField`). In a plain
+ * run of the whole suite each test is skipped: with the wrong field the calibration notice would fail it, and its test
+ * places would be left as the saved place for the tests after it (the full run of 30 Dec 2026 hit both).
+ *
+ * A real phone too, asked for by name (`-e realPhone true -e everydayField makkah`, 31 Dec 2026: Ali asked for the Makkah
+ * cases on his S23, where Android's real location cache answers, not the emulator's). Its magnet feels the field where it
+ * really is, so the compass rightly asks for calibrating and no hand is drawn: there "an arrow" is the place the screen
+ * would point from, the same QiblaRules decision the screen takes before it looks at the compass (QiblaScreen, withheld).
+ * Before a phone run read HANDOVER §5.47, "Real phone, near Makkah": removing the test providers leaves the fake place as
+ * the phone's passive and fused last location, which the live app reads for its saved place (lesson 216), and the phone's
+ * clock may follow the fake place.
+ */
+@RunWith(AndroidJUnit4::class)
+class QiblaEverydayDeviceTest {
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private lateinit var scenario: ActivityScenario<MainActivity>
+    private var putRotationBack: () -> Unit = {}
+
+    /** Where the test providers say the phone is: latitude, longitude, GPS and network accuracy in metres. */
+    @Volatile private var here = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+    @Volatile private var feeding = true
+    /** No readings, as a GPS gives none when nothing asks: Android's last known position then ages. */
+    @Volatile private var paused = false
+    private var feeder: Thread? = null
+
+    private val london = Coordinates(51.5074, -0.1278)
+    private val madinah = Coordinates(24.4672, 39.6111)
+    private val ajyad = Coordinates(21.4155, 39.8320) // the hotel point in QiblaRulesTest, about 970 m from the Kaaba
+
+    private fun fieldSetFor(place: String) = assumeTrue(
+        "run by tools/qibla-motion-check.sh PARTS=everyday, which sets the $place field",
+        InstrumentationRegistry.getArguments().getString("everydayField") == place,
+    )
+
+    private val realPhone = InstrumentationRegistry.getArguments().getString("realPhone") == "true"
+
+    /** Only on an emulator run by the script, or a real phone asked for by name: otherwise every test is skipped and nothing is touched. */
+    private val runs = (Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish" || realPhone) &&
+        InstrumentationRegistry.getArguments().getString("everydayField") != null
+
+    /**
+     * On a real phone Google's fused location holds where the phone really is, and the app reads its last position
+     * (LocationRepository.qiblaFix), so it is given the test place too.
+     */
+    private val providerNames = if (realPhone) listOf("gps", "network", "fused") else listOf("gps", "network")
+
+    @Before
+    fun providers() {
+        assumeTrue("emulator only, run by tools/qibla-motion-check.sh PARTS=everyday (it sets mock locations), or -e realPhone true", runs)
+        DeviceSupport.shell("appops set 2000 android:mock_location allow")
+        for (p in providerNames) {
+            val said = DeviceSupport.shell("cmd location providers add-test-provider $p") +
+                DeviceSupport.shell("cmd location providers set-test-provider-enabled $p true")
+            // A refused provider would keep answering with where the phone really is (review, 31 Dec 2026).
+            if (realPhone) assertTrue("the phone refused the $p test provider: $said", said.isBlank())
+        }
+        putRotationBack = DeviceSupport.holdUpright()
+    }
+
+    @After
+    fun putBack() {
+        if (!runs) return
+        feeding = false
+        try {
+            feeder?.join(3_000)
+            if (::scenario.isInitialized) scenario.close()
+            putRotationBack()
+        } finally {
+            // The device's own location again, whatever failed above: on a real phone every app reads these providers, and
+            // on the emulator later tests (QiblaSensorDeviceTest) would read a test place.
+            for (p in providerNames) DeviceSupport.shell("cmd location providers remove-test-provider $p")
+            // As a phone has it unless a developer allowed mock locations to the shell (Ali's S23: default, deny).
+            if (realPhone) DeviceSupport.shell("appops set 2000 android:mock_location default")
+        }
+    }
+
+    /** A reading a second from each provider, as a GPS gives them, for as long as the test runs. */
+    private fun feed(at: Coordinates, gpsM: Double, networkM: Double) {
+        here = doubleArrayOf(at.latitude, at.longitude, gpsM, networkM)
+        if (feeder != null) return
+        feeder = thread(isDaemon = true) {
+            while (feeding) {
+                if (paused) {
+                    Thread.sleep(200)
+                    continue
+                }
+                val (lat, lon, gps, net) = here.toList()
+                // No GPS accuracy given: no GPS reading, as indoors.
+                if (!gps.isNaN()) DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
+                DeviceSupport.shell("cmd location providers set-test-provider-location network --location $lat,$lon --accuracy $net")
+                if (realPhone) {
+                    DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${if (gps.isNaN()) net else minOf(gps, net)}")
+                }
+                Thread.sleep(1_000)
+            }
+        }
+        Thread.sleep(3_000) // Android has a last known position from both before the app asks
+    }
+
+    private fun report(message: String) {
+        instrumentation.sendStatus(2, Bundle().apply { putString("stream", "\neveryday: $message\n") })
+    }
+
+    private lateinit var activity: MainActivity
+    private lateinit var viewModel: SajdaViewModel
+
+    /** Read from any thread: the state is a StateFlow. */
+    private fun model(): SajdaViewModel = viewModel
+
+    private fun text(id: Int, vararg args: Any) = instrumentation.targetContext.getString(id, *args)
+
+    private fun waitUntil(what: String, millis: Long, done: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + millis
+        while (!done()) {
+            assertTrue("waited ${millis / 1000} s for $what", SystemClock.elapsedRealtime() < end)
+            Thread.sleep(100)
+        }
+    }
+
+    /**
+     * Every Compose semantics node on screen, read in the app's own process on its main thread: a few milliseconds, where
+     * walking the accessibility tree took about a second a time while the dial was turning (first run, 30 Dec 2026). Queued
+     * behind the app's own work, not after it falls idle (ActivityScenario.onActivity waits for idle, which a dial redrawn
+     * with every compass reading seldom is): a main thread that really stops still shows here as a long gap.
+     */
+    private fun <T> onSemantics(read: (List<SemanticsNode>) -> T): T {
+        var result: T? = null
+        instrumentation.runOnMainSync {
+            val found = mutableListOf<SemanticsNode>()
+            fun walk(node: SemanticsNode) {
+                found += node
+                node.children.forEach(::walk)
+            }
+            fun views(v: View): List<View> = if (v is ViewGroup) listOf(v) + (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else listOf(v)
+            views(activity.window.decorView).filterIsInstance<ViewRootForTest>().forEach { walk(it.semanticsOwner.unmergedRootSemanticsNode) }
+            result = read(found)
+        }
+        @Suppress("UNCHECKED_CAST")
+        return result as T
+    }
+
+    private fun texts(): List<String> = onSemantics { nodes ->
+        nodes.flatMap { n ->
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        }
+    }
+
+    /** Taps a tab by its label, as a finger would: the click of the node that carries it. */
+    private fun tap(label: Int) = waitUntil("the ${text(label)} tab", 10_000) {
+        onSemantics { nodes ->
+            var tab = nodes.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text(label) } }
+            while (tab != null && tab.config.getOrNull(SemanticsActions.OnClick) == null) tab = tab.parent
+            tab?.config?.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+        }
+    }
+
+    /** Started afresh: a new activity and view model, so nothing from an earlier opening is in memory. */
+    private fun launchAt(place: Coordinates) {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity {
+            activity = it
+            viewModel = ViewModelProvider(it)[SajdaViewModel::class.java]
+        }
+        waitUntil("the app to load", 15_000) { !model().state.value.loading }
+        // The saved place follows the phone when the app comes to the front; the compass checks its field against it.
+        waitUntil("the saved place to be ${place.latitude}, ${place.longitude}", 20_000) {
+            val saved = model().state.value.settings.coordinates ?: return@waitUntil false
+            val metres = FloatArray(1)
+            android.location.Location.distanceBetween(saved.latitude, saved.longitude, place.latitude, place.longitude, metres)
+            metres[0] < 5_000f // saved on a 2 km grid (LocationRepository.keptApproximate)
+        }
+    }
+
+    // ---- reading the screen ----------------------------------------------------------------------------------------------
+
+    /** Every text a notice on the Qibla screen can show (QiblaLocated), up to the first placeholder. */
+    private val noticeWords by lazy {
+        listOf(
+            R.string.qibla_finding_fix, R.string.qibla_finding_fix_near, R.string.qibla_calibrate, R.string.qibla_fix_not_good,
+            R.string.qibla_fix_not_good_near, R.string.qibla_fix_unavailable,
+            // Added on the release branch the same day; by name, so this test builds on either side of that merge.
+            instrumentation.targetContext.resources.getIdentifier("qibla_fix_not_allowed", "string", instrumentation.targetContext.packageName),
+            R.string.qibla_need_precise, R.string.qibla_need_precise_near, R.string.qibla_near_title, R.string.qibla_near_why,
+            R.string.qibla_haram_title, R.string.qibla_haram_why, R.string.qibla_at_haram, R.string.qibla_try_again,
+            R.string.qibla_use_saved, R.string.qibla_use_precise, R.string.qibla_sensor_missing,
+        // On a real phone the calibration notice is the right answer to its own magnet, not a notice about the test place.
+        ).filter { it != 0 && !(realPhone && it == R.string.qibla_calibrate) }.map { instrumentation.targetContext.resources.getString(it).substringBefore('%').trim() }
+    }
+
+    private fun notices(on: List<String>) = on.filter { t -> noticeWords.any { it.isNotEmpty() && t.startsWith(it) } }
+
+    private fun pattern(id: Int) = Regex(
+        instrumentation.targetContext.resources.getString(id).split("%1\$d").joinToString("(\\d+)") { Regex.escape(it) },
+    )
+    private val facingNow by lazy { pattern(R.string.qibla_heading_now) }
+    private val turnRight by lazy { pattern(R.string.qibla_turn_right) }
+    private val turnLeft by lazy { pattern(R.string.qibla_turn_left) }
+
+    /** The bearing the arrow points along, from the turn line and "Facing N°"; null when there is no arrow. */
+    private fun arrowBearing(on: List<String>): Int? {
+        val heading = on.firstNotNullOfOrNull { facingNow.matchEntire(it) }?.groupValues?.get(1)?.toInt() ?: return null
+        val turn = on.firstNotNullOfOrNull { t ->
+            turnRight.matchEntire(t)?.let { it.groupValues[1].toInt() }
+                ?: turnLeft.matchEntire(t)?.let { -it.groupValues[1].toInt() }
+                ?: if (t == text(R.string.qibla_facing)) 0 else null
+        } ?: return null
+        return Math.floorMod(heading + turn, 360)
+    }
+
+    private fun bearingFrom(place: Coordinates) = QiblaEngine.wholeDegrees(QiblaEngine.bearingToKaaba(place))
+
+    private fun apart(a: Int, b: Int) = abs(Math.floorMod(a - b + 180, 360) - 180)
+
+    /**
+     * One reading of the screen, with what the view model held at that moment, to explain any wait. [pointsAlong]: the
+     * bearing from the place the screen would point from, or null when it withholds the arrow (QiblaScreen: the same fix,
+     * verdict and blocker), whatever the compass says.
+     */
+    private class Seen(val atMs: Long, val texts: List<String>, val haveFix: Boolean, val compass: String, val pointsAlong: Int?)
+
+    /** The arrow's bearing in [s]: the drawn one on the emulator, the place the screen would point from on a real phone. */
+    private fun arrowAlong(s: Seen): Int? = if (realPhone) s.pointsAlong else arrowBearing(s.texts)
+
+    /**
+     * One reading of the screen and the view model, [t0] being when the watch began. On a real phone an arrow here is the
+     * view model's decision, not the drawing: it does not prove the Qibla screen is composed, and it ages the reading at
+     * this moment where the screen ages it at its last tick, up to a second earlier.
+     */
+    private fun look(t0: Long): Seen {
+        val state = model().state.value
+        val now = SystemClock.elapsedRealtime()
+        val fix = QiblaRules.usable(state.qiblaFix, now)
+        val blocker = QiblaRules.blocker(fix != null, state.qiblaUseSaved, state.qiblaFixStatus, state.qiblaSearchFailed)
+        // The screen asks for a place first when it has none of its own (QiblaScreen: qibla == null or the default place).
+        val along = (fix?.coordinates ?: state.settings.coordinates)
+            ?.takeUnless { state.qiblaBearing == null || state.settings.usingDefaultLocation }
+            ?.takeUnless { QiblaRules.withheld(blocker, QiblaGuidance.verdict(it, fix?.accuracyM, fix?.precise == true, state.precisePermission)) }
+            ?.let(::bearingFrom)
+        return Seen(now - t0, texts(), state.qiblaFix != null, state.compassAccuracy.name, along)
+    }
+
+    /** Opens the Qibla tab and reads the screen every 100 ms for [forMs], from the moment of the tap. */
+    private fun openQiblaAndWatch(forMs: Long): List<Seen> {
+        tap(R.string.nav_qibla)
+        return openWatchFor(forMs)
+    }
+
+    /** When the first arrow along [bearing] (within 3°) was on screen, in ms after the tap; null if never. */
+    private fun firstArrow(seen: List<Seen>, bearing: Int) =
+        seen.firstOrNull { s -> arrowAlong(s)?.let { apart(it, bearing) <= 3 } == true }?.atMs
+
+    /** When the view model first held a reading and the compass first reported each accuracy, for the report. */
+    private fun timeline(seen: List<Seen>) =
+        "reading in hand at ${seen.firstOrNull { it.haveFix }?.atMs ?: "never"} ms, compass " +
+            seen.distinctBy { it.compass }.joinToString { "${it.compass} at ${it.atMs} ms" }
+
+    /** Nothing said in the first 3 s: every sample before then without a notice. */
+    private fun assertQuietFirst(seen: List<Seen>, where: String) {
+        val early = seen.filter { it.atMs < 3_000 }
+        val said = early.firstOrNull { notices(it.texts).isNotEmpty() }
+        report("$where: ${early.size} readings of the screen in the first 3 s, ${if (said == null) "no notice" else "notice at ${said.atMs} ms: ${notices(said.texts)}"}")
+        assertTrue("$where: said ${said?.let { notices(it.texts) }} at ${said?.atMs} ms", said == null)
+        assertTrue("$where: the screen was read only ${early.size} times in 3 s", early.size >= 10)
+    }
+
+    // ---- the four checks -------------------------------------------------------------------------------------------------
+
+    /** Approximate location only, as far from Makkah (the script revokes precise first): the arrow at once, twice. */
+    @Test
+    fun londonPointsAtOnce() {
+        fieldSetFor("london")
+        feed(london, 30.0, 30.0)
+        launchAt(london)
+        val first = openQiblaAndWatch(5_000)
+        val at = firstArrow(first, bearingFrom(london))
+        report("London, first opening after a fresh start: arrow at ${at ?: "never"} ms; ${timeline(first)}")
+        assertQuietFirst(first, "London, first opening")
+        assertTrue("London: an arrow within 3 s of opening, first at $at ms", at != null && at <= 3_000)
+
+        tap(R.string.nav_times)
+        Thread.sleep(10_000)
+        val second = openQiblaAndWatch(5_000)
+        val again = firstArrow(second, bearingFrom(london))
+        report("London, second opening 10 s later: arrow at ${again ?: "never"} ms; ${timeline(second)}")
+        assertQuietFirst(second, "London, second opening")
+        assertTrue("London, second opening: an arrow within 3 s, first at $again ms", again != null && again <= 3_000)
+    }
+
+    /**
+     * The Ajyad hotel, precise location allowed. The first opening points from a good reading. The second, after the first
+     * reading has aged past use, gets readings of 15 m. Within 5 km of the Kaaba a reading keeps twice its claim even when it
+     * agrees with the last trusted one (QiblaRules.amongTowers, review of fab53b0: 25 m readings, 50 m doubled, no longer
+     * point here, where about 42 m is the limit), so the 15 m readings count as 30 m and must stay so.
+     */
+    @Test
+    fun ajyadSecondOpeningPointsWithinThreeSeconds() {
+        fieldSetFor("makkah")
+        feed(ajyad, 8.0, 30.0)
+        launchAt(ajyad)
+        val first = openQiblaAndWatch(30_000)
+        val at = firstArrow(first, bearingFrom(ajyad))
+        report("Ajyad, first opening: arrow at ${at ?: "never"} ms; ${timeline(first)}")
+        assertTrue("Ajyad, first opening: an arrow within 30 s", at != null)
+
+        // Away for 30 s with no readings, as on a real phone where nothing keeps the GPS on: the reading in memory and the
+        // phone's last known one have both aged past use (QiblaRules.aged: 2 m/s), so the second opening must ask anew.
+        tap(R.string.nav_times)
+        paused = true
+        feed(ajyad, 15.0, 15.0)
+        Thread.sleep(30_000)
+        paused = false
+        val second = openQiblaAndWatch(8_000)
+        val again = firstArrow(second, bearingFrom(ajyad))
+        val claim = model().state.value.qiblaFix?.accuracyM
+        report("Ajyad, second opening 30 s later, readings of 15 m: arrow at ${again ?: "never"} ms, reading in hand claims $claim m; ${timeline(second)}")
+        assertQuietFirst(second, "Ajyad, second opening")
+        assertTrue("Ajyad, second opening: an arrow within 3 s, first at $again ms", again != null && again <= 3_000)
+        assertEquals("within 5 km the 15 m reading keeps twice its claim, anchor or not", 30.0, claim!!, 0.5)
+    }
+
+    /**
+     * Final review, 30 Dec 2026: near Makkah the reading is dropped when the screen closes, but Android's last known GPS
+     * position still holds it. 3 km south of the Kaaba, closed for 40 s with no new readings (a taxi ride), the reopened
+     * screen must not point from that cached reading: no arrow until a fresh one comes.
+     */
+    @Test
+    fun nearMakkahAClosedScreenDoesNotPointFromTheCachedReading() {
+        fieldSetFor("makkah")
+        val south3km = Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        feed(south3km, 10.0, 30.0)
+        launchAt(south3km)
+        val first = openQiblaAndWatch(30_000)
+        assertTrue("3 km: an arrow on the first opening", firstArrow(first, bearingFrom(south3km)) != null)
+        // Paused before the close, so no reading lands after it (one in flight would be newer than the close, and rightly used).
+        paused = true
+        Thread.sleep(3_000)
+        tap(R.string.nav_times)
+        Thread.sleep(40_000)
+        val again = openQiblaAndWatch(8_000)
+        val arrow = again.firstOrNull { s -> arrowAlong(s) != null }
+        report("3 km, reopened after 40 s closed with no new readings: ${if (arrow == null) "no arrow" else "an arrow at ${arrow.atMs} ms"}; ${timeline(again)}")
+        paused = false
+        assertTrue("an arrow from the cached, dropped reading at ${arrow?.atMs} ms: ${arrow?.texts}", arrow == null)
+        // Not a hollow pass: with fresh readings again the arrow comes back, so the compass and the screen were ready.
+        val fresh = openWatchFor(20_000)
+        assertTrue("3 km: an arrow once fresh readings come again", firstArrow(fresh, bearingFrom(south3km)) != null)
+    }
+
+    /**
+     * The same after the app was swiped away or killed (final review, 30 Dec 2026, QiblaRules: nothing near Makkah from
+     * before the app's start): 3 km south of the Kaaba, the phone's cache holds a good reading taken before this start, and
+     * nothing newer comes. A new activity and view model, as after a new process, must not point from it.
+     */
+    @Test
+    fun nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt() {
+        fieldSetFor("makkah")
+        val south3km = Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        feed(south3km, 10.0, 30.0)
+        launchAt(south3km) // the saved place follows, so the second start need not wait for it
+        scenario.close()
+        paused = true
+        Thread.sleep(3_000) // a feeder pass in flight lands first: on a real phone each of its shell commands takes a moment
+        launchAt(south3km)
+        val seen = openQiblaAndWatch(8_000)
+        val arrow = seen.firstOrNull { s -> arrowAlong(s) != null }
+        report("3 km, a new start with only a reading from before it: ${if (arrow == null) "no arrow" else "an arrow at ${arrow.atMs} ms"}; ${timeline(seen)}")
+        paused = false
+        assertTrue("an arrow from a reading taken before the start at ${arrow?.atMs} ms: ${arrow?.texts}", arrow == null)
+        val fresh = openWatchFor(20_000)
+        assertTrue("3 km: an arrow once fresh readings come", firstArrow(fresh, bearingFrom(south3km)) != null)
+    }
+
+    /**
+     * Ali, 31 Dec 2026: the app already open with the Qibla screen closed, another app's GPS reading taken 40 s ago in a taxi,
+     * then the Qibla screen opened, 3 km south of the Kaaba. The reading is newer than the app's start and than any drop,
+     * so only the opening's own time can refuse it (SajdaViewModel.qiblaOpenedAt): no arrow until a fresh reading.
+     */
+    @Test
+    fun nearMakkahAReadingFromBeforeTheOpeningIsNotUsed() {
+        fieldSetFor("makkah")
+        val south3km = Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        feed(south3km, 10.0, 30.0)
+        launchAt(south3km) // open on Times; the readings keep coming, as another app's would
+        Thread.sleep(3_000)
+        paused = true
+        Thread.sleep(40_000)
+        val seen = openQiblaAndWatch(8_000)
+        val arrow = seen.firstOrNull { s -> arrowAlong(s) != null }
+        report("3 km, Qibla opened with only a reading from 40 s before the opening: ${if (arrow == null) "no arrow" else "an arrow at ${arrow.atMs} ms"}; ${timeline(seen)}")
+        paused = false
+        assertTrue("an arrow from a reading taken before the opening at ${arrow?.atMs} ms: ${arrow?.texts}", arrow == null)
+        val fresh = openWatchFor(20_000)
+        assertTrue("3 km: an arrow once fresh readings come", firstArrow(fresh, bearingFrom(south3km)) != null)
+    }
+
+    /**
+     * Ali, 31 Dec 2026: "a steady arrow or the notice, never a flash". At the Ajyad hotel GPS claims of 10, 15 and 18 m
+     * point and stay (a 3 s lead near Makkah, judged the same by the search and the screen, QiblaRules.usable and holds);
+     * 25 m never points and the notice shows. A GPS reading every second, the screen read every 100 ms for 20 s each, and
+     * the main thread must keep answering throughout.
+     */
+    @Test
+    fun ajyadClaimsPointSteadilyOrGiveTheNotice() {
+        fieldSetFor("makkah")
+        for ((claim, points) in listOf(10.0 to true, 15.0 to true, 18.0 to true, 25.0 to false)) {
+            feed(ajyad, claim, 60.0)
+            launchAt(ajyad)
+            val seen = openQiblaAndWatch(20_000)
+            val worstGap = seen.zipWithNext { a, b -> b.atMs - a.atMs }.maxOrNull() ?: 0L
+            val first = seen.indexOfFirst { arrowAlong(it) != null }
+            val breaks = if (first < 0) 0 else seen.drop(first).count { arrowAlong(it) == null }
+            report("Ajyad, GPS claims of $claim m: arrow first at ${seen.getOrNull(first)?.atMs ?: "never"} ms, $breaks reads " +
+                "without it after that, longest gap between reads $worstGap ms; ${timeline(seen)}")
+            assertTrue("$claim m: the screen stopped answering for $worstGap ms", worstGap <= 700)
+            if (points) {
+                assertTrue("$claim m: an arrow within 5 s, first at ${seen.getOrNull(first)?.atMs} ms", first >= 0 && seen[first].atMs <= 5_000)
+                assertEquals("$claim m: reads without the arrow after it showed (a flash)", 0, breaks)
+            } else {
+                assertTrue("$claim m: an arrow at ${seen.getOrNull(first)?.atMs} ms", first < 0)
+                assertTrue("$claim m: the notice at the end: ${seen.last().texts}", notices(seen.last().texts).isNotEmpty())
+            }
+            tap(R.string.nav_times)
+            scenario.close()
+        }
+    }
+
+    /**
+     * Madinah, then Makkah. A phone cannot cover the 340 km in seconds, and the rule ages a kept reading at airliner speed
+     * (250 m/s after a minute), so the jump here is given the time it takes the Madinah reading to age past use (about two
+     * minutes there; a train takes two and a half hours). Every arrow after the jump must point from Makkah, never from Madinah.
+     * First, for the record only: what an instant jump (impossible on a real phone) shows while the screen stays open.
+     */
+    @Test
+    fun madinahToMakkahShowsNoArrowUntilAFreshReading() {
+        fieldSetFor("makkah")
+        feed(madinah, 8.0, 30.0)
+        launchAt(madinah)
+        val fromMadinah = bearingFrom(madinah)
+        val fromAjyad = bearingFrom(ajyad)
+        val start = openQiblaAndWatch(15_000)
+        assertTrue("Madinah: an arrow from Madinah within 15 s", firstArrow(start, fromMadinah) != null)
+
+        feed(ajyad, 8.0, 30.0)
+        val t0 = SystemClock.elapsedRealtime()
+        var stillMadinah = 0L
+        while (SystemClock.elapsedRealtime() - t0 < 15_000) {
+            if (arrowAlong(look(t0))?.let { apart(it, fromMadinah) <= 3 } == true) stillMadinah = SystemClock.elapsedRealtime() - t0
+            Thread.sleep(200)
+        }
+        report("INFO, an instant jump with the screen open (not possible on a phone): the Madinah arrow was still shown " +
+            "${stillMadinah / 1000.0} s after it, by design (Madinah is beyond QiblaRules.MOVE_CHECK_RADIUS_M, so nothing more is read while the reading in hand holds; it is renewed " +
+            "8 s before its age stops it, about 2 minutes after it was taken)")
+
+        tap(R.string.nav_times)
+        Thread.sleep(130_000)
+        val after = openQiblaAndWatch(10_000)
+        val wrong = after.firstOrNull { s -> arrowAlong(s)?.let { apart(it, fromAjyad) > 3 } == true }
+        val right = firstArrow(after, fromAjyad)
+        report("Madinah to Makkah, reopened after 130 s: arrow from Makkah at ${right ?: "never"} ms; " +
+            "arrows from anywhere else: ${if (wrong == null) "none" else "at ${wrong.atMs} ms, along ${arrowAlong(wrong)}°"}")
+        assertTrue("an arrow not from Makkah at ${wrong?.atMs} ms: ${wrong?.texts}", wrong == null)
+        assertTrue("an arrow from Makkah after the fresh reading", right != null)
+        assertQuietFirst(after, "Makkah after the jump")
+    }
+
+    /**
+     * A search that has to run: the Ajyad hotel with readings too rough to point from (150 m GPS, 300 m network). For the
+     * first 3 s nothing is said and nothing points; then only that it is getting a more exact position.
+     */
+    @Test
+    fun nothingIsSaidInTheFirstThreeSeconds() {
+        fieldSetFor("makkah")
+        feed(ajyad, 150.0, 300.0)
+        launchAt(ajyad)
+        val seen = openQiblaAndWatch(8_000)
+        assertQuietFirst(seen, "Ajyad, rough readings")
+        assertTrue("no arrow from a rough reading", seen.none { arrowAlong(it) != null })
+        val finding = text(R.string.qibla_finding_fix_near)
+        val said = seen.firstOrNull { finding in it.texts }?.atMs
+        report("Ajyad, rough readings: '$finding' first at ${said ?: "never"} ms")
+        assertTrue("then it says it is getting a more exact position, by 6 s (first at $said ms)", said != null && said <= 6_000)
+    }
+
+    /**
+     * The review of 30 Dec 2026 found the renewal loop could spin on the main thread for up to 8 s, every cycle near Makkah:
+     * judged at now, the phone's cached copy of the reading in hand ended each search at once. Here the Ajyad hotel with the
+     * screen open and then 20 s with no new readings, as indoors: the screen must keep answering (read at least every
+     * 0.7 s, where the freeze gave gaps of seconds), and point again once readings come back.
+     */
+    @Test
+    fun theScreenKeepsAnsweringWhileTheReadingIsRenewed() {
+        fieldSetFor("makkah")
+        feed(ajyad, 10.0, 30.0)
+        launchAt(ajyad)
+        val first = openQiblaAndWatch(30_000)
+        assertTrue("Ajyad: an arrow within 30 s", firstArrow(first, bearingFrom(ajyad)) != null)
+
+        paused = true
+        val t0 = SystemClock.elapsedRealtime()
+        var last = t0
+        var worstGap = 0L
+        var reads = 0
+        var arrowUntil = 0L
+        while (SystemClock.elapsedRealtime() - t0 < 20_000) {
+            val seen = look(t0)
+            val now = SystemClock.elapsedRealtime()
+            worstGap = maxOf(worstGap, now - last)
+            last = now
+            reads++
+            if (arrowAlong(seen) != null) arrowUntil = now - t0
+            Thread.sleep(100)
+        }
+        paused = false
+        val back = openWatchFor(10_000).let { seen -> seen.firstOrNull { arrowAlong(it) != null }?.atMs }
+        report("Ajyad, 20 s without readings, screen open: read $reads times, longest gap $worstGap ms; the arrow lasted " +
+            "${arrowUntil / 1000.0} s of it; once readings came back, an arrow at ${back ?: "never"} ms")
+        assertTrue("the screen stopped answering for $worstGap ms", worstGap <= 700)
+        assertTrue("an arrow once readings came back", back != null)
+    }
+
+    /**
+     * Only GPS readings may lean on the last trusted one (second review, 30 Dec 2026): a network reading stamped now can
+     * come from a Wi-Fi scan taken at the anchor's own spot. The Ajyad hotel's second opening with only network readings of
+     * 25 m (as indoors, no GPS): alone each counts as 50 m, too rough there, so no arrow. With the anchor applied to network
+     * readings too, this pointed at once.
+     */
+    @Test
+    fun aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne() {
+        fieldSetFor("makkah")
+        feed(ajyad, 8.0, 30.0)
+        launchAt(ajyad)
+        assertTrue("Ajyad: an arrow within 30 s", firstArrow(openQiblaAndWatch(30_000), bearingFrom(ajyad)) != null)
+
+        tap(R.string.nav_times)
+        paused = true
+        feed(ajyad, Double.NaN, 25.0)
+        Thread.sleep(30_000)
+        paused = false
+        val second = openQiblaAndWatch(8_000)
+        val arrow = second.firstOrNull { arrowAlong(it) != null }?.atMs
+        report("Ajyad, second opening with network readings only: arrow at ${arrow ?: "never"} ms; ${timeline(second)}")
+        assertQuietFirst(second, "Ajyad, network only")
+        assertTrue("a network reading leaned on the anchor and pointed at $arrow ms", arrow == null)
+    }
+
+    /** Reads the screen every 100 ms for [forMs] without tapping anything. */
+    private fun openWatchFor(forMs: Long): List<Seen> {
+        val t0 = SystemClock.elapsedRealtime()
+        val seen = mutableListOf<Seen>()
+        while (SystemClock.elapsedRealtime() - t0 < forMs) {
+            seen += look(t0)
+            Thread.sleep(100)
+        }
+        return seen
+    }
+}

@@ -1509,8 +1509,8 @@ each lesson ends as a rule here or a test that fails the build.
 2. **Propose.** A preview, never straight into the shipping screen: a branch, emulator
    screenshots, or a debug only switch as Settings was done.
 3. **Verify, automatically where possible.** `ColorContrastTest` for every pair, including the
-   glass bar over its worst backdrop. Screenshots in light, dark, 2.0 text, Urdu right to left
-   and on a short (823dp) screen. No hex outside `ui/theme`.
+   glass bar over its worst backdrop. Screenshots in light, dark, Urdu right to left and on a short (823dp)
+   screen. Large text: text scales with the phone's setting; one quick look at 1.3 text is enough. 2.0 text is not checked and is never a blocker (Ali, 24 Dec 2026). No hex outside `ui/theme`.
 4. **Decide.** The owner chooses from screenshots. Silence is never a yes.
 5. **Record.** An entry in §9, with what was rejected and why.
 6. **Enforce.** Turn the lesson into a test or into one of the review questions below.
@@ -1520,7 +1520,7 @@ Is the text easier to read? Is the hierarchy clearer? Is the type consistent? Is
 comfortable? Can someone understand the screen quickly? Are the controls obvious? Are
 unnecessary taps avoided? Is information grouped logically? Does it look modern rather than
 dated? Is the layout balanced? Are colours and components consistent? Has clutter been removed?
-Does it work at large text? Is contrast sufficient? Are touch targets comfortable? Does it read
+Does text still fit at 1.3 text (2.0 is not checked, 24 Dec 2026)? Is contrast sufficient? Are touch targets comfortable? Does it read
 in Urdu right to left? **Added 18 Oct 2026, because the owner had to repeat them:** Is every gap
 a `Space` token chosen by relationship? Is any icon button sitting next to another? Is every call
 to action a solid button? Does every dismissable dialog have the X? **Is the build he will test the

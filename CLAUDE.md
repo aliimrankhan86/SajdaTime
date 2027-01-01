@@ -119,7 +119,7 @@ Change taught you something (platform trap, wrong assumption, bug class reading 
 
 - **Quality bar = owner's, not negotiable** (17 Oct 2026: "make sure its all done
   to a good standard ... so nothing is done of bad standard and UX design, clean, easy to use and
-  read"). Nothing finished until it meets `docs/DESIGN_SYSTEM.md` (Quiet Glass): its components + Material roles only, even spacing, one line height rule, short human accurate copy with no hyphens or em dashes, checked on emulator in light, dark, 2x text, Urdu right to left; full gate + device suite green; independent diff review before commit; every gap written down. Answer review questions in `DESIGN_SYSTEM.md` §10 for every screen touched.
+  read"). Nothing finished until it meets `docs/DESIGN_SYSTEM.md` (Quiet Glass): its components + Material roles only, even spacing, one line height rule, short human accurate copy with no hyphens or em dashes, checked on emulator in light, dark, Urdu right to left (large text: a quick look at 1.3, 2.0 not checked, Ali 24 Dec 2026); full gate + device suite green; independent diff review before commit; every gap written down. Answer review questions in `DESIGN_SYSTEM.md` §10 for every screen touched.
 
 - **Rules he's had to repeat, so never again: read `docs/DESIGN_SYSTEM.md` §0 before any visual change.** Lists repeated mistakes, why, + rules that stop them:
   - **Ask him first when unsure** (§0.2 lists exactly when), via `AskUserQuestion`, recommendation first, screenshots for anything visual. He asked 18 Oct 2026 ("why can't you ask me if you are not sure"). Guess then report done = the failure.

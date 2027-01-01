@@ -114,7 +114,7 @@
 
     <!-- Location sheet. "Ten miles is about a minute" is measured; keep the figure. -->
     <string name="location_sheet_title">موقعك</string>
-    <string name="location_sheet_body">تعتمد مواقيت الصلاة والقبلة كلتاهما على مكان وجودك. حدّث هذا كلما سافرت.\n\nلحماية خصوصيتك لا يطلب التطبيق إلا موقعك التقريبي، لذا قد يذكر بلدة قريبة أو المنطقة الأوسع بدلًا من مكانك. وهذا يغيّر الأوقات قليلًا جدًا: عشرة أميال تعادل نحو دقيقة. إن بدا لك الاسم خاطئًا، فاكتب اسم المكان الذي أنت فيه أدناه.</string>
+    <string name="location_sheet_body">تعتمد مواقيت الصلاة والقبلة كلتاهما على مكان وجودك. حدّث هذا كلما سافرت.\n\nلحماية خصوصيتك لا يحفظ التطبيق إلا موقعك التقريبي، ولا يحفظ موقعك الدقيق أبدًا، لذا قد يذكر بلدة قريبة أو المنطقة الأوسع بدلًا من مكانك. وهذا يغيّر الأوقات قليلًا جدًا: عشرة أميال تعادل نحو دقيقة. إن بدا لك الاسم خاطئًا، فاكتب اسم المكان الذي أنت فيه أدناه.</string>
     <string name="action_use_my_location">استخدم موقعي الحالي</string>
     <string name="location_sheet_search_heading">أو اكتب اسم المكان الذي أنت فيه</string>
 
@@ -161,7 +161,31 @@
     <string name="qibla_turn_left">استدر يسارًا \u2066%1$d°\u2069</string>
     <string name="qibla_turn_right">استدر يمينًا \u2066%1$d°\u2069</string>
     <string name="qibla_no_compass">اتجه إلى \u2066%1$d°\u2069 من الشمال الحقيقي</string>
-    <string name="qibla_calibrate">تحتاج البوصلة إلى معايرة. أمسك هاتفك وحرّكه على شكل الرقم ثمانية بضع مرات.</string>
+    <string name="qibla_calibrate">تحتاج البوصلة إلى معايرة. أبعد هاتفك عن المغناطيس والمعادن، وحرّكه على شكل الرقم ثمانية بضع مرات.</string>
+    <string name="qibla_need_precise">موقعك غير دقيق بما يكفي لتحديد اتجاه الكعبة من هنا. اسمح بالموقع الدقيق للقبلة، أو توجّه إلى الكعبة إن كنت تراها.</string>
+    <string name="qibla_use_precise">استخدام الموقع الدقيق</string>
+    <string name="qibla_finding_fix">جارٍ تحديد موقعك…</string>
+    <string name="qibla_finding_saved">جارٍ تحديد موقعك… أو استخدم مكانك المحفوظ، %1$s، إن كنت لا تزال فيه.</string>
+    <string name="qibla_fix_not_good">موقعك ليس دقيقًا بما يكفي بعد لتحديد اتجاه الكعبة. انتقل إلى مكان مفتوح أو قرب نافذة، ثم حاول مرة أخرى. وإن كنت ترى الكعبة فتوجّه إليها.</string>
+    <string name="qibla_try_again">حاول مرة أخرى</string>
+    <string name="qibla_fix_unavailable">تعذّرت قراءة موقعك الحالي. شغّل الموقع، أو استخدم مكانك المحفوظ، %1$s، إن كنت لا تزال فيه.</string>
+    <string name="qibla_fix_not_allowed">لا يُسمح لـ SajdaTime بقراءة موقعك. للسماح بذلك، افتح اسم مكانك أعلى شاشة المواقيت واختر «استخدم موقعي الحالي». أو استخدم مكانك المحفوظ، %1$s، إن كنت لا تزال فيه.</string>
+    <string name="qibla_use_saved">استخدام المكان المحفوظ</string>
+    <string name="qibla_legend_sun">الشمس</string>
+    <string name="qibla_sun_check">يجب أن تطابق الشمس على القرص الشمس الحقيقية. إن لم تطابقها فالبوصلة أو ساعة الهاتف غير دقيقة.</string>
+    <string name="qibla_sun_left">دون البوصلة: استقبل الشمس، ثم استدر نحو %1$d° إلى يسارك.</string>
+    <string name="qibla_sun_right">دون البوصلة: استقبل الشمس، ثم استدر نحو %1$d° إلى يمينك.</string>
+    <string name="qibla_sun_ahead">دون البوصلة: القبلة باتجاه الشمس. استقبل الشمس.</string>
+    <string name="qibla_sun_behind">دون البوصلة: القبلة في الاتجاه المعاكس للشمس. اجعل الشمس خلفك.</string>
+    <string name="qibla_rasd">في %1$s عند %2$s (بتوقيتك) تكون الشمس فوق الكعبة تمامًا. وحيثما كانت الشمس ظاهرة حينها، يتجه الظل عكس القبلة تمامًا: تحقّق لا يحتاج إلى هاتف.</string>
+    <string name="qibla_at_haram">توجّه إلى الكعبة، أو اتبع صفوف الصلاة أو خطوط السجاد فهي متجهة إليها.</string>
+    <string name="qibla_near_why">بالقرب من الكعبة قد يشير الموقع غير الدقيق إلى اتجاه خاطئ، لذلك لا يُعرض سهم حتى يصبح موقعك دقيقًا بما يكفي. يُستخدم الموقع الدقيق للقبلة فقط، على هاتفك، ولا يُحفظ موقعك الدقيق أبدًا.</string>
+    <string name="qibla_fix_not_good_near">انتقل إلى مكان مفتوح أو قرب نافذة وحاول مرة أخرى، أو توجّه إلى الكعبة إن كنت تراها.</string>
+    <string name="qibla_finding_fix_near">جارٍ تحديد موقع أدق. يكون أسرع قرب نافذة أو في مكان مفتوح.</string>
+    <string name="qibla_need_precise_near">اسمح بالموقع الدقيق لمعرفة الاتجاه بدقة، أو توجّه إلى الكعبة إن كنت تراها.</string>
+    <string name="qibla_near_title">أنت قريب من الكعبة</string>
+    <string name="qibla_haram_why">على هذا القرب من الكعبة لا يكون موقع الهاتف موثوقًا بما يكفي لتحديد الاتجاه، لذلك لا يُعرض سهم. الكعبة وصفوف الصلاة هي أوثق دليل هنا في كل طابق. وفي غرفة الفندق ابحث عن علامة القبلة أو اسأل الموظفين.</string>
+    <string name="qibla_haram_title">أنت في المسجد الحرام أو قريب منه</string>
     <string name="qibla_sensor_missing">لا يحتوي هذا الهاتف على بوصلة، لذا يمكننا أن نعطيك الزاوية لكن لا يمكننا أن نشير إلى الاتجاه.</string>
     <string name="qibla_accuracy_medium">حرّك هاتفك على شكل الرقم 8 للحصول على قراءة أكثر ثباتًا.</string>
 
@@ -205,6 +229,8 @@
     <string name="settings_alarm_play_on_silent">التشغيل في الوضع الصامت</string>
     <string name="settings_alarm_play_on_silent_desc">يعمل حتى لو كان الهاتف صامتًا أو في وضع عدم الإزعاج. عند الإيقاف: إشعار واهتزاز فقط.</string>
     <string name="adhan_builtin">الأذان</string>
+    <string name="adhan_madinah">أذان المدينة</string>
+    <string name="adhan_takbir">الله أكبر (قصير)</string>
     <string name="settings_dnd_title">السماح بالصوت في وضع عدم الإزعاج</string>
     <string name="settings_dnd_desc">بدون هذا، يبقى منبّهك صامتًا حين يكون الهاتف في وضع عدم الإزعاج.</string>
 
@@ -259,7 +285,7 @@
     <string name="about_data">البيانات والمكتبات</string>
     <string name="about_data_desc">تُحسب مواقيت الصلاة بمكتبة adhan-java من Batoul Apps (MIT). ويستخدم البحث عن المدن واجهة Open-Meteo geocoding API، المرخّصة بموجب CC BY 4.0.</string>
     <string name="about_adhan">تسجيلات الأذان</string>
-    <string name="about_adhan_desc">الأذان السنّي: تسجيل ⁨Adam-synagda⁩، ⁨CC0⁩.\nالأذان الشيعي: بصوت ⁨Saeed Hatamzadeh-Varmazyar⁩، ⁨CC BY-SA 4.0⁩.\nكلاهما عبر ⁨Wikimedia Commons⁩. كلاهما مختصر لهذا التطبيق.</string>
+    <string name="about_adhan_desc">الأذان السنّي: تسجيل ⁨Adam-synagda⁩، ⁨CC0⁩.\nالأذان الشيعي: بصوت ⁨Saeed Hatamzadeh-Varmazyar⁩، ⁨CC BY-SA 4.0⁩.\nكلاهما عبر ⁨Wikimedia Commons⁩. كلاهما مختصر لهذا التطبيق.\nأذان المدينة و«الله أكبر»: سجّلهما صانع هذا التطبيق في المسجد النبوي، ونُقّيا واختُصرا.</string>
     <string name="about_adhan_link_source">مصدر الأذان السنّي</string>
     <string name="about_adhan_link_shia">مصدر الأذان الشيعي</string>
     <string name="about_adhan_link_licence">ترخيص ⁨CC BY-SA 4.0⁩</string>

@@ -1,6 +1,68 @@
-# SajdaTime: project brief (snapshot 16 Dec 2026; 1.8.2 (the compact Today widget) is LIVE since 16 Dec 2026)
+# SajdaTime: project brief (snapshot 1 Jan 2027; 1.8.2 is LIVE; 1.8.3 final code signed off by Ali and ready in PR 32; Ali presses "Squash and merge", then internal testing first)
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
+
+## In progress: 1.8.3 (31 Dec 2026). Tested on the emulators, the final code checked on both phones; code frozen; store text and version ready; NOT released
+- **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
+  arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,
+  and a Kaaba point 105 m off. Ali: "any miscalculation is not affordable".
+- **What 1.8.3 has:** an arrow only when the position is good enough for 5° or better, never within 600 m of the Kaaba;
+  precise location asked for the Qibla only, near Makkah; titled messages near the Kaaba; no false "calibrating" after a
+  turn; the sun on the dial, sun directions without a compass, Rasd al-Qibla days; two new sounds from Ali's own recording at
+  Masjid an-Nabawi, "Madinah adhan" (Sunni, 110 s) and "Allahu Akbar (short)" (Sunni and Shia, 9 s). Since 30 Dec also
+  "Qibla for everyday use" (Ali): it points at once when it is safe, without "hold the phone still for 30 seconds".
+- **Where:** all on `claude/adhan-madinah-app`, which is PR 32 against `main` (1 Jan 2027; it holds PRs 29, 30 and 31 too).
+  `main` has none of it yet.
+- **Checked 30 Dec 2026 on the emulator:** unit tests and lint; device tests; every permission path and eight places in
+  Makkah, Jeddah and London in light, dark, Urdu and larger text, with bearings matching hand calculation; turning and
+  walking checked by a script (`tools/qibla-motion-check.sh`): no false notice in 20 turns, the walk through Makkah 13 of 13;
+  both new sounds played as alarms in full. Store text for six languages written and reviewed; version 1.8.3 (16).
+- **Fixed 30 Dec evening:** with the Qibla screen open, a sudden change of position (a car, the train) could leave the old arrow
+  pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds and drops the
+  arrow at once if the phone has moved. Checked by script on the emulator (32 of 32), reviewed three times.
+- **S23 Ultra (30 Dec, hands off, test copy only, then removed):** away from metal the arrow showed 2.4 s after opening the
+  Qibla tab, its bearing equal to an independent calculation (to 0.001°), the heading equal to the phone's compass; the
+  short Allahu Akbar played through a real prayer notification (9.5 s). Not checked: the movement check on a moving phone.
+- **30 Dec, late:** an independent review asked for seven more safety fixes (all in; the Makkah fallback point kept for the
+  live watch; no arrow carried past a closed screen near Makkah; stricter counting within 5 km of the Kaaba, so a hotel room
+  near the Haram needs a better GPS reading to point). The Xiaomi passed on the final build: arrow within about 3 s, bearing
+  equal to an independent calculation, no false calibrating, both new sounds as alarm and notification, battery saver, screen
+  off. A last review then found that near Makkah a closed screen (or the app swiped away) could still point from
+  Android's cached reading on reopening; fixed, reviewed again, and tested on the emulator: every check passes, and each
+  new check fails without its fix (the Xiaomi's UK results are unaffected). **S23 on the final build (31 Dec):** arrow in
+  2.4 s, bearing exact, and the near-Makkah cases run on the phone itself with fake positions, all passed. **Next:** Ali's
+  merges (only when he says).
+- **Last round (31 Dec, Ali's three points):** near Makkah nothing cached from before the Qibla screen opened is used; a
+  steady arrow or the notice, never a flash (at the Ajyad hotel about 18 m GPS or better points); "Use saved place" while
+  searching only from a recent reading. Reviewed by Opus and Fable; every check passes on the emulators and each new check
+  fails without its fix.
+- **Phones on the final code (31 Dec afternoon):** the S23 passed all 9 near-Makkah cases with fake positions and played the
+  Madinah adhan to its end through a real notification; the Xiaomi delivered a real alarm; bearings exact on both. Neither
+  showed a UK arrow: both compasses asked for calibrating (the S23's field ended weak where it lay, though which check
+  raised the notice at its first opening was not logged; the Xiaomi's chip most likely reported itself uncalibrated). The
+  35% field check and its limits are the same as in 1.8.2. No wrong arrow, crash or missed alarm.
+- **Ali's decisions (31 Dec):** no more code changes for 1.8.3 unless a phone test finds a wrong arrow, a crash or a missed
+  alarm. Next update, after 1.8.3: near Makkah a Wi-Fi reading should speak but never point (today it can, and an old scan
+  can show a wrong arrow for about 2 s outdoors, about 20 to 60 s indoors); and the watch update (the live watch near Makkah
+  still points from the saved place).
+- **1.8.2 against 1.8.3 on the emulator (31 Dec evening, the same compass readings for both, 144 main cases each):** in
+  those cases 1.8.3 never ended on "calibrating" where 1.8.2 pointed, and once settled both gave the same answer every time.
+  1.8.3 says it less: not at every opening (1.8.2 flashes it for 0.2 s at its slow magnet rate), not after a turn (1.8.2
+  did in 20 of 20 at that rate) and not when the phone is picked up (1.8.2: 4 of 4). Two ways 1.8.3 says it more or sooner:
+  a disturbance of half a second to two seconds shows it briefly (6 of 8; 1.8.2 none), then it clears by itself; and a field
+  just inside the limit with chip noise reaches it sooner (32.3 µT: about 4 s against about 8 s; both end on it). Both can keep it while the screen
+  stays open after a field settles just inside the limit; 1.8.3 clears it on Home and back, 1.8.2 (on the emulator) only on
+  another tab.
+- **Signed off (31 Dec 2026):** Ali listened to both new sounds and approves them; the independent review passed the final
+  app code.
+- **Privacy clean up (1 Jan 2027):** two map screenshots kept as evidence on the public 1.8.3 branches also showed another person's
+  live shared location. All 8 research pictures and the raw recording are deleted from the branch (Ali keeps the
+  recording privately), the notes no longer name the hotel or give the exact bearing from home, and the merge is a squash
+  so none of it enters `main`'s history.
+- **Then Ali:** presses **"Squash and merge"** on PR 32 (one commit on `main`, the same app code as the reviewed `84d2b63`);
+  PRs 29, 30 and 31 are then closed, the old branches deleted and a GitHub Support request (Ali sends it) asks for the old
+  pull request pages to be purged. Then the bundle goes to **internal testing first** (a tester list with Ali's own account),
+  then production: store text, Data safety (one question about precise location) and Submit.
 
 ## Where it stands (16 Dec 2026)
 - **Live on Google Play:** phone 1.8.2 (versionCode 15; public page "Updated on 16 Dec 2026", its What's new is the widget
@@ -13,7 +75,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **For Ali: open the unread 15 Dec 2026 Play policy notice in Play Console** (a review replies session flagged it; it may carry a deadline). Nothing else is pending for him. No scheduled check runs.
 - **After-release clean up done 16 Dec 2026** (a cloud session: records, branches; GBrain and Drive are not reachable from
   the cloud, so the first session that has them compares GBrain with HANDOVER §11 and updates it).
-- **Git:** only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
+- **Git (24 Dec 2026):** `main` plus the two 1.8.3 branches above (PR 29, PR 30). Before that only `main` (PR 27 merged, its branch deleted). Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
 
 ## What 1.8.1 contains
 - **From 1.8.0:** optional morning and evening adhkar reminders after Fajr and Asr (tap opens the Tasbeeh); an optional Friday
@@ -38,12 +100,16 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - New features live inside existing tabs. Tasbeeh stays in My prayers.
 - Qibla: accuracy outranks looks. Keep the 1.7.0 dial (hand points at the Kaaba) and the confidence gate. The chip's own
   calibration report is judged over 2 s and never overridden (HANDOVER 5.46).
+- Qibla from 1.8.3 (Ali delegated, 20 to 24 Dec 2026): no arrow unless the position's worst case error is 5° or less, never
+  within 600 m of the Kaaba; precise location for the Qibla only, on the phone, the exact position never saved (HANDOVER 5.47).
+- Large text (24 Dec 2026): text scales with the phone setting; a quick look at 1.3 is enough, 2.0 is not checked or a blocker.
+- Phone tests are hands off: Ali only plugs the phone in; only the `.sideload` copy is used and it is removed once all passes.
 - The religious disclaimer is never removed, softened or buried. Its dua request is the app's only ask.
 - The only rating prompt is Google's in-app review card at a calm moment (at most 3 times, 120 days apart). Review replies
   never ask for stars.
 - Translations are Claude's own, with no native review. Only new or changed strings are re-checked
   (`docs/translation/reviewed.json`).
-- Design: Quiet Glass only (`docs/DESIGN_SYSTEM.md`), checked in light, dark, 2x text and right to left.
+- Design: Quiet Glass only (`docs/DESIGN_SYSTEM.md`), checked in light, dark and right to left. Large text: a quick look at 1.3 only, 2.0 is not checked (Ali, 24 Dec 2026).
 - Android 7 to 13 are supported but not tested; emulator testing is enough. Ali never tests the watch.
 - Ali presses every Merge, Submit and Publish button unless he says otherwise for that job.
 - Play Console trader status: Non-trader (already declared; checked 2 Dec 2026).

@@ -30,6 +30,7 @@
     <string name="wear_madhab_hanbali">Hanbali</string>
     <string name="wear_madhab_note">Hanya Asar yang berubah. Hanafi lebih akhir.</string>
     <string name="wear_qibla_needs_location">Atur lokasi Anda untuk menemukan kiblat</string>
+    <string name="wear_qibla_near_makkah">Terlalu dekat dengan Makkah bagi jam untuk menunjukkan arah. Gunakan kiblat di ponsel Anda, atau hadaplah Ka\'bah jika Anda dapat melihatnya.</string>
     <string name="wear_qibla_facing">Menghadap Ka\'bah</string>
     <string name="wear_qibla_calibrate">Gerakkan jam tangan Anda membentuk angka delapan.</string>
     <string name="wear_qibla_bearing">%1$d°</string>

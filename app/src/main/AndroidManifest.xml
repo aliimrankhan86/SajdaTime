@@ -8,6 +8,12 @@
       costs privacy.
     -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!--
+      Precise location: asked for only on the Qibla screen and only near Makkah, where an approximate position (blurred by
+      about 2 km) can turn the Qibla hand by any amount (Ali at the Kaaba, 20 Dec 2026, HANDOVER 5.47). Read fresh while the
+      Qibla screen is open, never stored, never in the background. Prayer times keep using approximate location.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!--
       Two uses. The one-off city lookup when location is declined, and, only if the user
