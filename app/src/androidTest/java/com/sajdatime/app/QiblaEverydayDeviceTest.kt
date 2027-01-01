@@ -63,6 +63,7 @@ class QiblaEverydayDeviceTest {
 
     /** Where the test providers say the phone is: latitude, longitude, GPS and network accuracy in metres. */
     @Volatile private var here = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+    @Volatile private var networkHere = Coordinates(0.0, 0.0)
     @Volatile private var feeding = true
     /** No readings, as a GPS gives none when nothing asks: Android's last known position then ages. */
     @Volatile private var paused = false
@@ -120,7 +121,8 @@ class QiblaEverydayDeviceTest {
     }
 
     /** A reading a second from each provider, as a GPS gives them, for as long as the test runs. */
-    private fun feed(at: Coordinates, gpsM: Double, networkM: Double) {
+    private fun feed(at: Coordinates, gpsM: Double, networkM: Double, networkAt: Coordinates = at) {
+        networkHere = networkAt
         here = doubleArrayOf(at.latitude, at.longitude, gpsM, networkM)
         if (feeder != null) return
         feeder = thread(isDaemon = true) {
@@ -130,9 +132,11 @@ class QiblaEverydayDeviceTest {
                     continue
                 }
                 val (lat, lon, gps, net) = here.toList()
+                val networkHere = networkHere
                 // No GPS accuracy given: no GPS reading, as indoors.
                 if (!gps.isNaN()) DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
-                DeviceSupport.shell("cmd location providers set-test-provider-location network --location $lat,$lon --accuracy $net")
+                DeviceSupport.shell("cmd location providers set-test-provider-location network --location ${networkHere.latitude},${networkHere.longitude} --accuracy $net")
+                // Fused follows [at], not networkAt, so on a real phone the ride test's old hotel comes from network alone.
                 if (realPhone) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${if (gps.isNaN()) net else minOf(gps, net)}")
                 }
@@ -616,6 +620,34 @@ class QiblaEverydayDeviceTest {
 
         feed(ajyad, 8.0, 5.0)
         assertTrue("an arrow once the GPS answered", firstArrow(openWatchFor(20_000), bearingFrom(ajyad)) != null)
+    }
+
+    /**
+     * 1.9.0, the ride the rule is for: now at the Ajyad hotel, but Wi-Fi still answers, stamped now, from a scan taken at the
+     * old hotel 3 km south (Android throttles scans). No GPS for 15 s, as indoors, then the GPS answers at Ajyad while Wi-Fi
+     * goes on naming the old place. Never an arrow along the old hotel's bearing, at any moment; the arrow along Ajyad's
+     * comes with the GPS. With lone in place of notGps it must fail with the old hotel's arrow.
+     */
+    @Test
+    fun nearMakkahAfterARideWifiStillAtTheOldHotelNeverPointsItsWay() {
+        fieldSetFor("makkah")
+        val oldHotel = Coordinates(QiblaEngine.KAABA.latitude - 3_000.0 / 111_320.0, QiblaEngine.KAABA.longitude)
+        feed(ajyad, 8.0, 5.0) // replaces the emulator's own GPS place, as above
+        Thread.sleep(3_000)
+        feed(ajyad, Double.NaN, 5.0, networkAt = oldHotel)
+        launchAt(ajyad)
+        Thread.sleep(4_000)
+        val indoors = openQiblaAndWatch(15_000)
+        feed(ajyad, 8.0, 5.0, networkAt = oldHotel)
+        val outside = openWatchFor(25_000)
+        val old = bearingFrom(oldHotel)
+        val wrong = (indoors + outside).mapNotNull(::arrowAlong).filter { apart(it, bearingFrom(ajyad)) > 3 }.distinct()
+        val early = indoors.mapNotNull(::arrowAlong).distinct()
+        val right = firstArrow(outside, bearingFrom(ajyad))
+        report("After a ride: with Wi-Fi only, arrows along ${early.ifEmpty { "none" }}; arrow along Ajyad's ${bearingFrom(ajyad)}° ${right ?: "never"} ms after the GPS answered; any other bearing ${wrong.ifEmpty { "none" }} (the old hotel's is $old°)")
+        assertTrue("pointed along $wrong, the old hotel's is $old°", wrong.isEmpty())
+        assertTrue("a network reading pointed along $early", early.isEmpty())
+        assertTrue("no arrow after the GPS answered", right != null)
     }
 
     /** Reads the screen every 100 ms for [forMs] without tapping anything. */
