@@ -593,19 +593,25 @@ class QiblaEverydayDeviceTest {
     /**
      * 1.9.0 (Ali, 31 Dec 2026): near Makkah a network reading speaks but never points, however good its claim, since it can
      * come from a Wi-Fi scan taken before a ride. A first opening at the Ajyad hotel with network readings of 5 m and no GPS:
-     * no arrow, and words that need a reading in hand. Then the GPS answers, and the arrow comes. Watched for 40 s because
-     * 1.8.3 should point only from its SECOND search, at about 25 s (20 s of GPS, 5 s pause; worked out from the code by the
-     * review of 1 Jan 2027). Before trusting a pass, run it once with lone in place of notGps and see it fail.
+     * no arrow, and words that need a reading in hand. Then the GPS answers, and the arrow comes. Watched for 40 s to cover
+     * a second search (about 25 s). Checked both ways on 1 Jan 2027: with lone in place of notGps it fails, an arrow at
+     * 967 ms; with notGps it passes.
      */
     @Test
     fun nearMakkahNetworkReadingsAloneSpeakButNeverPoint() {
         fieldSetFor("makkah")
+        // One GPS reading here first, well before the opening (which refuses it near Makkah): otherwise Android still holds
+        // the emulator's own GPS place, London, and an arrow from there would say nothing about the rule (review, 1 Jan 2027).
+        feed(ajyad, 8.0, 5.0)
+        Thread.sleep(3_000)
         feed(ajyad, Double.NaN, 5.0)
         launchAt(ajyad)
+        Thread.sleep(4_000)
         val seen = openQiblaAndWatch(40_000)
-        val arrow = seen.firstOrNull { arrowAlong(it) != null }?.atMs
-        report("Ajyad, first opening with network readings only: arrow at ${arrow ?: "never"} ms; ${timeline(seen)}")
-        assertTrue("a network reading pointed at $arrow ms", arrow == null)
+        val first = seen.firstOrNull { arrowAlong(it) != null }
+        val arrow = first?.let { "${it.atMs} ms along ${arrowAlong(it)}° (from the hotel it is ${bearingFrom(ajyad)}°)" }
+        report("Ajyad, first opening with network readings only: arrow at ${arrow ?: "never"}; ${timeline(seen)}")
+        assertTrue("a network reading pointed at $arrow", arrow == null)
         assertTrue("never said it is getting a more exact position", seen.any { text(R.string.qibla_finding_fix_near) in it.texts })
 
         feed(ajyad, 8.0, 5.0)

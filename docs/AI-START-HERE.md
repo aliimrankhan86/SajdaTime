@@ -8,8 +8,8 @@ and how to finish. Kept current by every session that moves the project (last up
 > it goes live by itself when approved.** 1.8.2 is live until the public page's "Updated on" date moves. Ali does not want
 > internal testing, tester or email lists, or staged percentages: releases go straight to everyone. Read the first STATE OF
 > PLAY block in `docs/HANDOVER.md` §11 for what was done, the decisions and what is left. The watch update and the
-> near-Makkah Wi-Fi fix are 1.9.0 (phone 17, watch 1004): code written 1 Jan 2027 on `claude/1-9-0`, unit tested only, not
-> released. Submit it only after 1.8.3 is live.
+> near-Makkah Wi-Fi fix are 1.9.0 (phone 17, watch 1004): on `claude/1-9-0`, checked on the
+> emulators 1 Jan 2027, waiting for Ali's phones; not merged. Submit it only after 1.8.3 is live.
 
 `AGENTS.md` (loaded by Codex, Cursor and similar tools) and `CLAUDE.md` (loaded by Claude) both point here.
 
@@ -62,7 +62,7 @@ all of them were already wholly inside `claude/1-6-0`, except two dropped on pur
 design deviations was dropped on 31 Oct 2026 (Ali: "if it is not required then remove it"), kept as tag
 `archive/ds-deviations-record`: the deviations themselves are listed in `03-components.md` (Drive "SajdaTime (private)" > 01 Design system) §3.6. Tag `v1.5.0` is old (it marks 1.5.0, not what is live now); releases since are not tagged, the public Play page is the record.
 
-Version numbers: phone 1.8.3 / versionCode 16 on `main` since 1 Jan 2027, not released yet (live: 1.8.2 / 15); the watch stays 1.7.0 / 1003 on Play, its code changes ship with 1.9.0 (watch 1004); 1.9.0 is phone versionCode 17, or 18 if Google rejects 1.8.3 and its fix takes 17. Release steps for any release: bump the phone versionCode (and the watch only if it changes), retake `docs/store/screenshots/` (Times, Ramadan, widget), update the store listing so it sells the whole app first then the changes (`CLAUDE.md` rule, HANDOVER §5.38), `RELEASE-<version>.md`, the privacy page date only if data handling changed (`set-release-date.sh` on release day; 1.8.0 did it on 26 Nov 2026). The release script is `docs/release-tools/release-<version>.sh`, copied from the last one (`release-1.8.3.sh` now). Ali presses every merge, submit and publish button.
+Version numbers: phone 1.8.3 / versionCode 16 on `main` since 1 Jan 2027, not released yet (live: 1.8.2 / 15); the watch stays 1.7.0 / 1003 on Play, its code changes ship with 1.9.0 (watch 1004); 1.9.0 is phone versionCode 17, or 18 if Google rejects 1.8.3 and its fix takes 17. Release steps for any release: bump the phone versionCode (and the watch only if it changes), retake `docs/store/screenshots/` (Times, Ramadan, widget), update the store listing so it sells the whole app first then the changes (`CLAUDE.md` rule, HANDOVER §5.38), `RELEASE-<version>.md`, the privacy page date only if data handling changed (`set-release-date.sh` on release day; 1.8.0 did it on 26 Nov 2026). The release script is `docs/release-tools/release-<version>.sh`, copied from the last one (`release-1.9.0.sh` now). Ali presses every merge, submit and publish button.
 
 ## 3. Read before you work, in this order
 
@@ -187,8 +187,8 @@ Platform:
 ./gradlew clean test lint :app:bundleRelease :wear:bundleRelease
 ```
 
-- Unit test counts on 31 Dec 2026 (1.8.3): **app 435, core 321 (1 skipped), wear 28**, 0 failed. If you add tests, update
-  `EXPECTED_COUNTS` in `docs/release-tools/release-1.8.3.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
+- Unit test counts on 1 Jan 2027 (1.9.0): **app 441, core 321 (1 skipped), wear 28**, 0 failed (`main`, 1.8.3: app 435). If you add tests, update
+  `EXPECTED_COUNTS` in `docs/release-tools/release-1.9.0.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.
 - Any visual change: screenshots in light, dark and Urdu (one quick look at 1.3 text; 2.0 text is not checked, Ali 24 Dec 2026), shown to Ali with the install command and

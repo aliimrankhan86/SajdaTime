@@ -6884,10 +6884,11 @@ Play services missing; a signed bundle; Play Console, Data safety and the privac
 > got here. Read the first block. Everything after the HISTORY marker is evidence and reasoning,
 > not instructions.**
 
-### 📍 STATE OF PLAY, 1 Jan 2027, afternoon: 1.9.0 (phone 17, watch 1004) CODE WRITTEN on `claude/1-9-0`, unit tested only; NOT on an emulator, a phone or a watch, NOT released. 1.8.3 is in Google's review and 1.8.2 is live (the block below holds for both)
+### 📍 STATE OF PLAY, 1 Jan 2027, evening: 1.9.0 (phone 17, watch 1004) on `claude/1-9-0`, CHECKED ON THE EMULATORS (results below), NOT on a real phone, NOT merged, NOT released. 1.8.3 is in Google's review and 1.8.2 is live (the block below holds for both)
 
 Ali, 1 Jan 2027, away from the Mac: start 1.9 alone, do as much as possible, leave a list of done and not done. **Do not
-submit 1.9.0 before 1.8.3 is live.** If Google rejects 1.8.3, its fix needs version 17: move 1.9.0 up by one.
+submit 1.9.0 before 1.8.3 is live.** The order (Ali, same day): emulator checks, repeated, then Ali's phones, then a talk
+about going live. Do not merge until the phone checks are done. If Google rejects 1.8.3, its fix needs version 17: move 1.9.0 up by one.
 
 **Done:**
 - **Near Makkah a reading that is not the GPS's own speaks but never points** (Ali's decision of 31 Dec 2026).
@@ -6900,30 +6901,62 @@ submit 1.9.0 before 1.8.3 is live.** If Google rejects 1.8.3, its fix needs vers
   while the screen is open; an old scan over about 2 km away can take a good arrow away for its last seconds (no arrow, never
   a wrong one). **Not covered:** an old scan that says Jeddah can still point for someone now in Makkah. Never write "Wi-Fi
   can never point in Makkah".
-- **Versions:** phone 17 / 1.9.0, watch 1004 / 1.9.0. The watch code is what `main` already had. Near Makkah it says "too close
-  to Makkah", and the distance is about 230 km, so **the watch stops pointing in Jeddah too**, where the live one points.
+- **Versions:** phone 17 / 1.9.0, watch 1004 / 1.9.0. The watch code is what `main` already had plus the compass fix below. Near Makkah it says "too close
+  to Makkah", and the distance is about 230 km, so **the watch stops pointing in Jeddah too**, where the live one points. **Decided (Ali, 1 Jan 2027): ship it as it is, Jeddah
+  included** (relayed word for word by Ali's other local session). No arrow is safer than a wrong one, because the live watch points there without checking how good its position
+  is. The cost accepted: Jeddah loses the watch arrow.
+- **The watch gets the phone's 1.8.3 compass smoothing** (`MagnetWorldField` in `WearViewModel.setQiblaVisible`; its own
+  commit, so it can be dropped; that commit also carries the release script's rename, so keep the script if reverting). Ali, 1 Jan 2027: "Add if it passes. Goes into 1.9.0 only if it works on the watch emulator" (relayed word for word by Ali's other local session).
+  It does: table below. iPhone: carries over (the maths is in `core`).
+- **What's new** for phone and watch in six languages (`LISTING.md`, `LISTING-LOCALES.md`, 1.9.0), English by Fable, all
+  reviewed by Opus. The full description does not change. The watch note must not call the arrow at the Kaaba new: 1003 has it.
+- **`release-1.9.0.sh`** replaces `release-1.8.3.sh`; both bundles are for upload. Not run yet: run it from the merged commit.
 - **A log line in debug and sideload builds only** (`adb logcat -s SajdaCompass`): which check raises "calibrating". For the
   notice both phones showed in the UK on 31 Dec. The cause is still not known and nothing was changed for it.
 - **Checked:** unit tests app 441 (6 new), core 321 (1 skipped), wear 28, 0 failed; lint 0 errors; both bundles build
   (a check only: build the ones for upload again from the merged commit). With the new rule switched off, 4 app tests fail. Plan checked by Fable, code reviewed by Opus.
 
-**Not done (that session had no emulator; committed and pushed after an Opus review of the whole diff, 1 Jan 2027, no must-fix):**
-1. Compile and run the new device test `nearMakkahNetworkReadingsAloneSpeakButNeverPoint`. First with `lone` in place of
-   `notGps`, where it must fail (the review worked out that 1.8.3 points only from its second search, at about 25 s, so it
-   watches for 40 s), then with the real code.
-2. The full device suite, `tools/qibla-motion-check.sh` (all four parts), and the near-Makkah cases on a phone with fake
-   positions (§5.47 "Real phone, near Makkah"; Ali's bar of 31 Dec). Watch `ajyadSecondOpeningPointsWithinThreeSeconds`: it now
-   depends on the first GPS reading. Missing: a taxi case (network at the old hotel, then GPS at the new place).
-3. The watch emulator beside the phone emulator. Never ask Ali to test the watch.
-4. The log line on both phones in the UK, to find what raises "calibrating".
-5. What's new in six languages for phone and watch, store listing check, `release-1.9.0.sh` from `release-1.8.3.sh` (this
-   time both bundles are for upload; counts above), signed bundles, pull request, Ali's Merge and Submit.
+**Emulator results, 1 Jan 2027** (phone `sajda`, Android 16, throwaway read-only copies; watch `sajdawear`, Android 14):
 
-**For Ali to decide:** (a) the watch says "too close to Makkah" within about 230 km, Jeddah included: ship as it is
-(recommended), or a smaller distance first; (b) bring the phone's 1.8.3 compass fix to the watch (`MagnetWorldField`; the watch
-can still ask for calibration after a turn): recommended once it can run on the watch emulator. It was written, compiled
-and taken out again on Fable's advice, because Ali had not asked for it. The older open questions are at the end of the
-block below. Urdu Timetable "AM 5:37" stays open: the notes disagree on which order is right (`TimeFormat.kt`, lesson 157).
+| Check | Runs | Result |
+|---|---|---|
+| `nearMakkahNetworkReadingsAloneSpeakButNeverPoint` with the rule off (`lone` for `notGps`) | 1 | fails as it must: an arrow at 967 ms along 322°, the hotel's own bearing |
+| The same test with the rule on | 1 alone, then in each everyday run | passes, no arrow in 40 s |
+| Full phone device suite | 2 | 101 passed, 0 failed, 38 skipped, both times (the skipped run only when asked for by name) |
+| `qibla-motion-check.sh` turn, magnet, move | 2 | 27 of 27, both times |
+| `qibla-motion-check.sh` everyday | 3 | run 1: 10 of 11; run 2: 11 of 11; run 3: 10 of 11; `londonPointsAtOnce` alone: 5 of 5 (failures explained below) |
+| Watch, 90° turns on a healthy field: false "figure of eight" | old code 8 turns; fix 8, then 12 | old code 8 of 8; with the fix 0 of 8 and 0 of 12 |
+| Watch, real interference (north pulled 60°, field tilted, field too strong) | old code 1; fix 2 | fix raised the notice for all three, both runs; old code missed the pulled north |
+| Phone beside watch, London | 1 | the same five times and Qibla 119°; within 1 minute of Aladhan (Muslim World League); read off both screens, no log kept |
+| Watch near Makkah | 1 | Jeddah: no arrow, "Too close to Makkah for the watch to point the way". Makkah, and Madinah with its arrow back: not checked yet when this was written (Android moves the watch's place only about every 10 minutes) |
+
+Two everyday failures, neither a wrong arrow: run 1 lost `ajyadSecondOpeningPointsWithinThreeSeconds` cut mid-test when
+the Mac's adb server restarted (its new start time matched) (it passed in runs 2 and 3); run 3 lost `londonPointsAtOnce` because the screen was read 8 times in
+3 s, not 10, while the release gate ran on the same Mac (then 5 of 5 alone, 21 to 24 reads). Lesson 222.
+**Gate:** app 441, core 321 (1 skipped), wear 28, 0 failed; lint 0 errors; both bundles build (phone 10,014,122 bytes, watch
+3,723,426). A check only: build the ones for upload from the merged commit.
+
+**What the emulator does not prove:** the watch lay flat in one field, turns were watched from their end about every 0.4 s, and
+nothing disturbed it at opening (the fix waits 1.5 s before judging direction, as on the phone, so an arrow can show briefly).
+An emulator pair cannot sync, so phone to watch sync was not run. `HeadingCrossCheck.update`, `magnetHeading` and
+`CompassAccuracy.fieldDipDegrees` now have only tests as callers: left for now.
+
+**Not done, in order:**
+1. **Ali's phones** (not connected yet; the test copy only: `ANDROID_SERIAL=<serial> ./gradlew installSideload`, never the
+   Play package; read `pm list packages --show-versioncode | grep sajdatime` before and after, lesson 193). The list:
+   - near Makkah with fake positions, recipe and clean up in §5.47 "Real phone, near Makkah", the new test included;
+   - `adb logcat -s SajdaCompass` on both phones in the UK, to find which check raises "calibrating";
+   - the normal Qibla where the phone is, turning round and after reopening;
+   - prayer times against an independent source;
+   - one alert arriving on time;
+   - the Play copy untouched at the end. Repeat each, and record every run, failures too.
+2. Talk with Ali about going live. Then Ali's Merge, `release-1.9.0.sh` from the merged commit, and Ali's Submit, only after
+   1.8.3 is live.
+3. Missing test, not blocking: a taxi case on a device (network at the old hotel, then GPS at the new place). The unit test
+   `an_old_scan_far_from_a_held_gps_reading_takes_the_arrow_away_rather_than_moving_it` covers the rule.
+
+Never ask Ali to test the watch. The older open questions are at the end of the block below. Urdu Timetable "AM 5:37" stays
+open: the notes disagree on which order is right (`TimeFormat.kt`, lesson 157).
 
 ### 📍 (the block above is newer; this one holds for 1.8.3) STATE OF PLAY, 1 Jan 2027: 1.8.3 (16) is on `main` as one commit, `b70f37e`, with the same app code as the reviewed `84d2b63`, signed off by Ali (both new sounds approved by ear; the independent review passed it). Its history holds none of the deleted pictures or recording. The old branches are deleted. SUBMITTED to Google Play production on 1 Jan 2027, full rollout, IN REVIEW. 1.8.2 is live until the public page's "Updated on" moves
 
@@ -13879,3 +13912,9 @@ matters more than the stable hashes, that is the trade being made.
      proves, then delete it); before any public push, look at every picture, audio or video file in the diff. Numbers can
      leak too: a Qibla bearing to three decimals marks a line about 60 m wide through the place it was read, so round a
      bearing read at home.
+222. **Long device runs on one Mac: detach them, and keep the Mac quiet** (1 Jan 2027). An adb server restart cut two `am
+     instrument` runs at the same second, and the half output read like a failure. Run the suite detached on the device
+     (`nohup am instrument ... > /data/local/tmp/suite.txt &`, then poll for an end marker) and use one adb binary (this Mac has
+     Homebrew's and the SDK's). Several emulators at once work (`-read-only` starts throwaway copies of one AVD), but do not
+     run the Gradle gate beside a test that counts screen reads. Android gives an approximate-only app a new place about every
+     10 minutes (lesson 207), so moving the watch takes that long per place.

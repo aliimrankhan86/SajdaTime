@@ -1,26 +1,27 @@
 #!/bin/bash
-# SajdaTime 1.8.3 (steadier Qibla, safer near Makkah, sun checks, Madinah adhan; on main since 1 Jan 2027): run the full gate,
-# build the bundles, check the signed phone bundle. Built from main (the default; SAJDA_BRANCH overrides). Copied from
-# release-1.8.2.sh on 1 Jan 2027 (git history keeps that one). Run a copy from outside the repo: it switches to main, and bash
-# reads a script while it runs. It never prints or opens the signing key: Gradle signs from the sajdatime.* values in
-# ~/.gradle/gradle.properties.
+# SajdaTime 1.9.0 (near Makkah only a GPS reading points; the watch update): run the full gate, build both bundles, check
+# both signed bundles. Built from main (the default; SAJDA_BRANCH overrides). Copied from release-1.8.3.sh on 1 Jan 2027
+# (git history keeps that one). Run a copy from outside the repo: it switches to main, and bash reads a script while it
+# runs. It never prints or opens the signing key: Gradle signs from the sajdatime.* values in ~/.gradle/gradle.properties.
 #
-# What changed from 1.8.2, and why:
-# - Phone 16 / 1.8.3. The watch is NOT released (Ali, 31 Dec 2026: a separate update): its bundle stays 1003 / 1.7.0 and is
-#   built as a gate check only, although its code changed.
-# - No emulator step: the emulators and both phones ran the final app code before the merge (HANDOVER §11, 31 Dec 2026).
-# - New permission: ACCESS_FINE_LOCATION (precise location, for the Qibla near Makkah only; privacy.html says so).
-# - Bundle size limit: 1.8.2's 8,962,319 bytes plus the two new sounds (1,004,802 bytes) plus 300 KB.
+# DO NOT SUBMIT 1.9.0 BEFORE 1.8.3 IS LIVE: it would replace 1.8.3 in review. If Google rejects 1.8.3, its fix takes
+# versionCode 17 and 1.9.0 becomes 18 (here: PHONE_VC). Ali presses Merge and Submit.
 #
-# Results land in build/release-1.8.3/ (summary.txt first), the signed bundle in ~/Developer/SajdaTime/SajdaTime-1.8.3/
+# What changed from 1.8.3, and why:
+# - Phone 17 / 1.9.0, and the WATCH IS RELEASED TOO: 1004 / 1.9.0. Both bundles are for upload (the watch on its own track).
+# - No new permission on either. The size limit is 1.8.3 as uploaded plus 300 KB.
+# - No emulator step: the emulator runs are recorded in HANDOVER §11 before the merge.
+#
+# Results land in build/release-1.9.0/ (summary.txt first), both signed bundles in ~/Developer/SajdaTime/SajdaTime-1.9.0/
 # (gitignored). Nothing here submits anything to Google Play.
 set -o pipefail
+PHONE_VC=17; WATCH_VC=1004; VN=1.9.0
 MAIN_REPO="$HOME/Developer/SajdaTime"
 BRANCH="${SAJDA_BRANCH:-main}"
 REPO="$(git -C "$MAIN_REPO" worktree list --porcelain 2>/dev/null \
   | awk -v b="refs/heads/$BRANCH" '/^worktree /{w=substr($0,10)} $0=="branch "b{print w; exit}')"
 [ -n "$REPO" ] || REPO="$MAIN_REPO"
-OUT="$REPO/build/release-1.8.3"
+OUT="$REPO/build/release-1.9.0"
 PKG="com.sajdatime.app"
 mkdir -p "$OUT"
 rm -f "$OUT/finished" "$OUT"/*.png "$OUT"/*.xml "$OUT"/test-*.txt
@@ -77,7 +78,8 @@ EOF
   # 1 Dec 2026 (1.8.1): app 386 (field strength hysteresis), core 295 (SteadyAccuracyTest, judged over a window), wear 27.
   # 16 Dec 2026 (1.8.2): the same counts; the widget change added no unit test.
   # 31 Dec 2026 (1.8.3, 84d2b63): app 435, core 321 (1 skipped), wear 28.
-  EXPECTED_COUNTS="app 435 tests 0 failed, core 321 tests 0 failed, wear 28 tests 0 failed"
+  # 1 Jan 2027 (1.9.0): app 441 (near Makkah only the GPS points), core 321 (1 skipped), wear 28.
+  EXPECTED_COUNTS="app 441 tests 0 failed, core 321 tests 0 failed, wear 28 tests 0 failed"
   if [ "$COUNTS" = "$EXPECTED_COUNTS" ]; then result gate "PASS ($COUNTS; lint: ${LINT%, })"
   else result gate "CHECK (counts are $COUNTS, expected $EXPECTED_COUNTS; lint: ${LINT%, })"; fi
   GATE=pass
@@ -90,7 +92,7 @@ BT="$OUT/bundletool.jar"
 if java -jar "$BT" version; then result bundletool PASS; else result bundletool FAIL; fi
 
 step "5. Signed bundles: signature, version, languages, permissions, size"
-DEST="$MAIN_REPO/SajdaTime-1.8.3"
+DEST="$MAIN_REPO/SajdaTime-1.9.0"
 mkdir -p "$DEST"
 rm -f "$DEST"/*.aab "$DEST/sha256.txt"  # an earlier run's bundles must not get this run's checksums
 check_bundle() {  # label, aab, expected versionCode, expected versionName, copy (yes/no)
@@ -107,14 +109,14 @@ check_bundle() {  # label, aab, expected versionCode, expected versionName, copy
   vc="$(java -jar "$BT" dump manifest --bundle="$aab" --xpath /manifest/@android:versionCode 2>/dev/null)"
   vn="$(java -jar "$BT" dump manifest --bundle="$aab" --xpath /manifest/@android:versionName 2>/dev/null)"
   [ "$copy" = yes ] && cp "$aab" "$DEST/"; cp "$aab" "$OUT/"
-  result "$label" "PASS (signed by $signer, versionCode $vc, versionName $vn, $(wc -c < "$aab" | tr -d ' ') bytes, $([ "$copy" = yes ] && echo "copied to SajdaTime-1.8.3" || echo "gate check only, not for upload"))"
+  result "$label" "PASS (signed by $signer, versionCode $vc, versionName $vn, $(wc -c < "$aab" | tr -d ' ') bytes, $([ "$copy" = yes ] && echo "copied to SajdaTime-1.9.0" || echo "gate check only, not for upload"))"
   case "$signer" in *"Android Debug"*) result "$label-signer" "FAIL (debug key, do not upload)";; esac
   [ "$vc" = "$want_vc" ] || result "$label-version" "FAIL (expected versionCode $want_vc)"
   [ "$vn" = "$want_vn" ] || result "$label-version-name" "FAIL (expected versionName $want_vn)"
 }
 AAB="app/build/outputs/bundle/release/app-release.aab"
 WAAB="wear/build/outputs/bundle/release/wear-release.aab"
-if check_bundle bundle "$AAB" 16 1.8.3 yes; then
+if check_bundle bundle "$AAB" "$PHONE_VC" "$VN" yes; then
   # What Google Play would install on an English-only Galaxy S23 Ultra, from this exact file.
   echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en-GB"],"screenDensity":480,"sdkVersion":35}' > "$OUT/s23-en.json"
   rm -rf "$OUT/s23-en" && mkdir -p "$OUT/s23-en"
@@ -128,17 +130,17 @@ if check_bundle bundle "$AAB" 16 1.8.3 yes; then
   else
     result play-languages "FAIL (bundletool could not build the APK set)"
   fi
-  # Nothing slipped in. The twelve of 1.7.0 (it added VIBRATE); 1.7.1 to 1.8.2 add none; 1.8.3 adds ACCESS_FINE_LOCATION.
+  # Nothing slipped in. The twelve of 1.7.0 (it added VIBRATE); 1.7.1 to 1.8.2 add none; 1.8.3 adds ACCESS_FINE_LOCATION; 1.9.0 adds none.
   PERMS="$(java -jar "$BT" dump manifest --bundle="$AAB" 2>/dev/null | grep -o 'uses-permission[^>]*name="[^"]*"' | sed 's/.*name="//;s/"//' | sort | tr '\n' ' ')"
   EXPECTED_PERMS="android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_NETWORK_STATE android.permission.ACCESS_NOTIFICATION_POLICY android.permission.FOREGROUND_SERVICE android.permission.INTERNET android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.SCHEDULE_EXACT_ALARM android.permission.VIBRATE android.permission.WAKE_LOCK com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE com.sajdatime.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION "
-  if [ "$PERMS" = "$EXPECTED_PERMS" ]; then result permissions "PASS (the eleven of 1.5.0, VIBRATE, and ACCESS_FINE_LOCATION from 1.8.3)"; else result permissions "FAIL (the permission list changed: $PERMS)"; fi
-  # 1.8.2 as uploaded: 8,962,319 bytes. 1.8.3 adds adhan_madinah.ogg (925,427) and adhan_takbir.ogg (79,375), plus 300 KB.
+  if [ "$PERMS" = "$EXPECTED_PERMS" ]; then result permissions "PASS (the eleven of 1.5.0, VIBRATE, and ACCESS_FINE_LOCATION from 1.8.3, none new)"; else result permissions "FAIL (the permission list changed: $PERMS)"; fi
+  # 1.8.3 as uploaded: 10,011,765 bytes. 1.9.0 adds no asset, so the limit is that plus 300 KB.
   SIZE="$(wc -c < "$AAB" | tr -d ' ')"
-  if [ "$SIZE" -le 10267121 ]; then result bundle-size "PASS ($SIZE bytes, 1.8.2 was 8962319 before the two sounds)"
-  else result bundle-size "FAIL ($SIZE bytes, more than 300 KB over 1.8.2 plus the two sounds, 9967121)"; fi
+  if [ "$SIZE" -le 10311765 ]; then result bundle-size "PASS ($SIZE bytes, 1.8.3 was 10011765)"
+  else result bundle-size "FAIL ($SIZE bytes, more than 300 KB over 1.8.3, 10011765)"; fi
 fi
-if check_bundle watch-bundle "$WAAB" 1003 1.7.0 no; then
-  # The watch asks for three permissions, unchanged by 1.7.0 (the watch change is the highlighted row, no new permission).
+if check_bundle watch-bundle "$WAAB" "$WATCH_VC" "$VN" yes; then
+  # The watch asks for three permissions, unchanged by 1.9.0.
   WPERMS="$(java -jar "$BT" dump manifest --bundle="$WAAB" 2>/dev/null | grep -o 'uses-permission[^>]*name="[^"]*"' | sed 's/.*name="//;s/"//' | sort | tr '\n' ' ')"
   if [ "$WPERMS" = "android.permission.ACCESS_COARSE_LOCATION android.permission.WAKE_LOCK com.sajdatime.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION " ]
   then result watch-permissions "PASS (the same three)"; else result watch-permissions "FAIL (the permission list changed: $WPERMS)"; fi

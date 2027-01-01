@@ -2,14 +2,15 @@
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
-## Started: 1.9.0 (phone 17, watch 1004), code written 1 Jan 2027, NOT tested on an emulator or phone, NOT released
-- **What it changes:** near Makkah only a GPS reading can show the arrow; a Wi-Fi reading can only say "Getting a more exact
-  position". Wi-Fi alone indoors there gives no arrow (Ali's decision, 31 Dec 2026). The watch gets the code already
-  on `main`: near Makkah, within about 230 km and so Jeddah too, it says "too close to Makkah" instead of pointing.
-- **Checked:** unit tests, lint and both bundles; plan checked by Fable, code by Opus.
-- **Left:** emulator, phone with fake positions and watch emulator checks; What's new in six languages; the release itself.
-  Submit only after 1.8.3 is live.
-- **For Ali:** the watch and Jeddah; whether the watch gets the phone's calibration fix (details in HANDOVER §11, first block).
+## Next: 1.9.0 (phone 17, watch 1004), checked on the emulators 1 Jan 2027, NOT on Ali's phones, NOT merged, NOT released
+- **What it changes:** near Makkah the arrow waits for a GPS reading; a Wi-Fi reading can only say "Getting a more exact
+  position". Wi-Fi alone indoors there gives no arrow (Ali, 31 Dec 2026). On the watch emulator the watch no longer asked for
+  a figure of eight after a turn in a clean field (0 of 20 turns; the old code 8 of 8); not tried on a real watch (Ali: add it
+  if it passes on the watch emulator; it did). Within about 230 km of Makkah, Jeddah included, the
+  watch shows no arrow and points to the phone (Ali: ship as it is).
+- **Checked:** unit tests, lint, both bundles, the full emulator suite twice, the Qibla checks several times, phone beside watch.
+  Results, failures included, in HANDOVER §11, first block.
+- **Order (Ali):** emulators, then Ali's phones, then a talk about going live. Never submit before 1.8.3 is live.
 
 ## In review: 1.8.3 (16), submitted to Google Play 1 Jan 2027, full rollout, with the new descriptions in six languages. It goes live by itself when approved
 - **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
@@ -134,7 +135,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 ## Where things are
 - Code: GitHub `aliimrankhan86/SajdaTime`, `main`, cloned on Ali's Mac at `~/Developer/SajdaTime`.
 - Rules: `CLAUDE.md`. Briefing for any AI: `docs/AI-START-HERE.md`. How a job and a release day run: `docs/AI-WORKFLOW.md`.
-- Release script to copy for the next release: `docs/release-tools/release-1.8.3.sh` (next phone versionCode 17).
+- Release script to copy for the next release: `docs/release-tools/release-1.9.0.sh` (next phone versionCode 18 after 1.9.0).
 - Privacy policy: https://aliimrankhan86.github.io/SajdaTime/privacy.html (updated 30 Dec 2026 for 1.8.3: precise location, near Makkah, for the Qibla only).
 - GBrain (Ali's memory on the Mac): `projects/sajdatime`.
 
