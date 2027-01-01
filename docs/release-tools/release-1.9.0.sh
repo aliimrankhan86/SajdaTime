@@ -22,9 +22,12 @@ REPO="$(git -C "$MAIN_REPO" worktree list --porcelain 2>/dev/null \
   | awk -v b="refs/heads/$BRANCH" '/^worktree /{w=substr($0,10)} $0=="branch "b{print w; exit}')"
 [ -n "$REPO" ] || REPO="$MAIN_REPO"
 OUT="$REPO/build/release-1.9.0"
+DEST="$MAIN_REPO/SajdaTime-1.9.0"
 PKG="com.sajdatime.app"
 mkdir -p "$OUT"
-rm -f "$OUT/finished" "$OUT"/*.png "$OUT"/*.xml "$OUT"/test-*.txt
+# The bundles of an earlier run go first of all: wherever this run stops, nothing old is left looking ready for upload.
+mkdir -p "$DEST"
+rm -f "$OUT/finished" "$OUT"/*.png "$OUT"/*.xml "$OUT"/test-*.txt "$OUT"/*.aab "$DEST"/*.aab "$DEST/sha256.txt"
 rm -rf "$OUT"/renders-*
 SUM="$OUT/summary.txt"
 : > "$SUM"
@@ -43,15 +46,31 @@ AAPT2="$(ls -d "$SDK"/build-tools/*/aapt2 2>/dev/null | tail -1)"
 START_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 echo "Started $(date). Working in $REPO, on $START_BRANCH. JDK $JAVA_HOME. SDK $SDK."
 
-step "1. Push the branch to GitHub"
-if git push -u origin "$BRANCH"; then result push PASS; else result push FAIL; fi
-
-step "2. On the branch, and what is being built"
+# First of all: is this the tree that was merged? After Ali's Merge on GitHub the copy on this Mac is behind, and the old code
+# would be built and signed (Fable review, 1 Jan 2027). Brought forward when that is a plain step forward, otherwise stop.
+stop() {
+  result "$1" "FAIL ($2)"
+  [ "$(git rev-parse --abbrev-ref HEAD)" = "$START_BRANCH" ] || git switch -q "$START_BRANCH"
+  touch "$OUT/finished"; exit 1
+}
+step "1. The branch, brought up to date with GitHub"
 DIRTY="$(git status --porcelain --untracked-files=all | cut -c4- | tr '\n' ' ')"
 if [ "$START_BRANCH" != "$BRANCH" ]; then
-  if [ -n "$DIRTY" ]; then result checkout "FAIL (uncommitted changes, nothing was touched: $DIRTY)"; touch "$OUT/finished"; exit 1; fi
-  if git switch "$BRANCH"; then result checkout PASS; else result checkout FAIL; touch "$OUT/finished"; exit 1; fi
+  [ -z "$DIRTY" ] || stop checkout "uncommitted changes, nothing was touched: $DIRTY"
+  git switch "$BRANCH" || stop checkout "could not switch to $BRANCH"
+  result checkout PASS
 fi
+git fetch origin "$BRANCH" || stop up-to-date "could not reach GitHub, so this may be old code; nothing was built"
+git merge-base --is-ancestor FETCH_HEAD HEAD || git merge --ff-only FETCH_HEAD \
+  || stop up-to-date "this copy of $BRANCH is behind GitHub and could not be brought forward; nothing was built"
+# Ahead is wrong too: the push below would put those commits on main without Ali's Merge.
+if [ "$BRANCH" = main ] && [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+  stop up-to-date "main on this Mac has commits GitHub does not; nothing was pushed or built"
+fi
+result up-to-date "PASS ($(git rev-parse --short HEAD) has everything GitHub has)"
+
+step "2. Push, and what is being built"
+if git push -u origin "$BRANCH"; then result push PASS; else result push FAIL; fi
 # Built from the working tree. A clean tree with push PASS means the bundles are exactly the pushed commit.
 if [ -z "$DIRTY" ]; then result tree "PASS ($(git rev-parse --short HEAD), nothing uncommitted)"
 else result tree "CHECK ($(git rev-parse --short HEAD) plus uncommitted changes, so the bundles are not a pushed commit: $DIRTY)"; fi
@@ -78,8 +97,8 @@ EOF
   # 1 Dec 2026 (1.8.1): app 386 (field strength hysteresis), core 295 (SteadyAccuracyTest, judged over a window), wear 27.
   # 16 Dec 2026 (1.8.2): the same counts; the widget change added no unit test.
   # 31 Dec 2026 (1.8.3, 84d2b63): app 435, core 321 (1 skipped), wear 28.
-  # 1 Jan 2027 (1.9.0): app 441 (near Makkah only the GPS points), core 327 (1 skipped; DateLineTest added 6), wear 28.
-  EXPECTED_COUNTS="app 441 tests 0 failed, core 327 tests 0 failed, wear 28 tests 0 failed"
+  # 1 Jan 2027 (1.9.0): app 442 (near Makkah only the GPS points, and its edge), core 331 (1 skipped; DateLineTest added 10), wear 28.
+  EXPECTED_COUNTS="app 442 tests 0 failed, core 331 tests 0 failed, wear 28 tests 0 failed"
   if [ "$COUNTS" = "$EXPECTED_COUNTS" ]; then result gate "PASS ($COUNTS; lint: ${LINT%, })"
   else result gate "CHECK (counts are $COUNTS, expected $EXPECTED_COUNTS; lint: ${LINT%, })"; fi
   GATE=pass
@@ -87,32 +106,37 @@ else result gate FAIL; fi
 
 step "4. bundletool"
 BT="$OUT/bundletool.jar"
-[ -f "$BT" ] || cp "$MAIN_REPO/build/release-1.4.0/bundletool.jar" "$BT" 2>/dev/null \
-  || curl -fsSL -o "$BT" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
-if java -jar "$BT" version; then result bundletool PASS; else result bundletool FAIL; fi
+# 1.18.3, the copy every release since 1.4.0 used. Checked before it runs, wherever it came from.
+BT_SHA=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+bt_ok() { [ -f "$BT" ] && [ "$(shasum -a 256 "$BT" | cut -d' ' -f1)" = "$BT_SHA" ]; }
+bt_ok || cp "$MAIN_REPO/build/release-1.8.3/bundletool.jar" "$BT" 2>/dev/null
+bt_ok || curl -fsSL -o "$BT" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+bt_ok || stop bundletool "not the known 1.18.3 file, so it was not run; the bundles were not checked"
+if java -jar "$BT" version; then result bundletool PASS; else stop bundletool "did not run"; fi
 
 step "5. Signed bundles: signature, version, languages, permissions, size"
-DEST="$MAIN_REPO/SajdaTime-1.9.0"
-mkdir -p "$DEST"
-rm -f "$DEST"/*.aab "$DEST/sha256.txt"  # an earlier run's bundles must not get this run's checksums
 check_bundle() {  # label, aab, expected versionCode, expected versionName, copy (yes/no)
-  local label="$1" aab="$2" want_vc="$3" want_vn="$4" copy="$5" verify signer vc vn
+  local label="$1" aab="$2" want_vc="$3" want_vn="$4" copy="$5" verify signer vc vn bad=""
+  # A bundle from an earlier run, or one whose lint failed, must never look ready for upload.
+  if [ "$GATE" != pass ]; then result "$label" "FAIL (not checked or copied, because the gate above failed)"; return 1; fi
   verify=""; [ -f "$aab" ] && verify="$("$JAVA_HOME/bin/jarsigner" -verify -verbose -certs "$aab" 2>&1)"
   # Not `echo | grep -q`: under pipefail grep -q quits at the match, echo gets SIGPIPE on jarsigner's
   # long output and a good bundle reads as unsigned (independent review, 18 Oct 2026: 8 to 100 of 300 runs).
   if ! grep -q "jar verified" <<< "$verify"; then
-    if [ "$GATE" = fail ]; then result "$label" "FAIL (not built, because the gate above failed)"
-    else result "$label" "FAIL (no signed bundle: are the sajdatime.* values in ~/.gradle/gradle.properties?)"; fi
+    result "$label" "FAIL (no signed bundle: are the sajdatime.* values in ~/.gradle/gradle.properties?)"
     return 1
   fi
   signer="$(echo "$verify" | grep -o 'CN=[^,]*' | head -1)"
   vc="$(java -jar "$BT" dump manifest --bundle="$aab" --xpath /manifest/@android:versionCode 2>/dev/null)"
   vn="$(java -jar "$BT" dump manifest --bundle="$aab" --xpath /manifest/@android:versionName 2>/dev/null)"
-  [ "$copy" = yes ] && cp "$aab" "$DEST/"; cp "$aab" "$OUT/"
+  # Everything checked before anything is copied or called PASS.
+  case "$signer" in ""|*"Android Debug"*) bad="signed by '$signer', not the release key; ";; esac
+  [ "$vc" = "$want_vc" ] || bad="${bad}versionCode '$vc', expected $want_vc; "
+  [ "$vn" = "$want_vn" ] || bad="${bad}versionName '$vn', expected $want_vn; "
+  if [ -n "$bad" ]; then result "$label" "FAIL (not copied, do not upload: ${bad%; })"; return 1; fi
+  if [ "$copy" = yes ]; then cp "$aab" "$DEST/" || { result "$label" "FAIL (could not copy to $DEST)"; return 1; }; fi
+  cp "$aab" "$OUT/"
   result "$label" "PASS (signed by $signer, versionCode $vc, versionName $vn, $(wc -c < "$aab" | tr -d ' ') bytes, $([ "$copy" = yes ] && echo "copied to SajdaTime-1.9.0" || echo "gate check only, not for upload"))"
-  case "$signer" in *"Android Debug"*) result "$label-signer" "FAIL (debug key, do not upload)";; esac
-  [ "$vc" = "$want_vc" ] || result "$label-version" "FAIL (expected versionCode $want_vc)"
-  [ "$vn" = "$want_vn" ] || result "$label-version-name" "FAIL (expected versionName $want_vn)"
 }
 AAB="app/build/outputs/bundle/release/app-release.aab"
 WAAB="wear/build/outputs/bundle/release/wear-release.aab"
@@ -125,7 +149,7 @@ if check_bundle bundle "$AAB" "$PHONE_VC" "$VN" yes; then
      && unzip -q -o "$OUT/s23-en.apks" -d "$OUT/s23-en"; then
     LANGS="$(for a in "$OUT"/s23-en/splits/*.apk; do "$AAPT2" dump resources "$a" 2>/dev/null; done \
       | awk '/string\/app_language_tag$/{f=1;next} f&&/resource 0x/{f=0} f' | grep -o '([a-z]*)' | sort -u | tr -d '\n')"
-    case "$LANGS" in *"(ar)"*"(in)"*"(tr)"*"(ur)"*) result play-languages "PASS (English-only phone gets $LANGS)";;
+    case "$LANGS" in *"(ar)"*"(bn)"*"(in)"*"(tr)"*"(ur)"*) result play-languages "PASS (English-only phone gets $LANGS)";;
                      *) result play-languages "FAIL (English-only phone gets only $LANGS)";; esac
   else
     result play-languages "FAIL (bundletool could not build the APK set)"
@@ -145,7 +169,7 @@ if check_bundle watch-bundle "$WAAB" "$WATCH_VC" "$VN" yes; then
   if [ "$WPERMS" = "android.permission.ACCESS_COARSE_LOCATION android.permission.WAKE_LOCK com.sajdatime.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION " ]
   then result watch-permissions "PASS (the same three)"; else result watch-permissions "FAIL (the permission list changed: $WPERMS)"; fi
 fi
-( cd "$DEST" && shasum -a 256 *.aab | tee sha256.txt )
+ls "$DEST"/*.aab >/dev/null 2>&1 && ( cd "$DEST" && shasum -a 256 *.aab | tee sha256.txt )
 
 step "6. Back to where it started"
 if [ "$START_BRANCH" != "$BRANCH" ]; then
