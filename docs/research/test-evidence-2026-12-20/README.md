@@ -1,6 +1,6 @@
 # Test evidence, Qibla 1.8.3 and sun checks, 20 Dec 2026
 
-Branch `claude/qibla-sun-checks` (contains `claude/qibla-steady-1-8-3`), code at commit `06646a8`. Produced in a cloud session with no phone and no emulator (no /dev/kvm). Everything below is reproducible with the commands at the end.
+Branch `claude/qibla-sun-checks` (contains `claude/qibla-steady-1-8-3`), code at commit `06646a8`. Both branches were deleted on 1 Jan 2027 once 1.8.3 was on `main`; the commit is only in Ali's private backup, so run the suite below on `main`. Produced in a cloud session with no phone and no emulator (no /dev/kvm). Everything below is reproducible with the commands at the end.
 
 ## 1. Whole suite, rerun from scratch
 
@@ -165,7 +165,7 @@ After these fixes: core 312 and app 398 tests on the 1.8.3 branch, 0 failures, l
 ## 6. Reproduce
 
 ```
-git checkout claude/qibla-sun-checks
+git checkout main   # was claude/qibla-sun-checks, deleted 1 Jan 2027
 ./gradlew clean :core:testDebugUnitTest :app:testDebugUnitTest :wear:testDebugUnitTest --rerun-tasks
 python3 docs/research/test-evidence-2026-12-20/planted-bugs.py   # run from the repository root
 ```
