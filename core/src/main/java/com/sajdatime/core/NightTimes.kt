@@ -42,11 +42,11 @@ object Night {
      */
     fun at(coordinates: Coordinates, prefs: CalculationPrefs, now: Instant, zone: ZoneId): NightTimes? {
         val date = now.atZone(zone).toLocalDate()
-        val today = PrayerEngine.compute(coordinates, date, prefs)
+        val today = PrayerEngine.compute(coordinates, date, prefs, zone)
         val (start, end) = if (now < today[PrayerSlot.FAJR]) {
-            PrayerEngine.compute(coordinates, date.minusDays(1), prefs) to today
+            PrayerEngine.compute(coordinates, date.minusDays(1), prefs, zone) to today
         } else {
-            today to PrayerEngine.compute(coordinates, date.plusDays(1), prefs)
+            today to PrayerEngine.compute(coordinates, date.plusDays(1), prefs, zone)
         }
         val sunset = start.sunset ?: return null
         return between(sunset, end[PrayerSlot.FAJR], start.approximated || end.approximated)

@@ -46,7 +46,7 @@ object JamaahReminderPlan {
         if (minutesBefore <= 0 || jamaah.isEmpty) return emptyList()
         return (-1L..1L).flatMap { offset ->
             val date = today.plusDays(offset)
-            val day = PrayerEngine.compute(coordinates, date, prefs)
+            val day = PrayerEngine.compute(coordinates, date, prefs, zone)
             JamaahPlan.on(day, zone, jamaah).mapNotNull { (slot, result) ->
                 val shown = result as? JamaahResult.InWindow ?: return@mapNotNull null
                 val at = shown.at.minus(Duration.ofMinutes(minutesBefore.toLong()))
@@ -83,7 +83,7 @@ object FastReminderPlan {
             val fastDate = today.plusDays(offset)
             val reason = FastingDays.fastOn(fastDate, prefs.hijriOffset, kinds) ?: return@mapNotNull null
             val at = eveningOf(coordinates, prefs, fastDate.minusDays(1), zone)
-            val fajr = PrayerEngine.compute(coordinates, fastDate, prefs)[PrayerSlot.FAJR]
+            val fajr = PrayerEngine.compute(coordinates, fastDate, prefs, zone)[PrayerSlot.FAJR]
             FastReminder(fastDate, reason, at, fajr).takeIf { at.isAfter(now) }
         }
     }
@@ -100,7 +100,7 @@ object FastReminderPlan {
      * rings at [FALLBACK_EVENING] on the evening before, so it is never on the fast day itself.
      */
     fun eveningOf(coordinates: Coordinates, prefs: CalculationPrefs, eve: LocalDate, zone: ZoneId): Instant {
-        val day = PrayerEngine.compute(coordinates, eve, prefs)
+        val day = PrayerEngine.compute(coordinates, eve, prefs, zone)
         val isha = day[PrayerSlot.ISHA].atZone(zone)
         val late = day.approximated || isha.toLocalDate() != eve || !isha.toLocalTime().isBefore(LATE_ISHA)
         val at = if (late) day[PrayerSlot.MAGHRIB].plus(AFTER_MAGHRIB) else isha.toInstant().plus(AFTER_ISHA)
@@ -185,7 +185,7 @@ object FridayReminderPlan {
     ): List<FridayReminder> {
         if (!enabled) return emptyList()
         return (0L..2L).map { today.plusDays(it) }.filter { it.dayOfWeek == DayOfWeek.FRIDAY }.mapNotNull { date ->
-            val day = PrayerEngine.compute(coordinates, date, prefs)
+            val day = PrayerEngine.compute(coordinates, date, prefs, zone)
             val jumuah = (JamaahPlan.on(day, zone, jamaah)[PrayerSlot.DHUHR] as? JamaahResult.InWindow)?.at
                 ?.takeIf { sect == Sect.SUNNI }
             val dhuhr = day[PrayerSlot.DHUHR]
