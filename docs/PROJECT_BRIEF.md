@@ -11,8 +11,15 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **Also fixed, an older bug:** near the date line (Samoa, Tonga, and Fiji for part of the year) today's list, tracker and some
   reminders used the neighbouring day's prayer times, and in some of these places (Fiji, Chatham, Tuvalu) alarms were missed on a
   day or two a year. Only places close to the date line change, or a phone whose clock is far from its saved place.
-- **Checked:** unit tests, lint, both bundles, the full emulator suite four times (twice on the final code), the Qibla checks several times, phone beside watch.
+- **Checked:** unit tests, lint, both bundles, the full emulator suite six times (twice on the final code), the Qibla checks several times, phone beside watch.
   Results, failures included, in HANDOVER §11, first block.
+- **Reviewed again by Fable (Ali's wish):** no wrong arrow, time or missed alarm; small faults fixed, among them a watch compass
+  that kept running with the screen off; on newer watches (Wear OS 6) a dimmed screen could have kept an old arrow.
+- **Found, not fixed (also in 1.8.3):** near Makkah, with GPS good to only about 17 to 18 m, the arrow can go away for a second, or some
+  seconds without Wi-Fi, and come back. Never a wrong direction. A quick fix, repaired twice, made other cases worse and was taken out. **Ali to
+  decide:** redesign it before the phone checks (recommended) or after 1.9.0.
+- **Decided (Ali, 1 Jan 2027):** a rare old Wi-Fi reading from Jeddah can still point in Makkah, left as it is; late Asr inside the
+  Arctic Circle is looked at after 1.9.0; the date line fix is not mentioned in What's new.
 - **Order (Ali):** emulators, then Ali's phones, then a talk about going live. Never submit before 1.8.3 is live.
 
 ## In review: 1.8.3 (16), submitted to Google Play 1 Jan 2027, full rollout, with the new descriptions in six languages. It goes live by itself when approved
@@ -88,7 +95,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **For Ali: open the unread 15 Dec 2026 Play policy notice in Play Console** (a review replies session flagged it; it may carry a deadline). Nothing else is pending for him. No scheduled check runs.
 - **After-release clean up done 16 Dec 2026** (a cloud session: records, branches; GBrain and Drive are not reachable from
   the cloud, so the first session that has them compares GBrain with HANDOVER §11 and updates it).
-- **Git (1 Jan 2027):** only `main`; the 1.8.3 branches are deleted. Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
+- **Git (1 Jan 2027):** `main`, and `claude/1-9-0` until Ali merges it; the 1.8.3 branches are deleted. Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
 
 ## What 1.8.1 contains
 - **From 1.8.0:** optional morning and evening adhkar reminders after Fajr and Asr (tap opens the Tasbeeh); an optional Friday

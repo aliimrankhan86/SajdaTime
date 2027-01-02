@@ -54,10 +54,10 @@ Watch: the arrow pointing at the Kaaba is not news, 1003 has it (review, 1 Jan 2
 Mekke yakınında kıble oku artık telefonunuzun GPS ile konum almasını bekler. Wi-Fi ile bulunan konum, yolculuğunuzdan önce bulunduğunuz yere ait olabilir. GPS konumu pencere yanında ya da açık havada daha hızlı alınır. Diğer her yerde kıble eskisi gibi çalışır.
 ```
 
-**Watch What's new** `222 / 500`
+**Watch What's new** `230 / 500`
 
 ```
-Kıble ekranında döndükten sonra saat, gereksiz yere 8 çizer gibi hareket ettirilmeyi artık daha az ister. Mekke'ye yaklaşık 230 km'den yakın yerlerde, Cidde dahil, saat ok göstermez. Orada telefonunuzdaki kıbleyi kullanın.
+Kıble ekranında siz döndükten sonra saat, gereksiz yere 8 çizer gibi hareket ettirilmeyi artık daha seyrek ister. Mekke'ye yaklaşık 230 km'den yakın yerlerde, Cidde dahil, saat ok göstermez. Orada telefonunuzdaki kıbleyi kullanın.
 ```
 
 ### Indonesian (id-ID), 1.9.0

@@ -187,7 +187,7 @@ Platform:
 ./gradlew clean test lint :app:bundleRelease :wear:bundleRelease
 ```
 
-- Unit test counts on 1 Jan 2027 (1.9.0): **app 441, core 327 (1 skipped), wear 28**, 0 failed (`main`, 1.8.3: app 435). If you add tests, update
+- Unit test counts on 1 Jan 2027 (1.9.0): **app 442, core 331 (1 skipped), wear 30**, 0 failed (`main`, 1.8.3: app 435). If you add tests, update
   `EXPECTED_COUNTS` in `docs/release-tools/release-1.9.0.sh` and the counts in `docs/AI-WORKER-BRIEF.md`.
 - Run the checks in `10-new-feature-playbook.md` (Drive "SajdaTime (private)" > 01 Design system) §6 and paste the counts. Never write
   "done", "every" or "all" without them.
