@@ -78,6 +78,10 @@ class QiblaEverydayDeviceTest {
     /** When set, the GPS claims to give in turn, one a reading, in place of the fixed one. */
     @Volatile private var gpsClaims: List<Double>? = null
 
+    /** The pauses between readings, by turns. */
+    @Volatile private var pausesMs = listOf(1_000L)
+    private var pause = 0
+
     private val london = Coordinates(51.5074, -0.1278)
     private val madinah = Coordinates(24.4672, 39.6111)
     private val ajyad = Coordinates(21.4155, 39.8320) // the hotel point in QiblaRulesTest, about 970 m from the Kaaba
@@ -136,13 +140,16 @@ class QiblaEverydayDeviceTest {
         if (feeder != null) return
         feeder = thread(isDaemon = true) {
             var turn = 0
+            var given: List<Double>? = null
             while (feeding) {
                 if (paused) {
                     Thread.sleep(200)
                     continue
                 }
                 val (lat, lon, fixedGps, net) = here.toList()
-                val gps = gpsClaims?.let { it[turn++ % it.size] } ?: fixedGps
+                if (gpsClaims !== given) turn = 0 // each list from its start
+                given = gpsClaims
+                val gps = given?.let { it[turn++ % it.size] } ?: fixedGps
                 val networkHere = networkHere
                 // No GPS accuracy given: no GPS reading, as indoors.
                 if (!gps.isNaN()) {
@@ -155,7 +162,7 @@ class QiblaEverydayDeviceTest {
                 if (realPhone || feedsFused) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${listOf(gps, net).filterNot { it.isNaN() }.min()}")
                 }
-                Thread.sleep(1_000)
+                Thread.sleep(pausesMs[pause++ % pausesMs.size])
             }
         }
         Thread.sleep(3_000) // Android has a last known position from both before the app asks
@@ -510,6 +517,29 @@ class QiblaEverydayDeviceTest {
             without.take(3).forEach { report("  without the arrow at ${it.atMs} ms, last GPS reading ${it.gpsAgeMs} ms old, the screen said ${it.texts}") }
             assertTrue("$claims m: an arrow within 8 s", first >= 0 && seen[first].atMs <= 8_000)
             assertEquals("$claims m: reads without the arrow after it showed (a flash)", 0, without.size)
+            tap(R.string.nav_times)
+            scenario.close()
+        }
+    }
+
+    /**
+     * A real GPS does not speak like a clock: pauses of 0.4 to 2.5 s between readings (2 Jan 2027). At 10 and 15 m the arrow must
+     * stay all the same. Not 18 m: 2.5 s without a reading, and how long handing it over takes, is more than 18 m can bridge (3.25 s).
+     */
+    @Test
+    fun ajyadReadingsAtUnevenTimesKeepTheArrow() {
+        fieldSetFor("makkah")
+        pausesMs = listOf(400L, 2_500L, 1_000L, 400L, 1_800L)
+        for (claim in listOf(10.0, 15.0)) {
+            feed(ajyad, claim, Double.NaN)
+            launchAt(ajyad)
+            val seen = openQiblaAndWatch(25_000)
+            val first = seen.indexOfFirst { arrowAlong(it) != null }
+            val without = if (first < 0) emptyList() else seen.drop(first).filter { arrowAlong(it) == null }
+            report("Ajyad, $claim m at uneven times, no network: arrow first at ${seen.getOrNull(first)?.atMs ?: "never"} ms, ${without.size} reads without it after that")
+            without.take(3).forEach { report("  without the arrow at ${it.atMs} ms, last GPS reading ${it.gpsAgeMs} ms old, the screen said ${it.texts}") }
+            assertTrue("$claim m: an arrow within 8 s", first >= 0 && seen[first].atMs <= 8_000)
+            assertEquals("$claim m: reads without the arrow after it showed (a flash)", 0, without.size)
             tap(R.string.nav_times)
             scenario.close()
         }

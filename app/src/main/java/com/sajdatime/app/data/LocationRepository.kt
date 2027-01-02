@@ -411,8 +411,9 @@ class LocationRepository(private val context: Context) {
         if (manager != null && hasPrecisePermission() && LocationManager.GPS_PROVIDER in manager.allProviders) {
             try {
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, context.mainLooper)
-            } catch (_: SecurityException) {
-                // Silent: the search goes on as without it.
+            } catch (_: RuntimeException) {
+                // Silent: the search goes on as without it. Wider than the SecurityException caught elsewhere here: those ask only
+                // a provider that is enabled at that moment, this one may ask for a GPS that is switched off.
             }
         }
         awaitClose { manager?.removeUpdates(listener) }

@@ -656,6 +656,29 @@ class QiblaRulesTest {
     }
 
     @Test
+    fun a_true_reading_and_a_reflection_by_turns_do_not_hold_the_old_arrow() {
+        val t = 1_000_000L
+        val showing = QiblaRules.lone(QiblaFix(ajyadHotel, 10.0, true, t))
+        fun south(m: Double) = Coordinates(ajyadHotel.latitude - m / 111_320.0, ajyadHotel.longitude)
+        val there = south(150.0)
+        val elsewhere = Coordinates(ajyadHotel.latitude - 75.0 / 111_320.0, ajyadHotel.longitude + 130.0 / 103_600.0) // 150 m from both
+        /** The third reading's answer: there at 1 s, the old place again at 2 s (and each second up to [thirdS]), then [third]. */
+        fun third(third: Coordinates, thirdS: Long): Boolean {
+            val watch = QiblaRules.MoveWatch()
+            assertNull(watch.moved(showing, QiblaFix(there, 10.0, true, t + 1_000L), t + 1_100L))
+            for (s in 2 until thirdS) assertNull(watch.moved(showing, QiblaFix(ajyadHotel, 10.0, true, t + s * 1_000L), t + s * 1_000L + 100L))
+            val last = QiblaFix(third, 10.0, true, t + thirdS * 1_000L)
+            val answer = watch.moved(showing, last, t + thirdS * 1_000L + 100L)
+            if (answer != null) assertEquals(last, answer)
+            return answer != null
+        }
+        assertTrue("there again 2 s later: moved", third(there, 3))
+        assertTrue("5 s later still", third(there, 6))
+        assertFalse("6 s later: a new doubt", third(there, 7))
+        assertFalse("somewhere else: two strays, not a move", third(elsewhere, 3))
+    }
+
+    @Test
     fun the_gps_is_listened_to_only_near_makkah() {
         val makkah = QiblaFix(ajyadHotel, 20.0, true, 1L)
         val london = Coordinates(51.5, -0.12)

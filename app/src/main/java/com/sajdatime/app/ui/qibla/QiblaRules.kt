@@ -86,12 +86,16 @@ internal object QiblaRules {
      * Whether the phone has moved, while an arrow shows near Makkah and the GPS is listened to (2 Jan 2027). One reading alone that
      * disagrees can be a reflection off a tower, and dropping the arrow for it also let it start the next one, from the wrong
      * place. So it takes a second in a row; but never long: with no answer to the first within [DOUBT_MS], or when the GPS had been
-     * silent for over [GAP_MS] before it (a tunnel, a street between towers), the first one is enough, as it was before.
+     * silent for over [GAP_MS] before it (a tunnel, a street between towers), the first one is enough, as it was before. And two
+     * within [AGAIN_MS] that agree with each other are enough though one from the old place came between: a true reading and a
+     * reflection by turns held the old arrow for as long as they lasted (Fable's review). They must agree, or two unrelated
+     * reflections would count.
      */
     class MoveWatch {
         private var doubt: QiblaFix? = null
         private var doubtAtMs = 0L
         private var agreedAtMs = 0L
+        private var earlier: QiblaFix? = null
 
         /** One pass: [reading] is the GPS reading that came, if any. The reading that proves the move from [showing], or null. */
         fun moved(showing: QiblaFix, reading: QiblaFix?, nowElapsedMs: Long): QiblaFix? {
@@ -107,7 +111,14 @@ internal object QiblaRules {
                     }
                     return first.takeIf { nowElapsedMs - doubtAtMs >= DOUBT_MS }?.also { doubt = null }
                 }
-                if (first != null || reading.atElapsedMs - maxOf(agreedAtMs, showing.atElapsedMs) > GAP_MS) return reading.also { doubt = null }
+                val silentBefore = reading.atElapsedMs - maxOf(agreedAtMs, showing.atElapsedMs) > GAP_MS
+                val thereAgain = earlier?.let { reading.atElapsedMs - it.atElapsedMs <= AGAIN_MS && agree(lone(it), lone(reading)) } == true
+                if (first != null || silentBefore || thereAgain) {
+                    doubt = null
+                    earlier = null
+                    return reading
+                }
+                earlier = reading
                 doubt = reading
                 doubtAtMs = nowElapsedMs
                 return null
@@ -118,6 +129,7 @@ internal object QiblaRules {
 
     const val DOUBT_MS = 1_500L
     const val GAP_MS = 2_000L
+    const val AGAIN_MS = 5_000L
 
     /**
      * How long ahead a reading is judged. Near Makkah ([approximateCannotPoint]) [LEAD_NEAR_MS] (Ali, 31 Dec 2026): ageing at

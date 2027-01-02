@@ -53,6 +53,7 @@ import com.sajdatime.app.notify.Notifications
 import com.sajdatime.app.notify.PrayerAlarmScheduler
 import com.sajdatime.app.pdf.PrayerPdfExporter
 import com.sajdatime.app.widget.WidgetUpdater
+import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -260,6 +261,14 @@ enum class QiblaFixStatus { FINDING, HAVE, FAILED, NOT_ALLOWED }
 
 /** How often the Qibla screen checks whether its reading is still good enough by its age (movement: [QIBLA_MOVE_CHECK_MS]). */
 private const val QIBLA_CHECK_MS = 1_000L
+
+/** The next value of [from], or null after [ms]; a value is either returned or still in the channel, never lost (2 Jan 2027). */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+internal suspend fun <T : Any> nextWithin(from: kotlinx.coroutines.channels.ReceiveChannel<T>, ms: Long): T? =
+    kotlinx.coroutines.selects.select {
+        from.onReceive { it }
+        onTimeout(ms) { null }
+    }
 
 /** While an arrow shows near Makkah: how long one pass waits for the next GPS reading before looking at the arrow's age (2 Jan 2027). */
 private const val QIBLA_LISTEN_MS = 250L
@@ -878,7 +887,8 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     // An arrow near Makkah: each GPS reading may keep it (QiblaRules.carried) or show that the phone has moved. One
                     // that may do neither is ignored; with none left to keep it, the arrow ends by its age, and the search below starts at once.
                     val showing = held
-                    val here = kotlinx.coroutines.withTimeoutOrNull(QIBLA_LISTEN_MS) { gpsReadings.receive() }
+                    // select, not withTimeoutOrNull around receive: that one can lose a reading that comes as the time runs out.
+                    val here = nextWithin(gpsReadings, QIBLA_LISTEN_MS)
                     val t = android.os.SystemClock.elapsedRealtime()
                     moveWatch.moved(showing, here, t)?.let { there ->
                         movedAt = there.atElapsedMs
