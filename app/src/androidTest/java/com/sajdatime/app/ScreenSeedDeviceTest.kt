@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 /**
  * Not a check. Two seeds for the release script, which runs each by name
  * (`-e class com.sajdatime.app.ScreenSeedDeviceTest#<method>`), never by the normal connected run
- * (which excludes the class) and never on the owner's phone:
+ * (which excludes the class). On the owner's phone only for a fresh .sideload test copy (tools/phone-day.sh), never the Play copy:
  *  - `seed_london_and_skip_the_first_run_screens`: puts a fresh emulator past onboarding with London as its
  *    place, so screenshots show the Times screen, the Ramadan card and the sheets, not the first run screens.
  *  - `seed_store_alert_settings`: sets the alert and adhan choices that store picture 07 shows.

@@ -15,7 +15,10 @@ import com.sajdatime.core.Coordinates
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -34,6 +37,7 @@ data class QiblaFix(
     val precise: Boolean,
     val atElapsedMs: Long,
     val heldFromMs: Long = atElapsedMs,
+    val speedMps: Double = 0.0,
 )
 
 /** The saved place's source reading: where (kept approximate) and when Android took it, for QiblaRules.offersSavedPlace. */
@@ -167,6 +171,14 @@ class LocationRepository(private val context: Context) {
             }
         }
 
+    /** Near Makkah only, where it is used (QiblaRules.movedOn). Only from the GPS, and it must stay so: what has a speed can take an arrow along. 0 where it says nothing. Stays on the phone, like the rest of the reading. */
+    private fun Location.gpsSpeed(): Double =
+        if (provider == LocationManager.GPS_PROVIDER && hasSpeed() && com.sajdatime.app.ui.qibla.QiblaRules.approximateCannotPoint(toCoordinates())) {
+            com.sajdatime.app.ui.qibla.QiblaRules.trustedSpeed(
+                speed.toDouble(), if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasSpeedAccuracy()) speedAccuracyMetersPerSecond.toDouble() else null,
+            )
+        } else 0.0
+
     private fun Location.toCoordinates() = Coordinates(latitude, longitude)
 
     /**
@@ -231,7 +243,8 @@ class LocationRepository(private val context: Context) {
      *    is good enough ends the search; each is passed to [onReading] as it comes.
      * Precise looking readings are counted at twice their claim (QiblaRules.lone). Only GPS readings may keep their claim by
      * agreeing with the [anchor] (QiblaRules.confirm): a network reading stamped now can come from a Wi-Fi scan taken at
-     * the anchor's own spot, since Android throttles scans, so its agreement proves nothing (review, 30 Dec 2026).
+     * the anchor's own spot, since Android throttles scans, so its agreement proves nothing (review, 30 Dec 2026). Of the
+     * readings placed near Makkah only the GPS's own can point: every other one speaks only (QiblaRules.notGps, 1.9.0).
      * After a move was seen: no reading from before [notBeforeMs] (the phone's cache included), and none [rejects] refuses
      * (QiblaRules.backAtOld), is offered at any step (review, 30 Dec 2026). Near Makkah none from before
      * [nearMakkahNotBeforeMs] (the screen's opening) either, a fresh request that Android answers from its cache included.
@@ -253,8 +266,8 @@ class LocationRepository(private val context: Context) {
         val precise = hasPrecisePermission()
         val rules = com.sajdatime.app.ui.qibla.QiblaRules
         // Never better than Android's own 2 km blur without precise location (QiblaRules.honest, review of fab53b0).
-        fun Location.asFix() = rules.honest(QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L))
-        fun Location.judged() = asFix().let { if (provider == LocationManager.GPS_PROVIDER) rules.confirm(it, anchor) else rules.lone(it) }
+        fun Location.asFix() = rules.honest(QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L, speedMps = gpsSpeed()))
+        fun Location.judged() = rules.judged(asFix(), provider, anchor)
         val providers = buildList {
             add(LocationManager.GPS_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
@@ -307,15 +320,10 @@ class LocationRepository(private val context: Context) {
                     } else if (rules.approximateCannotPoint(fix.coordinates)) {
                         // Near Makkah, answered from Android's cache of before the screen's opening: wait for a newer network
                         // reading (31 Dec 2026), so the screen soon has a reading to speak from ("getting a more exact
-                        // position") rather than only "finding". It speaks only, never points: asked for after a ride, the
-                        // network can answer from the last Wi-Fi scan of the old place stamped now, and nothing has seen the
-                        // move yet to refuse it (Fable, 31 Dec 2026: the old hotel's arrow, about 90° out, for seconds). So
-                        // it counts as Android's own 2 km blur there, which cannot point and does not end the search; the
-                        // GPS, started at once near Makkah, brings the reading that points. Far away nothing changes.
+                        // position") rather than only "finding". Like every network reading there it speaks only, never
+                        // points (QiblaRules.notGps); the GPS, started at once near Makkah, brings the reading that points.
                         qiblaCheck(gps = false, newerThanMs = maxOf(notBeforeMs, nearMakkahNotBeforeMs), timeoutMs = ordinaryWait)
-                            ?.let { rules.lone(it) }
-                            ?.let { if (rules.approximateCannotPoint(it.coordinates)) it.copy(accuracyM = maxOf(it.accuracyM, rules.APPROXIMATE_M)) else it }
-                            ?.let { offer(it, gps = false) }
+                            ?.let { offer(rules.judged(it, LocationManager.NETWORK_PROVIDER, anchor), gps = false) }
                     }
                 }
             }
@@ -367,7 +375,7 @@ class LocationRepository(private val context: Context) {
                             val at = location.elapsedRealtimeNanos / 1_000_000L
                             if (location.hasAccuracy() && at > newerThanMs && continuation.isActive) {
                                 continuation.resume(
-                                    com.sajdatime.app.ui.qibla.QiblaRules.honest(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), precise, at)),
+                                    com.sajdatime.app.ui.qibla.QiblaRules.honest(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), precise, at, speedMps = location.gpsSpeed())),
                                 )
                             }
                         }
@@ -388,6 +396,45 @@ class LocationRepository(private val context: Context) {
         } finally {
             listener?.let { manager.removeUpdates(it) }
         }
+    }
+
+    /** Whether the phone's GPS is switched on at all. */
+    fun gpsIsOn(): Boolean = runCatching {
+        ContextCompat.getSystemService(context, LocationManager::class.java)?.isProviderEnabled(LocationManager.GPS_PROVIDER)
+    }.getOrNull() == true
+
+    /**
+     * The GPS's own readings, at most one a second (Android leaves out any that come sooner after the last), for as long as this is collected (2 Jan 2027): close to the Kaaba, while the Qibla screen
+     * is open, so a showing arrow is renewed without starting the GPS anew each time (QiblaRules.carried). The listener goes
+     * when the collector is cancelled. Never fails: where the GPS cannot be listened to (no precise permission, no GPS, refused by
+     * the phone) it ends at once, and the caller goes back to its own checks.
+     */
+    @SuppressLint("MissingPermission")
+    fun qiblaGpsReadings(): Flow<QiblaFix> = callbackFlow {
+        val manager = ContextCompat.getSystemService(context, LocationManager::class.java)
+        val listener = object : android.location.LocationListener {
+            override fun onLocationChanged(location: Location) {
+                if (!location.hasAccuracy()) return
+                trySend(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), true, location.elapsedRealtimeNanos / 1_000_000L, speedMps = location.gpsSpeed()))
+            }
+
+            @Deprecated("Needed below Android 10")
+            override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) = Unit
+            override fun onProviderEnabled(p: String) = Unit
+            override fun onProviderDisabled(p: String) = Unit
+        }
+        if (manager == null || !hasPrecisePermission() || LocationManager.GPS_PROVIDER !in manager.allProviders) {
+            close()
+        } else {
+            try {
+                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, context.mainLooper)
+            } catch (_: RuntimeException) {
+                close()
+                // Wider than the SecurityException caught elsewhere here: those ask only
+                // a provider that is enabled at that moment, this one may ask for a GPS that is switched off.
+            }
+        }
+        awaitClose { manager?.removeUpdates(listener) }
     }
 
     private fun ageMs(location: Location): Long =

@@ -2,6 +2,30 @@
 
 The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the short version Ali's claude.ai project reads live from GitHub (raw.githubusercontent.com/aliimrankhan86/SajdaTime/main/docs/PROJECT_BRIEF.md), so **every commit that moves the project updates it too** (CLAUDE.md commit rule). If they disagree, HANDOVER wins. Trimmed to the current state on 2 Dec 2026; older history is in HANDOVER and git.
 
+## Next: 1.9.0 (phone 17, watch 1004), checked on the emulators 1 Jan 2027, NOT on Ali's phones, NOT merged, NOT released
+- **What it changes:** near Makkah the arrow waits for a GPS reading; a Wi-Fi reading can only say "Getting a more exact
+  position". Wi-Fi alone indoors there gives no arrow (Ali, 31 Dec 2026). On the watch emulator the watch no longer asked for
+  a figure of eight after a turn in a clean field (0 of 20 turns; the old code 8 of 8); not tried on a real watch (Ali: add it
+  if it passes on the watch emulator; it did). Within about 230 km of Makkah, Jeddah included, the
+  watch shows no arrow and points to the phone (Ali: ship as it is).
+- **Also fixed, an older bug:** near the date line (Samoa, Tonga, and Fiji for part of the year) today's list, tracker and some
+  reminders used the neighbouring day's prayer times, and in some of these places (Fiji, Chatham, Tuvalu) alarms were missed on a
+  day or two a year. Only places close to the date line change, or a phone whose clock is far from its saved place.
+- **Checked:** unit tests, lint, both bundles, the full emulator suite six times (twice on the final code), the Qibla checks several times, phone beside watch.
+  Results, failures included, in HANDOVER §11, first block.
+- **Reviewed again by Fable (Ali's wish):** no wrong arrow, time or missed alarm; small faults fixed, among them a watch compass
+  that kept running with the screen off; on newer watches (Wear OS 6) a dimmed screen could have kept an old arrow.
+- **Fixed 2 Jan 2027 (Ali: "more stable but accuracy should win"; dropped if it does not hold):** near Makkah, with GPS good to only
+  about 17 to 18 m, the arrow could go away for a second or more and come back, never a wrong direction. Now the app listens to the
+  GPS steadily while the Qibla is open within 3 km of the Kaaba (more battery there, nowhere else), so it blinks less, and the first reading that
+  says you have moved takes the arrow away at once. A stray reading therefore still blinks it for about a second.
+- **Decided (Ali, 1 Jan 2027):** a rare old Wi-Fi reading from Jeddah can still point in Makkah, left as it is; late Asr inside the
+  Arctic Circle is looked at after 1.9.0; the date line fix is not mentioned in What's new.
+- **First real phone, 2 Jan 2027 (Ali's Samsung, lying still, fake Makkah positions):** the arrow stayed steady; one check of 11 failed once, most likely disturbed by a
+  real position, and passed twice after. At its real place the Qibla bearing and all six times were right. The phone was left as found.
+- **Still open before release:** GPS recorded on a walk and a drive has to show the blink fix is no worse than before, or it comes out. Also turning the phone, one alert, and the Redmi.
+- **Order (Ali):** emulators, then Ali's phones, then a talk about going live. Never submit before 1.8.3 is live.
+
 ## In review: 1.8.3 (16), submitted to Google Play 1 Jan 2027, full rollout, with the new descriptions in six languages. It goes live by itself when approved
 - **Why:** at the Kaaba on 19 and 20 Dec 2026 (Ali, S23 Ultra) live 1.8.2 kept saying "calibrating" and then showed a settled
   arrow about 100° wrong. Causes: a rough or old position (the compass was right), magnet smoothing that lagged after a turn,
@@ -18,7 +42,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   walking checked by a script (`tools/qibla-motion-check.sh`): no false notice in 20 turns, the walk through Makkah 13 of 13;
   both new sounds played as alarms in full. Store text for six languages written and reviewed; version 1.8.3 (16).
 - **Fixed 30 Dec evening:** with the Qibla screen open, a sudden change of position (a car, the train) could leave the old arrow
-  pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds and drops the
+  pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds (within 3 km of the Kaaba, since 1.9.0, every GPS reading) and drops the
   arrow at once if the phone has moved. Checked by script on the emulator (32 of 32), reviewed three times.
 - **S23 Ultra (30 Dec, hands off, test copy only, then removed):** away from metal the arrow showed 2.4 s after opening the
   Qibla tab, its bearing equal to an independent calculation (to 0.001°), the heading equal to the phone's compass; the
@@ -75,7 +99,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 - **For Ali: open the unread 15 Dec 2026 Play policy notice in Play Console** (a review replies session flagged it; it may carry a deadline). Nothing else is pending for him. No scheduled check runs.
 - **After-release clean up done 16 Dec 2026** (a cloud session: records, branches; GBrain and Drive are not reachable from
   the cloud, so the first session that has them compares GBrain with HANDOVER §11 and updates it).
-- **Git (1 Jan 2027):** only `main`; the 1.8.3 branches are deleted. Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
+- **Git (1 Jan 2027):** `main`, and `claude/1-9-0` until Ali merges it; the 1.8.3 branches are deleted. Old release scripts and briefs are in git history (`802d34c` has those up to 1.8.0).
 
 ## What 1.8.1 contains
 - **From 1.8.0:** optional morning and evening adhkar reminders after Fajr and Asr (tap opens the Tasbeeh); an optional Friday
@@ -125,7 +149,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
 ## Where things are
 - Code: GitHub `aliimrankhan86/SajdaTime`, `main`, cloned on Ali's Mac at `~/Developer/SajdaTime`.
 - Rules: `CLAUDE.md`. Briefing for any AI: `docs/AI-START-HERE.md`. How a job and a release day run: `docs/AI-WORKFLOW.md`.
-- Release script to copy for the next release: `docs/release-tools/release-1.8.3.sh` (next phone versionCode 17).
+- Release script to copy for the next release: `docs/release-tools/release-1.9.0.sh` (next phone versionCode 18 after 1.9.0).
 - Privacy policy: https://aliimrankhan86.github.io/SajdaTime/privacy.html (updated 30 Dec 2026 for 1.8.3: precise location, near Makkah, for the Qibla only).
 - GBrain (Ali's memory on the Mac): `projects/sajdatime`.
 

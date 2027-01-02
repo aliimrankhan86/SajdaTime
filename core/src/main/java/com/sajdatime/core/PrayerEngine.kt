@@ -205,6 +205,11 @@ object PrayerEngine {
             return abs(dhuhr.time - middayArc) <= MAX_MILLIS_DHUHR_OFF_MIDPOINT
         }
 
+    /** The equation of time moves solar noon by up to 16.5 minutes, 4.1 degrees of longitude, so a crossing needs to be closer than that. */
+    private const val NEAR_DATE_LINE = 175.0
+    private const val DATE_LINE_STEP = 10.0
+    private const val SECONDS_PER_DEGREE = 240
+
     /** Resolves [CalcMethod.AUTO] into the convention appropriate for the user's sect. */
     fun resolveMethod(prefs: CalculationPrefs): CalcMethod =
         if (prefs.method != CalcMethod.AUTO) {
@@ -216,25 +221,61 @@ object PrayerEngine {
             }
         }
 
+    /**
+     * The six times of [date] as [zone] counts days. adhan is given only a date and works in UTC days, so close to the date
+     * line it can answer for the day next to the one asked for: all year in Samoa and Tonga, and for months of the year in
+     * Fiji, where solar noon crosses 00:00 UTC (found 1 Jan 2027, HANDOVER §15 lesson 223). The list, tracker, widgets and
+     * the Friday, fasting and suhoor reminders then used the neighbouring day's times.
+     *
+     * So adhan is asked for the sun day whose noon is nearest midday of [date] in [zone] ([daysOut]). On its own place's
+     * clock every place not near the line keeps the day it had. The choice rests only on the longitude and the zone's standard
+     * time, never on that day's own Dhuhr: judged day by day, a saved Auckland on a phone in Los Angeles had one date moved
+     * and its neighbour not, and lost a day of alarms (two reviews, 1 Jan 2027).
+     */
     fun compute(
         coordinates: Coordinates,
         date: LocalDate,
         prefs: CalculationPrefs,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): DayPrayerTimes {
+        val sunDate = date.minusDays(daysOut(coordinates.longitude, date, zone))
+        return calculate(coordinates, date, sunDate, prefs)
+    }
+
+    /** Whole days between noon by the sun on a UTC date at [longitude] and midday of that date on [zone]'s standard clock. */
+    private fun daysOut(longitude: Double, date: LocalDate, zone: ZoneId): Long {
+        val standard = zone.rules.getStandardOffset(date.atTime(12, 0).atZone(zone).toInstant()).totalSeconds
+        return Math.round((standard / 3600.0 - longitude / 15) / 24)
+    }
+
+    /** [sunDate] is the day given to adhan; [date] labels the answer and decides Ramadan. They differ near the date line, or on a phone far from its saved place. */
+    private fun calculate(
+        coordinates: Coordinates,
+        date: LocalDate,
+        sunDate: LocalDate,
+        prefs: CalculationPrefs,
     ): DayPrayerTimes {
         val method = resolveMethod(prefs)
-        val dateComponents = DateComponents(date.year, date.monthValue, date.dayOfMonth)
+        val dateComponents = DateComponents(sunDate.year, sunDate.monthValue, sunDate.dayOfMonth)
         val params = parametersFor(method, prefs)
+
+        // Within a few degrees of 180, solar noon crosses 00:00 UTC on some day of the year, and adhan then mixes two days: a
+        // Fajr after sunrise at Adak on 31 Jan 2027. So the sun is asked for [DATE_LINE_STEP] further from the line, where that
+        // cannot happen, and the time the sun takes to cover the step is put back. It costs a minute at most, from rounding.
+        val step = if (abs(coordinates.longitude) > NEAR_DATE_LINE) DATE_LINE_STEP.withSign(coordinates.longitude) else 0.0
+        val longitude = coordinates.longitude - step
+        fun at(time: java.util.Date): Instant = instantOf(time).minusSeconds((step * SECONDS_PER_DEGREE).toLong())
 
         // Try where the user actually is first. Only if the answer there is unusable does
         // the projection kick in, so everyone below the polar circles — which is very nearly
         // everyone — is unaffected by this and gets their own astronomy.
-        val here = AdhanCoordinates(coordinates.latitude, coordinates.longitude)
+        val here = AdhanCoordinates(coordinates.latitude, longitude)
         val local = AdhanPrayerTimes(here, dateComponents, params).takeIf { it.isUsable }
         val reference = polarReferenceLatitude(method)
         val adhanCoords = if (local != null) {
             here
         } else {
-            AdhanCoordinates(reference.withSign(coordinates.latitude), coordinates.longitude)
+            AdhanCoordinates(reference.withSign(coordinates.latitude), longitude)
         }
         val base = local ?: AdhanPrayerTimes(adhanCoords, dateComponents, params)
 
@@ -251,14 +292,14 @@ object PrayerEngine {
             date = date,
             approximatedFrom = reference.takeIf { local == null },
             // adhan bakes method offsets (Turkey +7, Dubai/MoonSighting +3 min) into maghrib; take them back out.
-            sunset = instantOf(base.maghrib).minusSeconds(60L * params.methodAdjustments.maghrib),
+            sunset = at(base.maghrib).minusSeconds(60L * params.methodAdjustments.maghrib),
             times = mapOf(
-                PrayerSlot.FAJR to instantOf(base.fajr),
-                PrayerSlot.SUNRISE to instantOf(base.sunrise),
-                PrayerSlot.DHUHR to instantOf(base.dhuhr),
-                PrayerSlot.ASR to instantOf(base.asr),
-                PrayerSlot.MAGHRIB to instantOf(maghrib),
-                PrayerSlot.ISHA to instantOf(ishaFor(method, base, date, prefs)),
+                PrayerSlot.FAJR to at(base.fajr),
+                PrayerSlot.SUNRISE to at(base.sunrise),
+                PrayerSlot.DHUHR to at(base.dhuhr),
+                PrayerSlot.ASR to at(base.asr),
+                PrayerSlot.MAGHRIB to at(maghrib),
+                PrayerSlot.ISHA to at(ishaFor(method, base, date, prefs)),
             ).adjustedBy(prefs),
         )
     }
@@ -324,7 +365,7 @@ object PrayerEngine {
         // midnight, so at 00:30 the genuinely next prayer may belong to the previous
         // calendar day's timetable. Scanning today only would silently skip it.
         val candidates = (-1L..1L)
-            .flatMap { offset -> compute(coordinates, today.plusDays(offset), prefs).prayersOnly }
+            .flatMap { offset -> compute(coordinates, today.plusDays(offset), prefs, zone).prayersOnly }
             .filter { (_, at) -> at > now }
             .sortedBy { (_, at) -> at }
 
@@ -366,8 +407,10 @@ object PrayerEngine {
         zone: ZoneId,
     ): PrayerSlot? {
         val today = now.atZone(zone).toLocalDate()
-        val started = (-1L..0L)
-            .flatMap { offset -> compute(coordinates, today.plusDays(offset), prefs).ordered }
+        // Tomorrow too: on a phone far from its saved place, tomorrow's Fajr can begin before midnight here (a saved Makkah in
+        // New York at 22:00 was still shown as Isha; 1 Jan 2027). Where clock and place agree it changes nothing.
+        val started = (-1L..1L)
+            .flatMap { offset -> compute(coordinates, today.plusDays(offset), prefs, zone).ordered }
             .filter { (_, at) -> at <= now }
         val (slot, _) = started.lastOrNull() ?: return null
         return slot.takeIf { it.isPrayer }
@@ -379,8 +422,9 @@ object PrayerEngine {
         start: LocalDate,
         days: Int,
         prefs: CalculationPrefs,
+        zone: ZoneId = ZoneId.systemDefault(),
     ): List<DayPrayerTimes> =
-        (0 until days).map { compute(coordinates, start.plusDays(it.toLong()), prefs) }
+        (0 until days).map { compute(coordinates, start.plusDays(it.toLong()), prefs, zone) }
 
     private fun parametersFor(method: CalcMethod, prefs: CalculationPrefs): CalculationParameters {
         val params = when (method) {

@@ -85,8 +85,8 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 
 **Which branch:** cut your branch from `main` (it holds 1.8.3, submitted 1 Jan 2027 and in review; 1.8.2 is live until it is approved). Read `README.md` (Drive "SajdaTime (private)" > 01 Design system) before anything visual.
 
-Full gate (31 Dec 2026, release 1.8.3): app 435 tests, core 321 (1 skipped), wear 28, 0 failures. A change that
-adds tests moves these numbers; `docs/release-tools/release-1.8.3.sh` holds them in `EXPECTED_COUNTS`.
+Full gate (1 Jan 2027, release 1.9.0): app 442 tests, core 331 (1 skipped), wear 30, 0 failures. A change that
+adds tests moves these numbers; `docs/release-tools/release-1.9.0.sh` holds them in `EXPECTED_COUNTS`.
 
 **Device tests** run on an emulator with `am instrument`, never `connectedAndroidTest` (that uninstalls the app). Run
 `adb devices` first: serials depend on which emulator started first, so check which one is `sajda` before using
@@ -102,7 +102,7 @@ adb -s emulator-5554 shell am instrument -w -e notClass com.sajdatime.app.Suhoor
 ```
 
 Expected: `OK` with no failures (the count grows as device tests are added; read it, do not assume it). Emulators (AVD names): `sajda` for tests, `sajdastore` (1080x1920) for store pictures. The
-fullest release check, with the emulator, store pictures and widget evidence, is `release-1.7.0.sh` in git history (`git show 802d34c:docs/release-tools/release-1.7.0.sh`); copy what a release needs into the current `docs/release-tools/release-1.8.3.sh` (Claude runs it). `./gradlew :app:installRtl` installs a build that runs right to left (judge only the mirroring, not
+fullest release check, with the emulator, store pictures and widget evidence, is `release-1.7.0.sh` in git history (`git show 802d34c:docs/release-tools/release-1.7.0.sh`); copy what a release needs into the current `docs/release-tools/release-1.9.0.sh` (Claude runs it). `./gradlew :app:installRtl` installs a build that runs right to left (judge only the mirroring, not
 the English words).
 
 **Never install on Ali's real phone yourself.** If ever told to: `ANDROID_SERIAL=<serial> ./gradlew installSideload`,

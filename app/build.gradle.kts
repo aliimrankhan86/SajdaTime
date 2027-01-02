@@ -83,8 +83,10 @@ android {
         // 16 / 1.8.3 (set 30 Dec 2026): the Qibla fix after Ali's Kaaba report (no false calibrating, no arrow near the
         // Kaaba unless the position is good enough), the sun checks, and the Madinah adhan and short Allahu Akbar sounds.
         // Phone only: the watch stays 1003 / 1.7.0 and is not uploaded. The full description changes (new features).
-        versionCode = 16
-        versionName = "1.8.3"
+        // 17 / 1.9.0 (set 1 Jan 2027): near Makkah only a GPS reading can point (QiblaRules.notGps). Phone and watch (1004).
+        // Submit only after 1.8.3 is live (do not replace it in review).
+        versionCode = 17
+        versionName = "1.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }

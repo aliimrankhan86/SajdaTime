@@ -172,7 +172,7 @@ data class WidgetState(
                     theme = settings.themeChoice,
                 )
             val prefs = settings.calculationPrefs
-            val today = PrayerEngine.compute(coordinates, todayDate, prefs)
+            val today = PrayerEngine.compute(coordinates, todayDate, prefs, zone)
             val next = PrayerEngine.nextPrayer(coordinates, prefs, now, zone)
             val nextDate = next.at.atZone(zone).toLocalDate()
             val labels = settings.ramadanCardEnabled
@@ -183,7 +183,7 @@ data class WidgetState(
                 hasLocation = true,
                 today = today,
                 next = next,
-                nextIsApproximate = PrayerEngine.compute(coordinates, nextDate, prefs).approximated,
+                nextIsApproximate = PrayerEngine.compute(coordinates, nextDate, prefs, zone).approximated,
                 ramadanToday = labels && HijriCalendar.isRamadan(todayDate, prefs.hijriOffset),
                 ramadanOnNextDay = labels && HijriCalendar.isRamadan(nextDate, prefs.hijriOffset),
                 countdownAllowed = canScheduleExact,

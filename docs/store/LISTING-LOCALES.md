@@ -12,6 +12,82 @@ Every older block, including the retired Malay, French and Hindi listings, is in
 
 ---
 
+## 1.9.0 What's new, phone and watch (written 1 Jan 2027; paste with 1.9.0, only after 1.8.3 is live)
+
+Translated from the 1.9.0 English in [LISTING.md](LISTING.md) by Claude, checked back against it, no native speaker review
+(project rule). Two notes per language: the phone release and the Wear OS release. The full descriptions stay the 1.8.3 ones.
+Watch: the arrow pointing at the Kaaba is not news, 1003 has it (review, 1 Jan 2027). Counts by script, spaces included.
+
+### Arabic (ar), 1.9.0
+
+**What's new** `220 / 500`
+
+```
+قرب مكة، ينتظر سهم القبلة الآن حصول هاتفك على موقع من GPS. فالموقع المأخوذ من Wi-Fi قد يكون للمكان الذي كنت فيه قبل رحلتك. ويكون تحديد الموقع عبر GPS أسرع قرب نافذة أو في مكان مفتوح. وفي كل مكان آخر تعمل القبلة كما كانت.
+```
+
+**Watch What's new** `191 / 500`
+
+```
+في شاشة القبلة، قلّ عدد المرات التي تطلب فيها الساعة تحريكها على شكل الرقم 8 دون داعٍ بعد أن تستدير. وضمن نحو 230 كم من مكة، بما في ذلك جدة، لا تعرض الساعة سهمًا. استخدم هناك القبلة في هاتفك.
+```
+
+### Urdu (ur), 1.9.0
+
+**What's new** `237 / 500`
+
+```
+مکہ کے قریب قبلہ کا تیر اب آپ کے فون کو GPS سے مقام ملنے کا انتظار کرتا ہے۔ Wi-Fi سے ملا مقام اس جگہ کا ہو سکتا ہے جہاں آپ سفر سے پہلے تھے۔ GPS سے مقام کھڑکی کے قریب یا کھلی جگہ میں جلدی ملتا ہے۔ باقی ہر جگہ قبلہ پہلے کی طرح کام کرتا ہے۔
+```
+
+**Watch What's new** `199 / 500`
+
+```
+قبلہ کی اسکرین پر آپ کے گھومنے کے بعد گھڑی اب بلا وجہ خود کو 8 کی شکل میں گھمانے کو کم کہتی ہے۔ مکہ سے تقریباً 230 کلومیٹر کے اندر، جدہ سمیت، گھڑی تیر نہیں دکھاتی۔ وہاں اپنے فون پر قبلہ استعمال کریں۔
+```
+
+### Turkish (tr-TR), 1.9.0
+
+**What's new** `261 / 500`
+
+```
+Mekke yakınında kıble oku artık telefonunuzun GPS ile konum almasını bekler. Wi-Fi ile bulunan konum, yolculuğunuzdan önce bulunduğunuz yere ait olabilir. GPS konumu pencere yanında ya da açık havada daha hızlı alınır. Diğer her yerde kıble eskisi gibi çalışır.
+```
+
+**Watch What's new** `230 / 500`
+
+```
+Kıble ekranında siz döndükten sonra saat, gereksiz yere 8 çizer gibi hareket ettirilmeyi artık daha seyrek ister. Mekke'ye yaklaşık 230 km'den yakın yerlerde, Cidde dahil, saat ok göstermez. Orada telefonunuzdaki kıbleyi kullanın.
+```
+
+### Indonesian (id-ID), 1.9.0
+
+**What's new** `272 / 500`
+
+```
+Di dekat Makkah, panah kiblat kini menunggu posisi GPS dari ponsel Anda. Posisi dari Wi-Fi bisa jadi berasal dari tempat Anda berada sebelum perjalanan. Posisi GPS lebih cepat didapat di dekat jendela atau di luar ruangan. Di tempat lain kiblat bekerja seperti sebelumnya.
+```
+
+**Watch What's new** `258 / 500`
+
+```
+Di layar kiblat, setelah Anda berputar, jam tangan kini lebih jarang meminta digerakkan membentuk angka delapan tanpa alasan. Dalam jarak sekitar 230 km dari Makkah, termasuk Jeddah, jam tangan tidak menampilkan panah. Di sana, gunakan kiblat di ponsel Anda.
+```
+
+### Bengali (bn-BD), 1.9.0
+
+**What's new** `248 / 500`
+
+```
+মক্কার কাছে কিবলার তীর এখন আপনার ফোনের GPS অবস্থানের জন্য অপেক্ষা করে। Wi-Fi থেকে পাওয়া অবস্থান যাত্রার আগে আপনি যেখানে ছিলেন সেখানকার হতে পারে। জানালার কাছে বা খোলা জায়গায় GPS অবস্থান দ্রুত পাওয়া যায়। অন্য সব জায়গায় কিবলা আগের মতোই কাজ করে।
+```
+
+**Watch What's new** `190 / 500`
+
+```
+কিবলার স্ক্রিনে আপনি ঘোরার পর ঘড়ি এখন অকারণে সেটিকে 8 সংখ্যার মতো করে নাড়াতে কম বলে। মক্কা থেকে প্রায় 230 কিমির মধ্যে, জেদ্দাসহ, ঘড়ি তীর দেখায় না। সেখানে আপনার ফোনের কিবলা ব্যবহার করুন।
+```
+
 ## 1.8.3 listings (written 30 Dec 2026; paste with 1.8.3. Until then the 1.8.0 text below is what Play shows)
 
 Translated from the 1.8.3 English in [LISTING.md](LISTING.md): the 1.8.0 descriptions below with the same additions (the

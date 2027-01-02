@@ -54,6 +54,56 @@ internal object QiblaRules {
         }.let { it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM }
 
     /**
+     * Close to the Kaaba ([closeIn]), [raw] (a GPS reading as Android gave it) as the one that keeps the arrow [showing] draws, or null when it
+     * may not (2 Jan 2027). Before, every renewal had to promise its whole lead again, from when the screen took it: at the
+     * Ajyad hotel an 18 m claim has a quarter of a second to spare on that, so a reading delivered a little late was refused
+     * each time, the one in hand ran out, and the arrow went off and on. The lead is the price of starting an arrow. To keep one, a reading must be newer,
+     * not say the phone has moved ([movedOn]; where it agrees by its bare claim it counts as [judged], else as a [lone] one: in a car two
+     * readings a second apart lie further apart than they claim, 2 Jan 2027), have been able to start an arrow itself when it was taken (so "about 18 m
+     * points, anything rougher gets the notice" still stands), count no worse now than the one showing, so the arrow never
+     * ends earlier for it, and be within the 5° line at its age now. It takes over the arrow's start. Never starts an arrow. One of the two may lie
+     * outside [closeIn]: so an arrow drives out with the car, and in with it.
+     */
+    fun carried(raw: QiblaFix, showing: QiblaFix, nowElapsedMs: Long): QiblaFix? {
+        fun shows(f: QiblaFix) = usable(f, nowElapsedMs)?.let {
+            QiblaGuidance.verdict(it.coordinates, it.accuracyM, f.precise, f.precise)
+        } == QiblaGuidance.Verdict.SHOW
+        if (raw.atElapsedMs <= showing.atElapsedMs || (!closeIn(showing.coordinates) && !closeIn(raw.coordinates)) || movedOn(showing, raw)) return null
+        val new = (if (agree(showing, raw)) judged(raw, "gps", showing) else lone(raw)).copy(heldFromMs = showing.heldFromMs)
+        return new.takeIf {
+            shows(showing) && holds(new, new.atElapsedMs) &&
+                aged(new, nowElapsedMs).accuracyM <= aged(showing, nowElapsedMs).accuracyM && shows(new)
+        }
+    }
+
+    /**
+     * Whether the Qibla screen listens to the GPS all the time it is open (2 Jan 2027): close to the Kaaba only ([closeIn]), by the [last] reading
+     * of this visit, kept after a move was seen so that driving away ends it; the [saved] place only before any
+     * reading. Not at the Haram, where no reading will ever point.
+     */
+    fun listensOn(last: QiblaFix?, saved: Coordinates?, atHaram: Boolean): Boolean =
+        !atHaram && (last?.coordinates ?: saved)?.let(::closeIn) == true
+
+    /**
+     * Within [CLOSE_IN_M] of the Kaaba, where all the rules of 2 Jan 2027 apply (the steady listening, [arrowAfter], no arrow from one
+     * reading alone) and nowhere else. The arrow blinked only where GPS claims come near the 5 degree line, which is tens of metres
+     * at the hotels and over 250 m here; and a stray of 150 m turns the arrow under 3 degrees here. Further out those rules cost
+     * a fast car its steady arrow for nothing (a third of the time left at 60 km/h and more, in Fable's model), so there it stays as in 1.8.3.
+     */
+    fun closeIn(at: Coordinates): Boolean = com.sajdatime.core.QiblaEngine.distanceToKaabaKm(at) * 1000 <= CLOSE_IN_M
+
+    const val CLOSE_IN_M = 3_000.0
+
+    /**
+     * What a showing arrow close to the Kaaba ([closeIn]) is drawn from after a GPS [reading] (2 Jan 2027; Ali: "I want it more stable but accuracy should
+     * win"): the reading itself where it may keep the arrow ([carried]); null, no arrow, as soon as one newer reading that may not
+     * disagrees ([movedAway]; a car's speed excuses only a reading that takes over, or an old arrow would stay behind a car in rough readings), whatever came before it; otherwise what it was. Never wait for a second opinion here: that held an old arrow up to 2 s after a real
+     * move. So a stray reading takes the arrow away for a moment, and that is the safe side.
+     */
+    fun arrowAfter(showing: QiblaFix, reading: QiblaFix, nowElapsedMs: Long): QiblaFix? =
+        carried(reading, showing, nowElapsedMs) ?: showing.takeUnless { movedAway(it, reading) }
+
+    /**
      * How long ahead a reading is judged. Near Makkah ([approximateCannotPoint]) [LEAD_NEAR_MS] (Ali, 31 Dec 2026): ageing at
      * walking pace, 8 s added 16 m, so at the Ajyad hotel a steady arrow needed a GPS claim of about 13 m where 21 m pointed
      * for a moment; at 3 s about 18 m points steadily and anything rougher gets the notice. A GPS reading comes every second
@@ -199,10 +249,37 @@ internal object QiblaRules {
         check.atElapsedMs > held.atElapsedMs && !agree(aged(held, check.atElapsedMs), lone(check))
 
     /**
+     * [movedAway] between two GPS readings, close to the Kaaba ([closeIn]; either of them) with the car's own speed allowed for (2 Jan 2027): a car at
+     * 40 km/h is 22 m on after one missing reading, and with good claims that alone looked like a move, so the arrow
+     * blinked. The GPS measures speed apart from the position. The slower of the two counts, so a stray cannot vouch for
+     * itself with a speed of its own while the phone is still. For [DRIVEN_MAX_S] at most: after a longer silence (a tunnel) it would let a stray in
+     * from far off. Without a speed it is [movedAway].
+     */
+    fun movedOn(held: QiblaFix, check: QiblaFix): Boolean {
+        if (!movedAway(held, check)) return false
+        if (!closeIn(held.coordinates) && !closeIn(check.coordinates)) return true
+        val driven = minOf(held.speedMps, check.speedMps, DRIVEN_MAX_MPS) * minOf((check.atElapsedMs - held.atElapsedMs) / 1000.0, DRIVEN_MAX_S)
+        return metresBetween(held.coordinates, check.coordinates) > aged(held, check.atElapsedMs).accuracyM + lone(check).accuracyM + driven
+    }
+
+    const val DRIVEN_MAX_S = 3.0
+
+    /** About 125 km/h, faster than the roads within 3 km of the Kaaba allow: a false speed above it lets no stray in from further off. */
+    const val DRIVEN_MAX_MPS = 35.0
+
+    /** The speed a GPS reading carries, or 0 (none): not a sensible figure, or one the phone itself says may be out by over 3 m/s ([errorMps], where it says so). */
+    fun trustedSpeed(speedMps: Double, errorMps: Double?): Double =
+        if (speedMps > 0 && speedMps.isFinite() && (errorMps == null || errorMps <= SPEED_ERROR_MPS)) speedMps else 0.0
+
+    const val SPEED_ERROR_MPS = 3.0
+
+    /**
      * After a move was seen, a reading that still describes the old place: it agrees with the reading the phone moved away
      * [from] but not with the one that showed the move ([to]). A network reading stamped after the move can come from a Wi-Fi
      * scan taken before it (Android throttles scans), and would point the old arrow again (review, 30 Dec 2026). Applied for
-     * [BACK_AT_OLD_MS] after the move only, so a phone that really goes back is not refused for long.
+     * [BACK_AT_OLD_MS] after the move only, so a phone that really goes back is not refused for long. Near Makkah, since
+     * 1.9.0, a reading counted at 2 km ([notGps]) agrees with both places for a move under about 2 km, so it is not
+     * refused here; it cannot point either.
      */
     fun backAtOld(from: QiblaFix, to: QiblaFix, reading: QiblaFix): Boolean =
         reading.atElapsedMs - to.atElapsedMs < BACK_AT_OLD_MS && agree(from, reading) && !agree(to, reading)
@@ -230,6 +307,39 @@ internal object QiblaRules {
     fun lone(fix: QiblaFix): QiblaFix =
         if (fix.accuracyM < LONE_LIMIT_M) fix.copy(accuracyM = fix.accuracyM * LONE_FACTOR) else fix
 
+    /**
+     * Any reading that is not the GPS's own (network, fused, or a source Android does not name): counted as a [lone] one and,
+     * near Makkah ([approximateCannotPoint]), never better than Android's 2 km blur. So there it speaks ("getting a more
+     * exact position") but never points, never says "at the Haram" and never ends the search before the GPS (Ali, 31 Dec
+     * 2026, for 1.9.0). Why: Android throttles Wi-Fi scans, so a reading stamped now can be computed from a scan taken
+     * before a taxi ride; in 1.8.3 that could point the old hotel's arrow, about 90° out, for 20 to 60 s indoors. Cost,
+     * accepted by Ali: Wi-Fi alone indoors gives no arrow there. Do not soften it with a better claim or an agreement:
+     * neither says when the scan was taken. Not covered, known: the place is the reading's own, so an old scan that says
+     * Jeddah, outside the ring, can still point for someone now in Makkah. And an old scan over about 2 km from a held GPS
+     * reading still takes its arrow away until the GPS answers ([keptFix]): no arrow is the safe side.
+     */
+    fun notGps(fix: QiblaFix): QiblaFix = lone(fix).let {
+        if (it.accuracyM < APPROXIMATE_M && approximateCannotPoint(it.coordinates)) it.copy(accuracyM = APPROXIMATE_M) else it
+    }
+
+    /**
+     * How one reading by itself counts (from Android's memory, or the answer to a single request), by the [provider] Android names:
+     * only "gps" may lean on the [anchor] or point near Makkah. And close to the Kaaba ([closeIn]) only where the anchor agrees with it (2 Jan 2027, "accuracy
+     * should win"): one that would point otherwise only speaks, as [notGps], and the arrow waits for two GPS readings that fit together ([Settler]), a second or
+     * two. Since the GPS is listened to for the whole visit, Android's memory always holds a fresh reading, and one stray in it
+     * started an arrow by itself after a search that had failed. "At the Haram" it may still say by itself: no arrow comes of that.
+     */
+    fun judged(fix: QiblaFix, provider: String?, anchor: QiblaFix?): QiblaFix = when {
+        provider != "gps" -> notGps(fix) // "gps" is LocationManager.GPS_PROVIDER
+        !closeIn(fix.coordinates) || (anchor != null && agree(anchor, fix)) -> confirm(fix, anchor)
+        else -> aloneCloseIn(fix)
+    }
+
+    /** One GPS reading close to the Kaaba with nothing to agree with it: a [lone] one, and counted as [notGps] if that would point. */
+    private fun aloneCloseIn(fix: QiblaFix): QiblaFix = lone(fix).let {
+        if (QiblaGuidance.verdict(it.coordinates, it.accuracyM, it.precise, it.precise) == QiblaGuidance.Verdict.SHOW) notGps(fix) else it
+    }
+
     /** After the waits, the reading to use: one that [passes] first (never discard a good one), else the most accurate. */
     fun pick(candidates: List<QiblaFix>, passes: (QiblaFix) -> Boolean): QiblaFix? =
         candidates.firstOrNull(passes) ?: candidates.minByOrNull { it.accuracyM }
@@ -238,8 +348,10 @@ internal object QiblaRules {
      * Collects GPS readings while the phone settles (Ali, 24 Dec 2026: "as precise as possible ... near the Kaaba"). A first
      * GPS reading is often 30 to 50 m out and improves over 10 to 20 s. Stops only when TWO readings in a row pass and agree
      * with each other (review round 4: the best claim out of 20 is not a 99% bound, a confirmed one is far safer); the
-     * confirmed fix carries the larger of the two errors. Without confirmation, [result] is the most accurate reading counted
-     * as a [lone] one. No averaging: errors among tall buildings are not independent.
+     * confirmed fix carries the larger of the two errors. Close to the Kaaba ([closeIn], 2 Jan 2027) the first of the two need only have been good enough when it was taken,
+     * and the second counts at twice its own claim. Without confirmation, [result] is the most accurate reading counted
+     * as a [lone] one; close to the Kaaba that never points (2 Jan 2027: one reflection with a good claim, among true readings too rough
+     * to pass, won the 20 s and drew its arrow). No averaging: errors among tall buildings are not independent.
      */
     class Settler(private val passes: (QiblaFix) -> Boolean, private val anchor: QiblaFix? = null) {
         private var lastPassing: QiblaFix? = null
@@ -253,7 +365,10 @@ internal object QiblaRules {
             if (current == null || fix.accuracyM < current.accuracyM) best = fix
             // Among the towers a reading is judged at its doubled count even once confirmed ([amongTowers]).
             if (!passes(amongTowers(fix))) {
-                lastPassing = null
+                // Too late now to draw the arrow from, by a fraction of a second, but good when taken: close to the Kaaba it still vouches for the
+                // next one (2 Jan 2027). Otherwise claims of 17, 18, 18 m handed over 0.3 s late never gave two in a row, and a
+                // first visit no arrow at all.
+                lastPassing = fix.takeIf { closeIn(it.coordinates) && holds(lone(it), it.atElapsedMs) }
                 return false
             }
             // One reading that agrees with the last trusted one is as good as two agreeing with each other (30 Dec 2026), and it
@@ -267,14 +382,26 @@ internal object QiblaRules {
             }
             val previous = lastPassing
             if (previous != null && agree(previous, fix)) {
-                confirmed = amongTowers(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
+                // Close to the Kaaba the newer one counts at its own doubled claim ([lone]), as it did alone in 1.8.3; the other only vouches.
+                confirmed = if (closeIn(fix.coordinates)) lone(fix) else amongTowers(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
                 return true
+            }
+            // In a car two readings a second apart lie further apart than they claim. Near Makkah (close to the Kaaba one alone draws no arrow; further out this only ends the search sooner) the
+            // second is enough when the first would still point by now and the second does not say the phone has moved ([movedOn], what would end an arrow), counted double.
+            if (previous != null && approximateCannotPoint(fix.coordinates) && fix.atElapsedMs > previous.atElapsedMs &&
+                passes(lone(previous)) && !movedOn(lone(previous), fix)
+            ) {
+                val moving = lone(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
+                if (passes(moving)) {
+                    confirmed = moving
+                    return true
+                }
             }
             lastPassing = fix
             return false
         }
 
-        fun result(): QiblaFix? = confirmed ?: best?.let(::lone)
+        fun result(): QiblaFix? = confirmed ?: best?.let { if (closeIn(it.coordinates)) aloneCloseIn(it) else lone(it) }
     }
 
     private fun metresBetween(a: Coordinates, b: Coordinates): Double {

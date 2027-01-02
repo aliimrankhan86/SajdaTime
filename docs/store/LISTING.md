@@ -165,6 +165,24 @@ and was only confirmed after saving.
 The 1.8.3 block was sent to Google with 1.8.3 on 1 Jan 2027 and is in review. Until it is approved, Play shows the 1.8.0 block below.
 Every older listing was removed from this file on 2 Dec 2026 to keep it current; git history holds them.
 
+### 1.9.0 What's new, phone and watch (1 Jan 2027): paste with 1.9.0, only after 1.8.3 is live. The full description stays the 1.8.3 text
+
+Every feature 1.9.0 has is already in the 1.8.3 description, so it does not change (HANDOVER 5.38; Qibla, Wear OS and privacy
+lines checked against the code, 1 Jan 2027). English wording by Fable. The other five languages are in
+[LISTING-LOCALES.md](LISTING-LOCALES.md).
+
+**What's new**, phone `243 / 500`
+
+```
+Near Makkah, the Qibla arrow now waits for a GPS position from your phone. A Wi-Fi position can be from where you were before your journey. Getting a GPS position is quicker near a window or outdoors. Everywhere else the Qibla works as before.
+```
+
+**What's new**, Wear OS release `220 / 500`
+
+```
+On the Qibla screen, the watch now asks for a figure of eight less often after you turn, when nothing is wrong. Within about 230 km of Makkah, Jeddah included, the watch shows no arrow. Use the Qibla on your phone there.
+```
+
 ### 1.8.3 listing (30 Dec 2026): paste with 1.8.3. Until 1.8.3 is live, the 1.8.0 text further down is what Play shows
 
 Ali's rule (HANDOVER 5.38): every feature named, then What's new. Added in 1.8.3: the Madinah adhan (Sunni only) and a short

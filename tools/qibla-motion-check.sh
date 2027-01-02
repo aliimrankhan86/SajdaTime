@@ -24,7 +24,7 @@ SERIAL="${1:-emulator-5554}"
 case "$SERIAL" in emulator-*) ;; *) echo "Refusing $SERIAL: this script is for an emulator only."; exit 2 ;; esac
 export SERIAL TURNS="${TURNS:-20}" PARTS="${PARTS:-turn magnet move everyday}"
 exec python3 - <<'PY'
-import math, os, re, socket, struct, subprocess, sys, threading, time
+import atexit, math, os, re, signal, socket, struct, subprocess, sys, threading, time
 
 SERIAL = os.environ["SERIAL"]; PORT = int(SERIAL.split("-")[1]); TURNS = int(os.environ["TURNS"]); PARTS = os.environ["PARTS"].split()
 PKG = "com.sajdatime.app"
@@ -64,10 +64,17 @@ def pose(h, H_V=LONDON_FIELD, extra=(0.0, 0.0, 0.0), gyro_z=0.0):
     con.cmd(f"sensor set gyroscope 0:0:{gyro_z:.5f}")
     con.cmd(f"sensor set gyroscope-uncalibrated 0:0:{gyro_z:.5f}")
 
+def dump():
+    """The screen's XML, read now. Removed first, so an old dump never passes for the screen; no dump stops the run:
+    an empty screen would pass every "no arrow" check (1 Jan 2027, lesson 224)."""
+    for _ in range(3):
+        xml = adb("shell", "rm -f /sdcard/qmc.xml; uiautomator dump /sdcard/qmc.xml >/dev/null 2>&1; cat /sdcard/qmc.xml 2>/dev/null")
+        if f'package="{PKG}"' in xml: return xml   # not the launcher or a crash message: no arrow there either
+        time.sleep(0.5)
+    sys.exit("could not read the app's screen (asleep, or not in front?): nothing after this was checked")
+
 def screen():
-    adb("shell", "uiautomator", "dump", "/sdcard/qmc.xml")
-    xml = adb("shell", "cat", "/sdcard/qmc.xml")
-    return [t for t in re.findall(r'(?:text|content-desc)="([^"]*)"', xml) if t]
+    return [t for t in re.findall(r'(?:text|content-desc)="([^"]*)"', dump()) if t]
 
 LONDON_BEARING = 118.99   # the app's Qibla bearing from London (QiblaDialDeviceTest)
 
@@ -138,12 +145,22 @@ threading.Thread(target=feeder, daemon=True).start()
 def open_qibla():
     adb("shell", "am", "force-stop", PKG); time.sleep(1)
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(4)
-    xml = adb("shell", "uiautomator", "dump", "/sdcard/qmc.xml") and adb("shell", "cat", "/sdcard/qmc.xml")
+    xml = dump()
     m = re.search(r'text="Qibla"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
     if not m: sys.exit("no Qibla tab on screen")
     x1, y1, x2, y2 = map(int, m.groups()); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 
 # ---- setup: providers on, the phone flat, London, a healthy compass -----------------------------------------------------
+# Leave the emulator as found, on its own GPS, however this ends (30 Dec 2026; also when it stops early, 1 Jan 2027): a fake
+# reading left near Makkah with nothing feeding it is rightly refused once the app restarts, and the device suite's sensor
+# test then had no position at all.
+def put_back():
+    global feeding
+    feeding = False; time.sleep(1.5)
+    for p in ("gps", "network", "fused"):   # fused: a device test adds it, and cannot clean up if it is killed
+        adb("shell", "cmd", "location", "providers", "remove-test-provider", p)
+atexit.register(put_back)
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # stopped from outside: still put the fake places back
 adb("shell", "appops", "set", "2000", "android:mock_location", "allow")
 for p in ("gps", "network"):
     adb("shell", "cmd", "location", "providers", "add-test-provider", p)
@@ -364,23 +381,34 @@ if "everyday" in PARTS:
         ("nothingIsSaidInTheFirstThreeSeconds", MAKKAH_FIELD, True),
         ("theScreenKeepsAnsweringWhileTheReadingIsRenewed", MAKKAH_FIELD, True),
         ("aWifiReadingAloneDoesNotLeanOnTheLastTrustedOne", MAKKAH_FIELD, True),
+        ("nearMakkahNetworkReadingsAloneSpeakButNeverPoint", MAKKAH_FIELD, True),
+        ("nearMakkahAfterARideWifiStillAtTheOldHotelNeverPointsItsWay", MAKKAH_FIELD, True),
         ("nearMakkahAClosedScreenDoesNotPointFromTheCachedReading", MAKKAH_FIELD, True),
         ("nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt", MAKKAH_FIELD, True),
         ("nearMakkahAReadingFromBeforeTheOpeningIsNotUsed", MAKKAH_FIELD, True),
         ("ajyadClaimsPointSteadilyOrGiveTheNotice", MAKKAH_FIELD, True),
+        ("ajyadAWobblingClaimWithoutNetworkKeepsTheArrow", MAKKAH_FIELD, True),
+        ("ajyadReadingsAtUnevenTimesKeepTheArrow", MAKKAH_FIELD, True),
+        ("nearMakkahTheFirstReadingFromElsewhereEndsTheOldArrow", MAKKAH_FIELD, True),
+        ("ajyadAFirstVisitWithLateReadingsStillGetsItsArrow", MAKKAH_FIELD, True),
+        ("inACarNearMakkahTheArrowStaysAndIsRight", MAKKAH_FIELD, True),
+        ("theGpsIsListenedToOnlyWhileTheQiblaIsOpenNearMakkah", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)
         adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
         adb("shell", "pm", "grant" if precise else "revoke", PKG, "android.permission.ACCESS_FINE_LOCATION")
         pose(heading, H_V=HV); time.sleep(2)
-        out = adb("shell", "am", "instrument", "-w", "-e", "class", f"{TEST}#{method}",
+        out = adb("shell", "am", "instrument", "-w", "-r", "-e", "class", f"{TEST}#{method}",
                   "-e", "everydayField", "london" if HV is LONDON_FIELD else "makkah",
                   f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner")
         for line in out.splitlines():
             if line.startswith("everyday:"): print("      " + line[len("everyday: "):], flush=True)
         failed = re.search(r"(?s)There (?:was|were) \d+ failures?:\n1\) \w+\(.*?\)\n(.*?)\n", out)
-        record(f"everyday: {method}", "OK (1 test)" in out,
-               "passed" if "OK (1 test)" in out else (failed.group(1) if failed else out.strip()[-300:]))
+        # "OK (1 test)" is also what a skipped test prints; only code 0 is a pass (1 Jan 2027).
+        ran = "OK (1 test)" in out and re.search(r"(?m)^INSTRUMENTATION_STATUS_CODE: 0\s*$", out) is not None
+        skipped = re.search(r"(?m)^INSTRUMENTATION_STATUS_CODE: -[34]\s*$", out) is not None
+        record(f"everyday: {method}", ran,
+               "passed" if ran else "SKIPPED, so nothing was checked" if skipped else (failed.group(1) if failed else out.strip()[-300:]))
     adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION")
     feeding = True
 
@@ -388,12 +416,6 @@ if "move" in PARTS:
     # Polls are about 5 s apart (3 s pause, 2.5 s UI dump): an arrow wrong for less than that can be missed.
     record("move: no arrow more than 5° from the true bearing at any poll", not wrong_arrows,
            "none" if not wrong_arrows else "; ".join(wrong_arrows[:6]))
-
-# Leave the emulator as found, on its own GPS (30 Dec 2026): a fake reading left near Makkah with nothing feeding it is
-# rightly refused once the app restarts, and the device suite's sensor test then had no position at all.
-feeding = False
-for p in ("gps", "network"):
-    adb("shell", "cmd", "location", "providers", "remove-test-provider", p)
 
 passed = sum(1 for _, ok in results if ok)
 print(f"\n{passed} of {len(results)} checks passed")
