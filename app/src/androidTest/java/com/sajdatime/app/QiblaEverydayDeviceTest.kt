@@ -72,6 +72,9 @@ class QiblaEverydayDeviceTest {
     @Volatile private var paused = false
     private var feeder: Thread? = null
 
+    /** When the last GPS reading was handed to Android, for the report when an arrow goes (HANDOVER §11, the 18 m blink). */
+    @Volatile private var gpsFedAt = 0L
+
     private val london = Coordinates(51.5074, -0.1278)
     private val madinah = Coordinates(24.4672, 39.6111)
     private val ajyad = Coordinates(21.4155, 39.8320) // the hotel point in QiblaRulesTest, about 970 m from the Kaaba
@@ -137,7 +140,10 @@ class QiblaEverydayDeviceTest {
                 val (lat, lon, gps, net) = here.toList()
                 val networkHere = networkHere
                 // No GPS accuracy given: no GPS reading, as indoors.
-                if (!gps.isNaN()) DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
+                if (!gps.isNaN()) {
+                    DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
+                    gpsFedAt = SystemClock.elapsedRealtime()
+                }
                 DeviceSupport.shell("cmd location providers set-test-provider-location network --location ${networkHere.latitude},${networkHere.longitude} --accuracy $net")
                 // Fused follows [at], not networkAt, so on a real phone the ride test's old hotel comes from network alone.
                 if (realPhone || feedsFused) {
@@ -269,7 +275,7 @@ class QiblaEverydayDeviceTest {
      * bearing from the place the screen would point from, or null when it withholds the arrow (QiblaScreen: the same fix,
      * verdict and blocker), whatever the compass says.
      */
-    private class Seen(val atMs: Long, val texts: List<String>, val haveFix: Boolean, val compass: String, val pointsAlong: Int?)
+    private class Seen(val atMs: Long, val texts: List<String>, val haveFix: Boolean, val compass: String, val pointsAlong: Int?, val gpsAgeMs: Long)
 
     /** The arrow's bearing in [s]: the drawn one on the emulator, the place the screen would point from on a real phone. */
     private fun arrowAlong(s: Seen): Int? = if (realPhone) s.pointsAlong else arrowBearing(s.texts)
@@ -289,7 +295,7 @@ class QiblaEverydayDeviceTest {
             ?.takeUnless { state.qiblaBearing == null || state.settings.usingDefaultLocation }
             ?.takeUnless { QiblaRules.withheld(blocker, QiblaGuidance.verdict(it, fix?.accuracyM, fix?.precise == true, state.precisePermission)) }
             ?.let(::bearingFrom)
-        return Seen(now - t0, texts(), state.qiblaFix != null, state.compassAccuracy.name, along)
+        return Seen(now - t0, texts(), state.qiblaFix != null, state.compassAccuracy.name, along, now - gpsFedAt)
     }
 
     /** Opens the Qibla tab and reads the screen every 100 ms for [forMs], from the moment of the tap. */
@@ -461,9 +467,11 @@ class QiblaEverydayDeviceTest {
             val seen = openQiblaAndWatch(20_000)
             val worstGap = seen.zipWithNext { a, b -> b.atMs - a.atMs }.maxOrNull() ?: 0L
             val first = seen.indexOfFirst { arrowAlong(it) != null }
-            val breaks = if (first < 0) 0 else seen.drop(first).count { arrowAlong(it) == null }
+            val without = if (first < 0) emptyList() else seen.drop(first).filter { arrowAlong(it) == null }
+            val breaks = without.size
             report("Ajyad, GPS claims of $claim m: arrow first at ${seen.getOrNull(first)?.atMs ?: "never"} ms, $breaks reads " +
                 "without it after that, longest gap between reads $worstGap ms; ${timeline(seen)}")
+            without.take(3).forEach { report("  without the arrow at ${it.atMs} ms, last GPS reading ${it.gpsAgeMs} ms old, the screen said ${it.texts}") }
             assertTrue("$claim m: the screen stopped answering for $worstGap ms", worstGap <= 700)
             if (points) {
                 assertTrue("$claim m: an arrow within 5 s, first at ${seen.getOrNull(first)?.atMs} ms", first >= 0 && seen[first].atMs <= 5_000)
