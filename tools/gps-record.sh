@@ -2,10 +2,9 @@
 # Records how a real phone's GPS speaks, with the sideload test copy's recorder screen (HANDOVER section 11, 2 Jan 2027).
 #   tools/gps-record.sh <serial> start [fast]  opens the recorder, a new recording; fast: every reading the GPS has, not one a second
 #   tools/gps-record.sh <serial> save <name>   fetches it, also after a walk without the cable, and closes the recorder
-# No position in it: times, claimed accuracy, speed, metres from the first reading. Saved in ~/Developer/sajda-gps (outside the repo, never in git); delete it once they are replayed.
+# No position in it: times, claimed accuracy, speed, metres from the first reading and from the one before. Saved in ~/Developer/sajda-gps (outside the repo, never in git); delete it once they are replayed.
 # Only the .sideload test copy is opened or closed; nothing is installed.
 set -u
-STEP=false # true: each line also holds the metres from the reading before. Ali has not answered yet, so off
 cd "$(dirname "$0")/.." || exit 1
 ADB="${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}"; S="${1:?serial}"; COPY=com.sajdatime.app.sideload; mkdir -p build
 KEEP="build/gps-$S.id"
@@ -22,7 +21,7 @@ case "${2:-}" in
     for p in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do a shell pm grant $COPY android.permission.$p || stop "location could not be allowed. On a Redmi: Developer options, USB debugging (Security settings) on."; done
     [ -f "$KEEP" ] && stop "the recording from before was not saved. Save it first, or delete $PWD/$KEEP to give it up."
     ID="$(date +%H%M%S)"; echo "$ID" > "$KEEP"
-    open --es new "$ID" --ez step $STEP --el every "$([ "${3:-}" = fast ] && echo 0 || echo 1000)"
+    open --es new "$ID" --el every "$([ "${3:-}" = fast ] && echo 0 || echo 1000)"
     echo "Waiting for the first reading. Phone unlocked, Location on, near a window or outdoors."
     for i in $(seq 1 60); do log | grep -q " id=$ID n=3 " && { log | grep " id=$ID n=3 " | sed 's/.*id=/id=/'; echo "RECORDING. The screen counts the readings; keep it open: no locking, no other app. The cable may come out."; exit 0; }; sleep 3; done
     stop "three minutes without readings. Look at the phone's screen: it says why, or go nearer the sky. Delete $PWD/$KEEP and start again." ;;
