@@ -37,7 +37,7 @@ class GpsRecorderTest {
     }
 
     /** [x] and [y]: metres from the first reading, x square to the Kaaba's direction. */
-    private class Reading(val takenMs: Long, val comesMs: Long, val claimM: Double, val x: Double, val y: Double = 0.0)
+    private class Reading(val takenMs: Long, val comesMs: Long, val claimM: Double, val x: Double, val y: Double = 0.0, val speed: Double = 0.0)
 
     private class Result {
         var steps = 0; var ranOut = 0; var disagreed = 0; var away = 0; var longest = 0; var wrong = 0; var keptMs = 0L
@@ -87,7 +87,7 @@ class GpsRecorderTest {
             held = held?.takeIf { shows(it, now) }
             while (next < readings.size && readings[next].comesMs <= now) {
                 val r = readings[next++]
-                val raw = QiblaFix(place(r.x, r.y), r.claimM, true, r.takenMs)
+                val raw = QiblaFix(place(r.x, r.y), r.claimM, true, r.takenMs, speedMps = if (fix) r.speed else 0.0) // the rule before knows no speed
                 val showing = held
                 if (showing != null) {
                     // A newer reading that agrees again answers the doubt: that one was a stray, and nothing was kept too long.
@@ -95,7 +95,7 @@ class GpsRecorderTest {
                 }
                 if (fix && showing != null && QiblaRules.closeIn(showing.coordinates)) { // further out, on a drive, 1.9.0 does as 1.8.3
                     held = QiblaRules.arrowAfter(showing, raw, now)
-                    if (held == null) { floor = raw.atElapsedMs + 1; byReading = true; settler = null } else if (held !== showing) anchor = held
+                    if (held == null) { floor = raw.atElapsedMs + 1; byReading = true; settler = null } else if (held !== showing) { anchor = held; disagreedAt = -1L } // the arrow moved on with it
                 } else {
                     val look = now - lastLook >= 2_000L
                     if (look) lastLook = now
@@ -128,16 +128,16 @@ class GpsRecorderTest {
         return into
     }
 
-    private class Line(val age: Long, val gap: Long, val claim: Double, val from: Double, val step: Double?)
+    private class Line(val age: Long, val gap: Long, val claim: Double, val from: Double, val step: Double?, val speed: Double)
 
     /** The lines tools/gps-record.sh saves: whole, in order, and none of them fake, or nothing. */
     private fun parse(text: String): List<Line> {
         val lines = text.trim().lines()
         assertTrue("the recording has no end line", lines.last().startsWith("end ${lines.size - 1} "))
         return lines.dropLast(1).mapIndexed { i, line ->
-            val m = Regex("""n=(\d+) provider=gps age=(-?\d+) gap=(\d+) claim=([\d.]+) speed=\S+ from=([\d.]+)(?: step=([\d.]+))?""").matchEntire(line)
+            val m = Regex("""n=(\d+) provider=gps age=(-?\d+) gap=(\d+) claim=([\d.]+) speed=(\S+) from=([\d.]+)(?: step=([\d.]+))?""").matchEntire(line)
             assertTrue("line ${i + 1}: $line", m != null && m.groupValues[1].toInt() == i + 1)
-            m!!.destructured.let { (_, age, gap, claim, from, step) -> Line(age.toLong(), gap.toLong(), claim.toDouble(), from.toDouble(), step.toDoubleOrNull()) }
+            m!!.destructured.let { (_, age, gap, claim, speed, from, step) -> Line(age.toLong(), gap.toLong(), claim.toDouble(), from.toDouble(), step.toDoubleOrNull(), speed.toDoubleOrNull() ?: 0.0) }
         }
     }
 
@@ -159,7 +159,7 @@ class GpsRecorderTest {
                 turn = if (between == null) random.nextDouble(0.0, 2 * PI) else turn + acos(between.coerceIn(-1.0, 1.0)) * if (random.nextBoolean()) 1 else -1
             }
             before = l.from
-            parts.last() += Reading(at, comes, claim(l.claim), l.from * far * cos(turn), l.from * far * sin(turn))
+            parts.last() += Reading(at, comes, claim(l.claim), l.from * far * cos(turn), l.from * far * sin(turn), l.speed * far)
         }
         return parts.filter { it.size > 1 }
     }
@@ -188,6 +188,7 @@ class GpsRecorderTest {
         println("REPLAY gaps ms: ${lines.drop(1).map { it.gap }.spread()}; over 1.5 s: ${lines.count { it.gap > 1_500 }}")
         println("REPLAY late ms: ${lines.map { it.age }.spread()}")
         println("REPLAY claims m: ${lines.map { it.claim }.spread()}; up and down ${lines.zipWithNext { a, b -> b.claim.compareTo(a.claim) }.filter { it != 0 }.zipWithNext().count { (a, b) -> a != b }} times")
+        println("REPLAY readings without a speed: ${lines.count { it.speed == 0.0 }}")
         println("REPLAY change of the distance, one reading to the next, m: ${lines.zipWithNext { a, b -> Math.round(abs(b.from - a.from) * 10) / 10.0 }.spread()}")
         val usual = lines.map { it.claim }.sorted()[lines.size / 2]
         for (target in listOf(null, 10.0, 15.0, 17.0, 18.0, 19.0).filter { it == null || it >= usual }) { // only ever rougher
@@ -229,6 +230,10 @@ class GpsRecorderTest {
         assertTrue("and blinks for it", strayFix.disagreed >= 11)
         assertTrue("the rule before points from some", strayBefore.wrong > 0)
         assertTrue("a stray answered by the next reading is not an arrow kept too long", strayBefore.keptMs <= 1_000)
+        val drive = readings(parse((0 until 30).joinToString("\n") {
+            "n=${it + 1} provider=gps age=300 gap=${if (it == 0) 0 else 2000} claim=4.0 speed=11.0 from=${it * 22.0}"
+        } + "\nend 30 id=1 minutes=0 largest=2000"))
+        both(drive, lay = false)[1].let { assertEquals("a car, every second reading missing: the speed keeps it", 0, it.ranOut + it.disagreed); assertTrue(it.steps > 900); assertEquals(0L, it.keptMs) }
         val (moveBefore, moveFix) = both(log({ 10.0 }, { if (it < 63) 0.0 else 500.0 }), lay = false)
         assertEquals("a move: dropped once", 1, moveFix.disagreed)
         assertTrue("the rule before keeps it longer: ${moveBefore.keptMs}", moveBefore.keptMs > moveFix.keptMs)
