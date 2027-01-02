@@ -273,6 +273,9 @@ internal suspend fun <T : Any> nextWithin(from: kotlinx.coroutines.channels.Rece
 /** While an arrow shows close to the Kaaba: how long one pass waits for the next GPS reading before looking at the arrow's age (2 Jan 2027). */
 private const val QIBLA_LISTEN_MS = 250L
 
+/** From a search's judgement of a reading to the screen's, at most. */
+private const val QIBLA_HAND_OVER_MS = 50L
+
 /** After a search that found nothing good enough, the next try starts this much later, quietly. */
 private const val QIBLA_RETRY_MS = 5_000L
 
@@ -977,10 +980,12 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                 // GPS is not kept running there (review round 4). Judged by the same rule as `holds` (review, 30 Dec 2026):
                 // judged at now, the phone's cached copy of the reading in hand ended the search at once, and the loop came
                 // straight back to it without ever suspending, freezing the screen for up to 8 s.
+                // With a little to spare (QIBLA_HAND_OVER_MS, 2 Jan 2027): one that holds by its last few milliseconds ended the search and then
+                // did not show, so a next one was waited for 5 s.
                 val fix = locationRepository.qiblaFix(
                     anchor = anchor,
                     gpsAtOnce = nearMakkah,
-                    goodEnough = { f -> com.sajdatime.app.ui.qibla.QiblaRules.holds(f, android.os.SystemClock.elapsedRealtime()) },
+                    goodEnough = { f -> com.sajdatime.app.ui.qibla.QiblaRules.holds(f, android.os.SystemClock.elapsedRealtime() + QIBLA_HAND_OVER_MS) },
                     onReading = ::keep,
                     notBeforeMs = maxOf(movedAt, qiblaDroppedAt),
                     nearMakkahNotBeforeMs = qiblaOpenedAt,

@@ -173,7 +173,11 @@ class LocationRepository(private val context: Context) {
 
     /** Near Makkah only, where it is used (QiblaRules.movedOn). Only from the GPS, and it must stay so: what has a speed can take an arrow along. 0 where it says nothing. Stays on the phone, like the rest of the reading. */
     private fun Location.gpsSpeed(): Double =
-        if (provider == LocationManager.GPS_PROVIDER && hasSpeed() && com.sajdatime.app.ui.qibla.QiblaRules.approximateCannotPoint(toCoordinates())) speed.toDouble().takeIf { it > 0 } ?: 0.0 else 0.0
+        if (provider == LocationManager.GPS_PROVIDER && hasSpeed() && com.sajdatime.app.ui.qibla.QiblaRules.approximateCannotPoint(toCoordinates())) {
+            com.sajdatime.app.ui.qibla.QiblaRules.trustedSpeed(
+                speed.toDouble(), if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasSpeedAccuracy()) speedAccuracyMetersPerSecond.toDouble() else null,
+            )
+        } else 0.0
 
     private fun Location.toCoordinates() = Coordinates(latitude, longitude)
 

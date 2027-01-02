@@ -64,6 +64,8 @@ class QiblaEverydayDeviceTest {
     /** Where the test providers say the phone is: latitude, longitude, GPS and network accuracy in metres. */
     @Volatile private var here = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
     @Volatile private var drivesFrom: (() -> Coordinates)? = null
+    /** How long after it was taken a GPS reading is handed over. */
+    @Volatile private var lateMs = 0L
     @Volatile private var driveSpeed = { 0f }
     @Volatile private var networkHere = Coordinates(0.0, 0.0)
 
@@ -159,7 +161,9 @@ class QiblaEverydayDeviceTest {
                 val gps = given?.let { it[turn++ % it.size] } ?: fixedGps
                 val networkHere = networkHere
                 // No GPS accuracy given: no GPS reading, as indoors.
-                if (moving != null) {
+                if (lateMs > 0 && !gps.isNaN()) {
+                    gpsWithSpeed(lat, lon, gps, 0f)
+                } else if (moving != null) {
                     gpsWithSpeed(lat, lon, gps, driveSpeed())
                 } else if (!gps.isNaN()) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
@@ -183,7 +187,7 @@ class QiblaEverydayDeviceTest {
             "gps",
             android.location.Location("gps").apply {
                 latitude = lat; longitude = lon; accuracy = claimM.toFloat(); speed = speedMps
-                time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos() - lateMs * 1_000_000L
             },
         )
     }
@@ -640,6 +644,33 @@ class QiblaEverydayDeviceTest {
         } finally {
             DeviceSupport.shell("cmd location providers set-test-provider-enabled gps true")
         }
+    }
+
+    /**
+     * The first opening at the Ajyad hotel, nothing in memory, no network, claims that wobble between 16 and 18 m and readings handed over a
+     * little late (2 Jan 2027): an 18 m one is then too late to draw from, and the better one between has only that to vouch for it.
+     */
+    @Test
+    fun ajyadAFirstVisitWithLateReadingsStillGetsItsArrow() {
+        fieldSetFor("makkah")
+        assumeTrue("emulator only: it allows the app itself to set positions", !realPhone)
+        DeviceSupport.shell("appops set ${instrumentation.targetContext.packageName} android:mock_location allow")
+        val said = mutableListOf<String>()
+        for (claims in listOf(listOf(17.0, 18.0, 18.0), listOf(16.0, 18.0, 18.0, 18.0))) for (late in listOf(100L, 300L, 600L)) {
+            gpsClaims = claims
+            lateMs = late
+            feed(ajyad, 18.0, 30.0) // the network only for the saved place
+            launchAt(ajyad)
+            here = doubleArrayOf(ajyad.latitude, ajyad.longitude, 18.0, Double.NaN)
+            val seen = openQiblaAndWatch(20_000)
+            val first = seen.indexOfFirst { arrowAlong(it) != null }
+            val without = if (first < 0) 0 else seen.drop(first).count { arrowAlong(it) == null }
+            report("First visit, GPS claims of $claims m, $late ms late: arrow first at ${seen.getOrNull(first)?.atMs ?: "never"} ms, $without of ${seen.size} reads without it after that")
+            if (first < 0 || seen[first].atMs > 8_000 || without > 0) said += "$claims, $late ms late: first at ${seen.getOrNull(first)?.atMs}, $without without it"
+            tap(R.string.nav_times)
+            scenario.close()
+        }
+        assertTrue("$said", said.isEmpty())
     }
 
     /**

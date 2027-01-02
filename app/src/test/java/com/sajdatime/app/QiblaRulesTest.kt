@@ -521,23 +521,30 @@ class QiblaRulesTest {
         var held: QiblaFix? = null
         var searchedFrom = start
         var waitsUntil = 0L
+        var clock = start
+        fun search() = QiblaRules.Settler({ QiblaRules.holds(it, clock + 50L) }, held)
+        var settler = search()
         val arrivals = (0 until 40).filter { it * 1_000L < silentFromMs }.associate { n ->
             val taken = start + n * 1_000L
             ((taken + lateMs[n % lateMs.size] - start) / 50L).toInt() to QiblaFix(ajyadHotel, claims[n % claims.size], true, taken)
         }
         return (0 until 800).map { step ->
             val now = start + step * 50L
+            clock = now
             val showing = held?.takeIf { pointsOnScreen(it, now) }
             val raw = arrivals[step]
             if (keeps && showing != null) {
                 raw?.let { QiblaRules.carried(it, showing, now) }?.let { held = it }
             } else if (now >= waitsUntil && raw != null && raw.atElapsedMs >= searchedFrom - 1_000L && held?.let { QiblaRules.holds(it, now) } != true) {
-                val new = QiblaRules.lone(raw)
-                if (QiblaRules.holds(new, now)) {
+                // The start as in the app (judged, then Settler), with nothing in memory on a first visit. Before the fix one reading was enough.
+                val new = if (!keeps) QiblaRules.lone(raw) else QiblaRules.judged(raw, "gps", held).takeIf { QiblaRules.holds(it, now + 50L) }
+                    ?: if (settler.offer(raw)) settler.confirmed!! else null
+                if (new != null && QiblaRules.holds(new, now)) {
                     val taken = now + 5L // the hand over to the screen
                     held = QiblaRules.keptFix(new.copy(heldFromMs = taken), held, taken, QiblaRules.SHOWN_MAX_MS) { pointsOnScreen(it, taken) }
                     waitsUntil = now + if (QiblaRules.holds(new, taken)) 1_000L else networkMs
                     searchedFrom = waitsUntil
+                    settler = search()
                 }
             }
             held?.let { pointsOnScreen(it, now) } == true
@@ -548,8 +555,9 @@ class QiblaRulesTest {
 
     @Test
     fun an_arrow_near_makkah_is_kept_by_readings_that_come_late() {
-        // 2 Jan 2027: at 18 m the arrow went off and on with fresh readings at hand. 17 m first, which has more to spare: it starts one.
-        for (claims in listOf(listOf(17.0) + List(39) { 18.0 }, listOf(16.0, 18.0, 18.0, 18.0), listOf(17.0, 18.0, 18.0), listOf(17.0, 17.0, 21.0))) {
+        // 2 Jan 2027: at 18 m the arrow went off and on with fresh readings at hand. 17 m twice first, which has more to spare: that starts one
+        // (one 17 m and then only 18 m handed over late gives the notice; before the fix it gave an arrow for a few seconds, off and on).
+        for (claims in listOf(listOf(17.0, 17.0) + List(38) { 18.0 }, listOf(16.0, 18.0, 18.0, 18.0), listOf(17.0, 18.0, 18.0), listOf(17.0, 17.0, 21.0))) {
             for (late in listOf(listOf(100L), listOf(300L), listOf(600L), listOf(50L, 250L, 400L), listOf(50L, 950L, 300L, 700L))) {
                 for (network in listOf(200L, 3_000L, 20_000L)) {
                     val now = screenOver(claims, late, keeps = true, networkMs = network)
@@ -560,7 +568,6 @@ class QiblaRulesTest {
         }
         val before = screenOver(listOf(17.0) + List(39) { 18.0 }, listOf(300L), keeps = false)
         assertTrue("the old way loses it: otherwise this test proves nothing", breaks(before) > 0)
-        assertTrue(screenOver(listOf(17.0) + List(39) { 18.0 }, listOf(300L), keeps = true).any { it })
     }
 
     @Test
@@ -568,8 +575,8 @@ class QiblaRulesTest {
         for (claim in listOf(10.0, 15.0, 17.0, 18.0)) for (late in listOf(0L, 100L, 200L)) {
             val before = screenOver(listOf(claim), listOf(late), keeps = false)
             val after = screenOver(listOf(claim), listOf(late), keeps = true)
-            assertEquals("$claim m, $late ms late: an arrow at the same moment", before.indexOf(true), after.indexOf(true))
-            assertTrue("$claim m: an arrow", after.any { it })
+            assertTrue("$claim m: an arrow", before.any { it } && after.any { it })
+            assertTrue("$claim m, $late ms late: a second later at most, for the second reading", after.indexOf(true) - before.indexOf(true) in 0..20)
             assertEquals("$claim m, $late ms late", 0, breaks(after))
         }
     }
@@ -579,8 +586,9 @@ class QiblaRulesTest {
         for (claim in listOf(19.0, 21.0, 25.0)) for (late in listOf(0L, 300L, 900L)) {
             assertTrue("$claim m never starts one", screenOver(listOf(claim), listOf(late), keeps = true).none { it })
             // A good start, then rough claims only: the arrow ends by the age of the good reading, as if nothing had come.
-            val rough = screenOver(listOf(17.0) + List(39) { claim }, listOf(100L), keeps = true)
-            assertEquals("17 m, then $claim m", screenOver(listOf(17.0), listOf(100L), keeps = true, silentFromMs = 1_000L), rough)
+            val rough = screenOver(listOf(17.0, 17.0) + List(38) { claim }, listOf(100L), keeps = true)
+            assertTrue(rough.any { it })
+            assertEquals("17 m, then $claim m", screenOver(listOf(17.0), listOf(100L), keeps = true, silentFromMs = 2_000L), rough)
         }
     }
 
@@ -674,53 +682,82 @@ class QiblaRulesTest {
      */
     @Test
     fun near_makkah_no_arrow_outlives_a_reading_that_disagrees() {
-        class Way(val fix: Boolean) {
-            var arrow: QiblaFix? = null
-            var anchor: QiblaFix? = null
-            var floor = 0L
-            var looked = 0L
-            var settler: QiblaRules.Settler? = null
-            var droppedBy: QiblaFix? = null
-            var drops = 0
-            var wrongSteps = 0
-            var worst = 0.0
-            var steps = 0
+        val (new, old) = modelled(listOf(20270102, 1, 2, 3), passing = false)
+        assertTrue("enough to mean something", new.sumOf { it.steps } > 10_000 && new.sumOf { it.drops } > 40 && old.sumOf { it.drops } > 20)
+        println("over 5 degrees wrong, of the steps with an arrow: now ${new.sumOf { it.wrongSteps }} of ${new.sumOf { it.steps }}, before ${old.sumOf { it.wrongSteps }} of ${old.sumOf { it.steps }}; worst ${new.maxOf { it.worst }}, before ${old.maxOf { it.worst }}")
+        assertEquals("never over 5 degrees wrong", 0, new.sumOf { it.wrongSteps })
+        assertTrue("the way before was wrong far more: otherwise this proves nothing", old.sumOf { it.wrongSteps } > 100 && old.maxOf { it.worst } > 7)
+    }
 
-            fun take(reading: QiblaFix, now: Long) {
-                val had = arrow
-                if (had != null) {
-                    val after = when {
-                        fix -> QiblaRules.arrowAfter(had, reading, now)
-                        now - looked < 2_000L -> had
-                        else -> had.takeUnless { QiblaRules.movedAway(had, reading) }.also { looked = now }
-                    }
-                    arrow = after
-                    if (after != null) { if (after !== had) anchor = after; return }
-                    if (fix) assertTrue("only a reading that disagrees ends it", QiblaRules.movedAway(had, reading))
-                    drops++
-                    droppedBy = reading
-                    floor = reading.atElapsedMs + if (fix) 1 else 0
-                    settler = null
-                    if (fix) return
+    /**
+     * Driving past the Kaaba 700 m off, where a distance turns the arrow most: a stray behind a fast car can fit its speed for one
+     * reading, so here it is not never, only far less than before (2 Jan 2027).
+     */
+    @Test
+    fun driving_past_close_in_the_arrow_is_wrong_far_less_than_before() {
+        val (new, old) = modelled(listOf(1, 2, 3), passing = true)
+        println("passing close in, over 5 degrees wrong: now ${new.sumOf { it.wrongSteps }} of ${new.sumOf { it.steps }}, before ${old.sumOf { it.wrongSteps }} of ${old.sumOf { it.steps }}; worst ${new.maxOf { it.worst }}, before ${old.maxOf { it.worst }}")
+        assertTrue(new.sumOf { it.steps } > 2_000)
+        assertTrue(new.sumOf { it.wrongSteps } * 5 < old.sumOf { it.wrongSteps })
+    }
+
+    private class Way(val fix: Boolean) {
+        var arrow: QiblaFix? = null
+        var anchor: QiblaFix? = null
+        var floor = 0L
+        var looked = 0L
+        var settler: QiblaRules.Settler? = null
+        var droppedBy: QiblaFix? = null
+        var drops = 0
+        var wrongSteps = 0
+        var worst = 0.0
+        var steps = 0
+
+        fun take(reading: QiblaFix, now: Long) {
+            val had = arrow
+            if (had != null) {
+                val after = when {
+                    fix -> QiblaRules.arrowAfter(had, reading, now)
+                    now - looked < 2_000L -> had
+                    else -> had.takeUnless { QiblaRules.movedAway(had, reading) }.also { looked = now }
                 }
-                if (reading.atElapsedMs < floor) return
-                val passes = { f: QiblaFix -> QiblaRules.holds(f, now) }
-                // Before: the remembered reading, the very one that ended the last arrow, was enough counted double; else two that agree.
-                val remembered = if (fix || reading !== droppedBy) QiblaRules.judged(reading, "gps", anchor) else QiblaRules.confirm(reading, anchor)
-                val s = settler ?: QiblaRules.Settler({ QiblaRules.holds(it, it.atElapsedMs + 300L) }, anchor).also { settler = it }
-                val start = remembered.takeIf(passes) ?: if (s.offer(reading)) s.confirmed?.takeIf(passes) else null
-                if (start != null) {
-                    arrow = start.copy(heldFromMs = now)
-                    anchor = arrow
-                    looked = now
-                    settler = null
-                }
+                arrow = after
+                if (after != null) { if (after !== had) anchor = after; return }
+                if (fix) assertTrue("only a reading that disagrees ends it", QiblaRules.movedAway(had, reading))
+                drops++
+                droppedBy = reading
+                floor = reading.atElapsedMs + if (fix) 1 else 0
+                settler = null
+                if (fix) return
             }
+            if (reading.atElapsedMs < floor) return
+            val passes = { f: QiblaFix -> QiblaRules.holds(f, now) }
+            // Before: the remembered reading, the very one that ended the last arrow, was enough counted double; else two that agree.
+            val remembered = if (fix || reading !== droppedBy) QiblaRules.judged(reading, "gps", anchor) else QiblaRules.confirm(reading, anchor)
+            val s = settler ?: QiblaRules.Settler({ QiblaRules.holds(it, it.atElapsedMs + 300L) }, anchor).also { settler = it }
+            val start = remembered.takeIf(passes) ?: if (s.offer(reading)) s.confirmed?.takeIf(passes) else null
+            if (start != null) {
+                arrow = start.copy(heldFromMs = now)
+                anchor = arrow
+                looked = now
+                settler = null
+            }
+        }
+    }
+
+    /** [passing]: along a line 700 m south of the Kaaba; otherwise from the hotel straight away from it. */
+    private fun modelled(seeds: List<Int>, passing: Boolean): Pair<List<Way>, List<Way>> {
+        fun along(metres: Double, side: Double) = if (passing) {
+            Coordinates(QiblaEngine.KAABA.latitude - (700.0 + side) / 111_320.0, QiblaEngine.KAABA.longitude + (metres - 400.0) / 103_600.0)
+        } else {
+            Coordinates(ajyadHotel.latitude - metres / 111_320.0, ajyadHotel.longitude + side / 103_600.0)
         }
         val new = mutableListOf<Way>()
         val old = mutableListOf<Way>()
-        for (seed in 1..4) repeat(15) { run ->
-            val random = kotlin.random.Random(seed * 1_000 + run)
+        for (seed in seeds) {
+          val random = kotlin.random.Random(seed)
+          val speeds = kotlin.random.Random(seed + 1)
+          repeat(15) { run ->
             var x = 0.0
             val speed = random.nextDouble(0.0, 34.0).takeIf { random.nextBoolean() } ?: 0.0
             var at = 1_000_000L
@@ -730,8 +767,8 @@ class QiblaRulesTest {
                 at += gap
                 x += speed * gap / 1000.0
                 val stray = if (random.nextInt(100) < 15) random.nextDouble(-200.0, 200.0) else 0.0
-                val place = Coordinates(ajyadHotel.latitude - (x + stray) / 111_320.0, ajyadHotel.longitude + random.nextDouble(-8.0, 8.0) / 103_600.0)
-                QiblaFix(place, random.nextDouble(5.0, if (random.nextBoolean()) 18.0 else 60.0), true, at, speedMps = if (run % 3 == 0) 0.0 else maxOf(0.0, speed + random.nextDouble(-1.0, 1.0))) to
+                val place = along(x + stray, random.nextDouble(-8.0, 8.0))
+                QiblaFix(place, random.nextDouble(5.0, if (random.nextBoolean()) 18.0 else 60.0), true, at, speedMps = if (run % 3 == 0) 0.0 else maxOf(0.0, speed + speeds.nextDouble(-1.0, 1.0))) to
                     maxOf(handedOver + 1, at + random.nextLong(20, 900)).also { handedOver = it } // late, but in order
             }
             val ways = listOf(Way(true).also { new += it }, Way(false).also { old += it })
@@ -746,7 +783,7 @@ class QiblaRulesTest {
                     delivered += reading
                     ways.forEach { it.take(reading, now) }
                 }
-                val truly = QiblaEngine.bearingToKaaba(Coordinates(ajyadHotel.latitude - speed * (now - 1_000_000L) / 1000.0 / 111_320.0, ajyadHotel.longitude))
+                val truly = QiblaEngine.bearingToKaaba(along(speed * (now - 1_000_000L) / 1000.0, 0.0))
                 for (w in ways) w.arrow?.let { a ->
                     w.steps++
                     val off = abs(QiblaEngine.relativeTurn(truly, QiblaEngine.bearingToKaaba(a.coordinates)))
@@ -765,10 +802,8 @@ class QiblaRulesTest {
                 now += 50L
             }
         }
-        assertTrue("enough to mean something", new.sumOf { it.steps } > 10_000 && new.sumOf { it.drops } > 40 && old.sumOf { it.drops } > 20)
-        println("over 5 degrees wrong, of the steps with an arrow: now ${new.sumOf { it.wrongSteps }} of ${new.sumOf { it.steps }}, before ${old.sumOf { it.wrongSteps }} of ${old.sumOf { it.steps }}; worst ${new.maxOf { it.worst }}, before ${old.maxOf { it.worst }}")
-        assertEquals("never over 5 degrees wrong", 0, new.sumOf { it.wrongSteps })
-        assertTrue("the way before was wrong far more: otherwise this proves nothing", old.sumOf { it.wrongSteps } > 100 && old.maxOf { it.worst } > 7)
+        }
+        return new to old
     }
 
     /** A car at 40 km/h with claims of 4 m: 11 m from one reading to the next, where 4 + 4 m do not reach (2 Jan 2027). */
@@ -820,8 +855,50 @@ class QiblaRulesTest {
         // Beyond 3 km speed counts for nothing: as in 1.8.3.
         val far = Coordinates(QiblaEngine.KAABA.latitude - 0.1, QiblaEngine.KAABA.longitude)
         val a = QiblaFix(far, 4.0, true, t, speedMps = 33.0)
-        val b = a.copy(coordinates = Coordinates(far.latitude - 50.0 / 111_320.0, far.longitude), atElapsedMs = t + 1_000L)
+        val b = a.copy(coordinates = Coordinates(far.latitude - 30.0 / 111_320.0, far.longitude), atElapsedMs = t + 1_000L)
         assertTrue(QiblaRules.movedOn(a, b))
+        assertFalse("which within 3 km it would not be", QiblaRules.movedOn(on(0.0, 0, 33.0), on(30.0, 1, 33.0)))
+    }
+
+    /** Speeds a phone might get wrong (the other session's Fable, 2 Jan 2027). */
+    @Test
+    fun a_false_speed_lets_no_stray_in_from_far_off() {
+        val t = 1_000_000L
+        fun on(metres: Double, ms: Long, speed: Double) =
+            QiblaFix(Coordinates(ajyadHotel.latitude - metres / 111_320.0, ajyadHotel.longitude), 4.0, true, t + ms, speedMps = speed)
+        fun after(first: QiblaFix, second: QiblaFix) = QiblaRules.arrowAfter(QiblaRules.lone(first), second, second.atElapsedMs + 100L)
+        assertNull("both claim 1000 m/s, a reflection 150 m off", after(on(0.0, 0, 1_000.0), on(150.0, 2_500, 1_000.0)))
+        assertTrue("what the limit allows", after(on(0.0, 0, 1_000.0), on(100.0, 2_500, 1_000.0)) != null)
+        assertNull("only the stray has a speed", after(on(0.0, 0, 0.0), on(60.0, 2_500, 30.0)))
+        assertNull("only the one before had, from the drive that has just ended", after(on(0.0, 0, 30.0), on(60.0, 2_500, 0.0)))
+        assertEquals(11.0, QiblaRules.trustedSpeed(11.0, null), 0.0)
+        assertEquals(11.0, QiblaRules.trustedSpeed(11.0, 0.5), 0.0)
+        for ((speed, error) in listOf(11.0 to 5.0, -1.0 to null, Double.NaN to null, Double.POSITIVE_INFINITY to null, 11.0 to Double.NaN, 0.0 to 0.1)) {
+            assertEquals("$speed, out by $error", 0.0, QiblaRules.trustedSpeed(speed, error), 0.0)
+        }
+    }
+
+    /** Good when taken, a fraction too late to draw from: it still vouches for the next, and never draws an arrow itself. */
+    @Test
+    fun on_a_first_visit_readings_a_little_late_still_start_an_arrow() {
+        for (claims in listOf(listOf(17.0, 18.0, 18.0), listOf(16.0, 18.0, 18.0, 18.0), listOf(18.0, 17.0))) for (late in listOf(100L, 300L, 600L)) {
+            val first = screenOver(claims, listOf(late), keeps = true).indexOf(true)
+            assertTrue("$claims, $late ms late: first arrow at ${first * 50} ms", first in 0..100)
+        }
+        var now = 1_000_300L
+        val search = QiblaRules.Settler({ QiblaRules.holds(it, now) })
+        assertFalse(search.offer(QiblaFix(ajyadHotel, 18.0, true, 1_000_000L)))
+        now += 1_000L
+        assertFalse("18 m, 0.3 s late, twice: still the notice", search.offer(QiblaFix(ajyadHotel, 18.0, true, 1_001_000L)))
+        now += 1_000L
+        assertFalse("19 m vouches for nothing", QiblaRules.Settler({ QiblaRules.holds(it, now) }).run {
+            offer(QiblaFix(ajyadHotel, 19.0, true, 1_001_000L)); offer(QiblaFix(ajyadHotel, 17.0, true, 1_002_000L))
+        })
+        val stray = QiblaRules.Settler({ QiblaRules.holds(it, now) })
+        stray.offer(QiblaFix(ajyadHotel, 18.0, true, 1_001_000L))
+        assertFalse("a late one vouches for no stray", stray.offer(QiblaFix(Coordinates(ajyadHotel.latitude - 60.0 / 111_320.0, ajyadHotel.longitude), 10.0, true, 1_002_000L)))
+        assertTrue(search.offer(QiblaFix(ajyadHotel, 17.0, true, 1_002_000L)))
+        assertEquals(34.0, search.confirmed!!.accuracyM, 0.0)
     }
 
     /** Dropped at the 3 km line: two readings out there start the next arrow, with no 20 s of search. */

@@ -258,11 +258,20 @@ internal object QiblaRules {
     fun movedOn(held: QiblaFix, check: QiblaFix): Boolean {
         if (!movedAway(held, check)) return false
         if (!closeIn(held.coordinates) && !closeIn(check.coordinates)) return true
-        val driven = minOf(held.speedMps, check.speedMps) * minOf((check.atElapsedMs - held.atElapsedMs) / 1000.0, DRIVEN_MAX_S)
+        val driven = minOf(held.speedMps, check.speedMps, DRIVEN_MAX_MPS) * minOf((check.atElapsedMs - held.atElapsedMs) / 1000.0, DRIVEN_MAX_S)
         return metresBetween(held.coordinates, check.coordinates) > aged(held, check.atElapsedMs).accuracyM + lone(check).accuracyM + driven
     }
 
     const val DRIVEN_MAX_S = 3.0
+
+    /** About 125 km/h, faster than the roads within 3 km of the Kaaba allow: a false speed above it lets no stray in from further off. */
+    const val DRIVEN_MAX_MPS = 35.0
+
+    /** The speed a GPS reading carries, or 0 (none): not a sensible figure, or one the phone itself says may be out by over 3 m/s ([errorMps], where it says so). */
+    fun trustedSpeed(speedMps: Double, errorMps: Double?): Double =
+        if (speedMps > 0 && speedMps.isFinite() && (errorMps == null || errorMps <= SPEED_ERROR_MPS)) speedMps else 0.0
+
+    const val SPEED_ERROR_MPS = 3.0
 
     /**
      * After a move was seen, a reading that still describes the old place: it agrees with the reading the phone moved away
@@ -339,7 +348,8 @@ internal object QiblaRules {
      * Collects GPS readings while the phone settles (Ali, 24 Dec 2026: "as precise as possible ... near the Kaaba"). A first
      * GPS reading is often 30 to 50 m out and improves over 10 to 20 s. Stops only when TWO readings in a row pass and agree
      * with each other (review round 4: the best claim out of 20 is not a 99% bound, a confirmed one is far safer); the
-     * confirmed fix carries the larger of the two errors. Without confirmation, [result] is the most accurate reading counted
+     * confirmed fix carries the larger of the two errors. Close to the Kaaba ([closeIn], 2 Jan 2027) the first of the two need only have been good enough when it was taken,
+     * and the second counts at twice its own claim. Without confirmation, [result] is the most accurate reading counted
      * as a [lone] one; close to the Kaaba that never points (2 Jan 2027: one reflection with a good claim, among true readings too rough
      * to pass, won the 20 s and drew its arrow). No averaging: errors among tall buildings are not independent.
      */
@@ -355,7 +365,10 @@ internal object QiblaRules {
             if (current == null || fix.accuracyM < current.accuracyM) best = fix
             // Among the towers a reading is judged at its doubled count even once confirmed ([amongTowers]).
             if (!passes(amongTowers(fix))) {
-                lastPassing = null
+                // Too late now to draw the arrow from, by a fraction of a second, but good when taken: close to the Kaaba it still vouches for the
+                // next one (2 Jan 2027). Otherwise claims of 17, 18, 18 m handed over 0.3 s late never gave two in a row, and a
+                // first visit no arrow at all.
+                lastPassing = fix.takeIf { closeIn(it.coordinates) && holds(lone(it), it.atElapsedMs) }
                 return false
             }
             // One reading that agrees with the last trusted one is as good as two agreeing with each other (30 Dec 2026), and it
@@ -369,7 +382,8 @@ internal object QiblaRules {
             }
             val previous = lastPassing
             if (previous != null && agree(previous, fix)) {
-                confirmed = amongTowers(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
+                // Close to the Kaaba the newer one counts at its own doubled claim ([lone]), as it did alone in 1.8.3; the other only vouches.
+                confirmed = if (closeIn(fix.coordinates)) lone(fix) else amongTowers(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
                 return true
             }
             // In a car two readings a second apart lie further apart than they claim. Near Makkah (close to the Kaaba one alone draws no arrow; further out this only ends the search sooner) the
