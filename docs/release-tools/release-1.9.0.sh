@@ -97,8 +97,8 @@ EOF
   # 1 Dec 2026 (1.8.1): app 386 (field strength hysteresis), core 295 (SteadyAccuracyTest, judged over a window), wear 27.
   # 16 Dec 2026 (1.8.2): the same counts; the widget change added no unit test.
   # 31 Dec 2026 (1.8.3, 84d2b63): app 435, core 321 (1 skipped), wear 28.
-  # 1 Jan 2027 (1.9.0): app 442 (near Makkah only the GPS points, and its edge), core 331 (1 skipped; DateLineTest added 10), wear 28.
-  EXPECTED_COUNTS="app 442 tests 0 failed, core 331 tests 0 failed, wear 28 tests 0 failed"
+  # 1 Jan 2027 (1.9.0): app 442 (near Makkah only the GPS points, and its edge), core 331 (1 skipped; DateLineTest added 10), wear 30 (CompassWaitingTest).
+  EXPECTED_COUNTS="app 442 tests 0 failed, core 331 tests 0 failed, wear 30 tests 0 failed"
   if [ "$COUNTS" = "$EXPECTED_COUNTS" ]; then result gate "PASS ($COUNTS; lint: ${LINT%, })"
   else result gate "CHECK (counts are $COUNTS, expected $EXPECTED_COUNTS; lint: ${LINT%, })"; fi
   GATE=pass
@@ -138,9 +138,12 @@ check_bundle() {  # label, aab, expected versionCode, expected versionName, copy
   cp "$aab" "$OUT/"
   result "$label" "PASS (signed by $signer, versionCode $vc, versionName $vn, $(wc -c < "$aab" | tr -d ' ') bytes, $([ "$copy" = yes ] && echo "copied to SajdaTime-1.9.0" || echo "gate check only, not for upload"))"
 }
+# A bundle that fails a later check must not stay where it looks ready for upload.
+withdraw() { rm -f "$DEST/$(basename "$1")"; result "$2" "REMOVED from SajdaTime-1.9.0 (a check above failed: do not upload)"; }
 AAB="app/build/outputs/bundle/release/app-release.aab"
 WAAB="wear/build/outputs/bundle/release/wear-release.aab"
 if check_bundle bundle "$AAB" "$PHONE_VC" "$VN" yes; then
+  FAILS_BEFORE="$(grep -c FAIL "$SUM")"
   # What Google Play would install on an English-only Galaxy S23 Ultra, from this exact file.
   echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en-GB"],"screenDensity":480,"sdkVersion":35}' > "$OUT/s23-en.json"
   rm -rf "$OUT/s23-en" && mkdir -p "$OUT/s23-en"
@@ -162,12 +165,15 @@ if check_bundle bundle "$AAB" "$PHONE_VC" "$VN" yes; then
   SIZE="$(wc -c < "$AAB" | tr -d ' ')"
   if [ "$SIZE" -le 10311765 ]; then result bundle-size "PASS ($SIZE bytes, 1.8.3 was 10011765)"
   else result bundle-size "FAIL ($SIZE bytes, more than 300 KB over 1.8.3, 10011765)"; fi
+  [ "$(grep -c FAIL "$SUM")" = "$FAILS_BEFORE" ] || withdraw "$AAB" bundle-copy
 fi
 if check_bundle watch-bundle "$WAAB" "$WATCH_VC" "$VN" yes; then
+  FAILS_BEFORE="$(grep -c FAIL "$SUM")"
   # The watch asks for three permissions, unchanged by 1.9.0.
   WPERMS="$(java -jar "$BT" dump manifest --bundle="$WAAB" 2>/dev/null | grep -o 'uses-permission[^>]*name="[^"]*"' | sed 's/.*name="//;s/"//' | sort | tr '\n' ' ')"
   if [ "$WPERMS" = "android.permission.ACCESS_COARSE_LOCATION android.permission.WAKE_LOCK com.sajdatime.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION " ]
   then result watch-permissions "PASS (the same three)"; else result watch-permissions "FAIL (the permission list changed: $WPERMS)"; fi
+  [ "$(grep -c FAIL "$SUM")" = "$FAILS_BEFORE" ] || withdraw "$WAAB" watch-bundle-copy
 fi
 ls "$DEST"/*.aab >/dev/null 2>&1 && ( cd "$DEST" && shasum -a 256 *.aab | tee sha256.txt )
 
@@ -181,3 +187,4 @@ fi
 echo; echo "===== SUMMARY ====="; cat "$SUM"
 echo "Finished $(date). Claude can read the results now."
 touch "$OUT/finished"
+! grep -qE "FAIL|CHECK" "$SUM"  # the exit code: 1 when anything failed or needs a look

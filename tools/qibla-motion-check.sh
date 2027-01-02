@@ -24,7 +24,7 @@ SERIAL="${1:-emulator-5554}"
 case "$SERIAL" in emulator-*) ;; *) echo "Refusing $SERIAL: this script is for an emulator only."; exit 2 ;; esac
 export SERIAL TURNS="${TURNS:-20}" PARTS="${PARTS:-turn magnet move everyday}"
 exec python3 - <<'PY'
-import atexit, math, os, re, socket, struct, subprocess, sys, threading, time
+import atexit, math, os, re, signal, socket, struct, subprocess, sys, threading, time
 
 SERIAL = os.environ["SERIAL"]; PORT = int(SERIAL.split("-")[1]); TURNS = int(os.environ["TURNS"]); PARTS = os.environ["PARTS"].split()
 PKG = "com.sajdatime.app"
@@ -160,6 +160,7 @@ def put_back():
     for p in ("gps", "network", "fused"):   # fused: a device test adds it, and cannot clean up if it is killed
         adb("shell", "cmd", "location", "providers", "remove-test-provider", p)
 atexit.register(put_back)
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # stopped from outside: still put the fake places back
 adb("shell", "appops", "set", "2000", "android:mock_location", "allow")
 for p in ("gps", "network"):
     adb("shell", "cmd", "location", "providers", "add-test-provider", p)
