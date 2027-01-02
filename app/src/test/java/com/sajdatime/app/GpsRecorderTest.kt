@@ -40,11 +40,11 @@ class GpsRecorderTest {
     private class Reading(val takenMs: Long, val comesMs: Long, val claimM: Double, val x: Double, val y: Double = 0.0, val speed: Double = 0.0, val truly: Double = x)
 
     private class Result {
-        var steps = 0; var ranOut = 0; var disagreed = 0; var notStray = 0; var unstarted = 0; var awayRanOut = 0; var awayTrue = 0; var away = 0; var longest = 0; var wrong = 0; var keptMs = 0L
+        var steps = 0; var ranOut = 0; var disagreed = 0; var notStray = 0; var unstarted = 0; var awayRanOut = 0; var awayTrue = 0; var awayLate = 0; var away = 0; var longest = 0; var wrong = 0; var keptMs = 0L
         // In the order they count: wrong, then all the time without an arrow that is not for a stray (Ali, 2 Jan 2027, "1A": wrong arrow time decides; blinks for a stray do not count against the fix).
-        fun line() = "WRONG ${wrong / 20.0} s; away but for strays ${(unstarted + awayRanOut + awayTrue) / 20.0} s " +
-            "(before the first arrow ${unstarted / 20.0}, ran out $ranOut times ${awayRanOut / 20.0}, a true reading without a speed or after a gap $notStray times ${awayTrue / 20.0}); " +
-            "listed only: away for a stray ${disagreed - notStray} times ${(away - awayRanOut - awayTrue) / 20.0} s; arrow ${steps / 20.0} s, longest away ${longest / 20.0} s, " +
+        fun line() = "WRONG ${wrong / 20.0} s; away but for strays ${(unstarted + awayRanOut + awayTrue + awayLate) / 20.0} s " +
+            "(before the first arrow ${unstarted / 20.0}, ran out $ranOut times ${awayRanOut / 20.0}, a true reading without a speed or after a gap $notStray times ${awayTrue / 20.0}, over 3 s after a stray ${awayLate / 20.0}); " +
+            "listed only: away for a stray ${disagreed - notStray} times ${(away - awayRanOut - awayTrue - awayLate) / 20.0} s; arrow ${steps / 20.0} s, longest away ${longest / 20.0} s, " +
             "an arrow kept after an unanswered disagreeing reading up to $keptMs ms"
     }
 
@@ -132,6 +132,8 @@ class GpsRecorderTest {
             } else if (begun) {
                 if (before != null) if (byReading) { into.disagreed++; if (byTrue) into.notStray++ } else into.ranOut++
                 if (before != null) why = if (!byReading) 0 else if (byTrue) 1 else 2
+                // A stray excuses 3 s: an arrow that does not come back after that is missing for another reason.
+                if (why == 2 && run >= 60) into.awayLate++
                 when (why) { 0 -> into.awayRanOut++; 1 -> into.awayTrue++ }
                 into.away++; run++; into.longest = maxOf(into.longest, run)
             } else into.unstarted++
@@ -246,7 +248,7 @@ class GpsRecorderTest {
         val usual = lines.map { it.claim }.sorted()[lines.size / 2]
         for (target in listOf(null, 10.0, 15.0, 17.0, 18.0, 19.0).filter { it == null || it >= usual }) { // only ever rougher
             val grow = (target ?: usual) / usual
-            if (!lay && target == null) laidOut(lines) { it }.let { all -> println("REPLAY strays: ${all.flatten().count { it.x != it.truly }}; jumps undecided: $undecided") }
+            if (!lay && target == null) laidOut(lines) { it }.let { all -> println("REPLAY strays: ${all.flatten().count { it.x != it.truly }}; jumps undecided: $undecided${if (undecided > 0) " (so nothing is decided from this recording)" else ""}") }
             // Rougher, as among towers: the claim alone lifted (kind: the position stays as good as here), or the position with it.
             val ways = if (target == null) listOf("as recorded" to (1.0 to { c: Double -> c })) else listOfNotNull(
                 "usual claim $target m, positions as here" to (1.0 to { c: Double -> c + target - usual }),
