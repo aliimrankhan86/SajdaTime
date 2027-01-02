@@ -37,6 +37,7 @@ data class QiblaFix(
     val precise: Boolean,
     val atElapsedMs: Long,
     val heldFromMs: Long = atElapsedMs,
+    val speedMps: Double = 0.0,
 )
 
 /** The saved place's source reading: where (kept approximate) and when Android took it, for QiblaRules.offersSavedPlace. */
@@ -170,6 +171,10 @@ class LocationRepository(private val context: Context) {
             }
         }
 
+    /** Near Makkah only, where it is used (QiblaRules.movedOn). Only from the GPS, and it must stay so: what has a speed can take an arrow along. 0 where it says nothing. Stays on the phone, like the rest of the reading. */
+    private fun Location.gpsSpeed(): Double =
+        if (provider == LocationManager.GPS_PROVIDER && hasSpeed() && com.sajdatime.app.ui.qibla.QiblaRules.approximateCannotPoint(toCoordinates())) speed.toDouble().takeIf { it > 0 } ?: 0.0 else 0.0
+
     private fun Location.toCoordinates() = Coordinates(latitude, longitude)
 
     /**
@@ -257,7 +262,7 @@ class LocationRepository(private val context: Context) {
         val precise = hasPrecisePermission()
         val rules = com.sajdatime.app.ui.qibla.QiblaRules
         // Never better than Android's own 2 km blur without precise location (QiblaRules.honest, review of fab53b0).
-        fun Location.asFix() = rules.honest(QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L))
+        fun Location.asFix() = rules.honest(QiblaFix(toCoordinates(), accuracy.toDouble(), precise, elapsedRealtimeNanos / 1_000_000L, speedMps = gpsSpeed()))
         fun Location.judged() = rules.judged(asFix(), provider, anchor)
         val providers = buildList {
             add(LocationManager.GPS_PROVIDER)
@@ -366,7 +371,7 @@ class LocationRepository(private val context: Context) {
                             val at = location.elapsedRealtimeNanos / 1_000_000L
                             if (location.hasAccuracy() && at > newerThanMs && continuation.isActive) {
                                 continuation.resume(
-                                    com.sajdatime.app.ui.qibla.QiblaRules.honest(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), precise, at)),
+                                    com.sajdatime.app.ui.qibla.QiblaRules.honest(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), precise, at, speedMps = location.gpsSpeed())),
                                 )
                             }
                         }
@@ -406,7 +411,7 @@ class LocationRepository(private val context: Context) {
         val listener = object : android.location.LocationListener {
             override fun onLocationChanged(location: Location) {
                 if (!location.hasAccuracy()) return
-                trySend(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), true, location.elapsedRealtimeNanos / 1_000_000L))
+                trySend(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), true, location.elapsedRealtimeNanos / 1_000_000L, speedMps = location.gpsSpeed()))
             }
 
             @Deprecated("Needed below Android 10")

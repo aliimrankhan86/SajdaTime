@@ -63,6 +63,8 @@ class QiblaEverydayDeviceTest {
 
     /** Where the test providers say the phone is: latitude, longitude, GPS and network accuracy in metres. */
     @Volatile private var here = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+    @Volatile private var drivesFrom: (() -> Coordinates)? = null
+    @Volatile private var driveSpeed = { 0f }
     @Volatile private var networkHere = Coordinates(0.0, 0.0)
 
     /** The fused provider too: always on a real phone, on the emulator only where a test turns it on. */
@@ -120,7 +122,9 @@ class QiblaEverydayDeviceTest {
     fun putBack() {
         if (!runs) return
         feeding = false
+        feeder?.join(5_000)
         try {
+            if (!realPhone) DeviceSupport.shell("appops set ${instrumentation.targetContext.packageName} android:mock_location default")
             feeder?.join(3_000)
             if (::scenario.isInitialized) scenario.close()
             putRotationBack()
@@ -146,13 +150,18 @@ class QiblaEverydayDeviceTest {
                     Thread.sleep(200)
                     continue
                 }
-                val (lat, lon, fixedGps, net) = here.toList()
+                val (feedLat, feedLon, fixedGps, net) = here.toList()
+                val moving = drivesFrom?.invoke() // where the car is at this very moment
+                val lat = moving?.latitude ?: feedLat
+                val lon = moving?.longitude ?: feedLon
                 if (gpsClaims !== given) turn = 0 // each list from its start
                 given = gpsClaims
                 val gps = given?.let { it[turn++ % it.size] } ?: fixedGps
                 val networkHere = networkHere
                 // No GPS accuracy given: no GPS reading, as indoors.
-                if (!gps.isNaN()) {
+                if (moving != null) {
+                    gpsWithSpeed(lat, lon, gps, driveSpeed())
+                } else if (!gps.isNaN()) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
                     gpsFedAt = SystemClock.elapsedRealtime()
                 }
@@ -166,6 +175,17 @@ class QiblaEverydayDeviceTest {
             }
         }
         Thread.sleep(3_000) // Android has a last known position from both before the app asks
+    }
+
+    /** A GPS reading with a speed, which the shell's command cannot give (drive allows this app to, and takes it back). */
+    private fun gpsWithSpeed(lat: Double, lon: Double, claimM: Double, speedMps: Float) {
+        instrumentation.targetContext.getSystemService(android.location.LocationManager::class.java).setTestProviderLocation(
+            "gps",
+            android.location.Location("gps").apply {
+                latitude = lat; longitude = lon; accuracy = claimM.toFloat(); speed = speedMps
+                time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            },
+        )
     }
 
     private fun report(message: String) {
@@ -623,44 +643,80 @@ class QiblaEverydayDeviceTest {
     }
 
     /**
-     * In a car near Makkah, a reading a second, two in a row lie further apart than they claim. An arrow all the same, as in 1.8.3 (a
-     * first form of the rules of 2 Jan 2027 left it for a tenth of the time), none wrong: among the hotels at 40 km/h, out across
-     * the 3 km line where those rules end (QiblaRules.closeIn), and on the motorway at 100 km/h, 20 km out.
+     * In a car near Makkah two readings in a row lie further apart than they claim, and some never come. An arrow all the same, as in
+     * 1.8.3 (the first forms of the rules of 2 Jan 2027 left it for 2 to 56% of the time), and none wrong: close to the Kaaba, out across
+     * the 3 km line where those rules end (QiblaRules.closeIn), and on the motorway. The GPS gives its speed, as a phone's does (QiblaRules.movedOn).
      */
     @Test
     fun inACarNearMakkahTheArrowStaysAndIsRight() {
-        fieldSetFor("makkah")
-        fun south(km: Double) = Coordinates(QiblaEngine.KAABA.latitude - km / 111.195, QiblaEngine.KAABA.longitude)
-        for ((where, start, speed) in listOf(
-            Triple("among the hotels, 40 km/h", ajyad, 11.0),
-            Triple("out across the 3 km line, 40 km/h", south(2.85), 11.0),
-            Triple("20 km out, 100 km/h", south(20.0), 28.0),
+        val missing = listOf(1_000L, 1_000L, 1_000L, 2_000L) // one in five
+        for (measured in listOf(
+            drive("40 km/h, one in five missing", ajyad, 11.0, gaps = missing),
+            drive("60 km/h, claims of 3 m", ajyad, 16.7, 3.0),
+            drive("80 km/h, one in five missing", ajyad, 22.0, gaps = missing),
+            drive("120 km/h", ajyad, 33.0),
+            drive("40 km/h out across the 3 km line, one in five missing", south(2.85), 11.0, gaps = missing),
+            drive("80 km/h out across the 3 km line, one in five missing", south(2.7), 22.0, gaps = missing),
+            drive("40 km/h in across the 3 km line, one in five missing", south(3.15), -11.0, gaps = missing),
+            drive("100 km/h, 20 km out", south(20.0), 28.0),
         )) {
-            feed(start, 4.0, Double.NaN)
-            launchAt(start)
-            tap(R.string.nav_qibla)
-            waitUntil("an arrow before driving off, $where", 15_000) { arrowAlong(look(SystemClock.elapsedRealtime())) != null }
-            val t0 = SystemClock.elapsedRealtime()
-            // East as well as away, so that an old arrow would show as a wrong one.
-            fun now(): Coordinates = (speed * (SystemClock.elapsedRealtime() - t0) / 1000.0 * 0.7071).let {
-                Coordinates(start.latitude - it / 111_195.0, start.longitude + it / 103_600.0)
-            }
-            var reads = 0
-            var arrows = 0
-            var worst = 0
-            while (SystemClock.elapsedRealtime() - t0 < 30_000) {
-                val at = now()
-                here = doubleArrayOf(at.latitude, at.longitude, 4.0, Double.NaN)
-                reads++
-                arrowAlong(look(SystemClock.elapsedRealtime()))?.let { arrows++; worst = maxOf(worst, apart(it, bearingFrom(now()))) }
-                Thread.sleep(100)
-            }
-            report("In a car, $where, 30 s: an arrow in $arrows of $reads reads, at most $worst degrees off")
-            assertTrue("$where: an arrow in only $arrows of $reads reads", arrows >= reads * 9 / 10)
-            assertTrue("$where: an arrow $worst degrees off", worst <= 6) // 5 by the rule, and a degree for reading the dial
-            tap(R.string.nav_times)
-            scenario.close()
+            val (said, share, worst) = measured
+            assertTrue(said, share >= 0.9)
+            assertTrue(said, worst <= 6) // 5 by the rule, and a degree for reading the dial
         }
+    }
+
+    private fun south(km: Double) = Coordinates(QiblaEngine.KAABA.latitude - km / 111.195, QiblaEngine.KAABA.longitude)
+
+    /** 30 s in a car from [start], south east (a [speed] under 0: back, north west): the share of reads with an arrow, and the most one was off. */
+    private fun drive(where: String, start: Coordinates, speed: Double, claim: Double = 4.0, gaps: List<Long> = listOf(1_000L)): Triple<String, Double, Int> {
+        fieldSetFor("makkah")
+        assumeTrue("emulator only: it allows the app itself to set positions", !realPhone)
+        DeviceSupport.shell("appops set ${instrumentation.targetContext.packageName} android:mock_location allow")
+        feed(start, claim, 30.0) // the network too, for the saved place to follow; none during the drive
+        launchAt(start)
+        here = doubleArrayOf(start.latitude, start.longitude, claim, Double.NaN)
+        tap(R.string.nav_qibla)
+        waitUntil("an arrow before driving off, $where", 15_000) { arrowAlong(look(SystemClock.elapsedRealtime())) != null }
+        pausesMs = gaps
+        val t0 = SystemClock.elapsedRealtime()
+        // East as well as away, so that an old arrow would show as a wrong one.
+        // Picks up speed as a car does, 3 m/s in each second.
+        val top = kotlin.math.abs(speed)
+        fun speedNow() = minOf(top, 3.0 * (SystemClock.elapsedRealtime() - t0) / 1000.0)
+        fun driven() = ((SystemClock.elapsedRealtime() - t0) / 1000.0).let { s -> if (s < top / 3) 1.5 * s * s else top * s - top * top / 6 }
+        fun now(): Coordinates = (driven() * (if (speed < 0) -1 else 1) * 0.7071).let {
+            Coordinates(start.latitude - it / 111_195.0, start.longitude + it / 103_600.0)
+        }
+        driveSpeed = { speedNow().toFloat() }
+        drivesFrom = { now() }
+        var reads = 0
+        var arrows = 0
+        var worst = 0
+        var away = 0
+        var longest = 0L
+        var goneAt = 0L
+        while (SystemClock.elapsedRealtime() - t0 < 30_000) {
+            reads++
+            val at = SystemClock.elapsedRealtime()
+            val arrow = arrowAlong(look(at))
+            if (arrow != null) {
+                arrows++
+                worst = maxOf(worst, apart(arrow, bearingFrom(now())))
+                goneAt = 0L
+            } else {
+                if (goneAt == 0L) { goneAt = at; away++ }
+                longest = maxOf(longest, SystemClock.elapsedRealtime() - goneAt)
+            }
+            Thread.sleep(100)
+        }
+        drivesFrom = null
+        pausesMs = listOf(1_000L)
+        val said = "In a car, $where, 30 s: an arrow in $arrows of $reads reads (${arrows * 100 / reads}%), away $away times, longest $longest ms, at most $worst degrees off"
+        report(said)
+        tap(R.string.nav_times)
+        scenario.close()
+        return Triple(said, arrows.toDouble() / reads, worst)
     }
 
     /** This app's own GPS requests as Android lists them, the ones Android calls inactive (app in the background) included. */

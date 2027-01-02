@@ -920,6 +920,17 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                             lastMoveCheck = now
                             val here = locationRepository.qiblaCheck(gps = near, newerThanMs = h.atElapsedMs)
                             if (here != null && com.sajdatime.app.ui.qibla.QiblaRules.movedAway(h, here)) {
+                                // Driven in to within 3 km of the Kaaba, where one reading alone starts no arrow: the car takes it along. Never by a network
+                                // reading: moved away, yet allowed by its speed, is only possible with one, and only the GPS gives one.
+                                val along = if (near && com.sajdatime.app.ui.qibla.QiblaRules.closeIn(here.coordinates)) {
+                                    com.sajdatime.app.ui.qibla.QiblaRules.carried(here, h, android.os.SystemClock.elapsedRealtime())
+                                } else null
+                                if (along != null) {
+                                    qiblaAnchor = along
+                                    _state.update { it.copy(qiblaFix = along) }
+                                    followCompassModel()
+                                    continue
+                                }
                                 movedAt = here.atElapsedMs
                                 movedFrom = h
                                 movedTo = here

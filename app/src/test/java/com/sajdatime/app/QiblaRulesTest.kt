@@ -683,6 +683,7 @@ class QiblaRulesTest {
             var droppedBy: QiblaFix? = null
             var drops = 0
             var wrongSteps = 0
+            var worst = 0.0
             var steps = 0
 
             fun take(reading: QiblaFix, now: Long) {
@@ -716,10 +717,10 @@ class QiblaRulesTest {
                 }
             }
         }
-        val random = kotlin.random.Random(20270102)
         val new = mutableListOf<Way>()
         val old = mutableListOf<Way>()
-        repeat(60) { run ->
+        for (seed in 1..4) repeat(15) { run ->
+            val random = kotlin.random.Random(seed * 1_000 + run)
             var x = 0.0
             val speed = random.nextDouble(0.0, 34.0).takeIf { random.nextBoolean() } ?: 0.0
             var at = 1_000_000L
@@ -730,7 +731,7 @@ class QiblaRulesTest {
                 x += speed * gap / 1000.0
                 val stray = if (random.nextInt(100) < 15) random.nextDouble(-200.0, 200.0) else 0.0
                 val place = Coordinates(ajyadHotel.latitude - (x + stray) / 111_320.0, ajyadHotel.longitude + random.nextDouble(-8.0, 8.0) / 103_600.0)
-                QiblaFix(place, random.nextDouble(5.0, if (random.nextBoolean()) 18.0 else 60.0), true, at) to
+                QiblaFix(place, random.nextDouble(5.0, if (random.nextBoolean()) 18.0 else 60.0), true, at, speedMps = if (run % 3 == 0) 0.0 else maxOf(0.0, speed + random.nextDouble(-1.0, 1.0))) to
                     maxOf(handedOver + 1, at + random.nextLong(20, 900)).also { handedOver = it } // late, but in order
             }
             val ways = listOf(Way(true).also { new += it }, Way(false).also { old += it })
@@ -748,7 +749,9 @@ class QiblaRulesTest {
                 val truly = QiblaEngine.bearingToKaaba(Coordinates(ajyadHotel.latitude - speed * (now - 1_000_000L) / 1000.0 / 111_320.0, ajyadHotel.longitude))
                 for (w in ways) w.arrow?.let { a ->
                     w.steps++
-                    if (abs(QiblaEngine.relativeTurn(truly, QiblaEngine.bearingToKaaba(a.coordinates))) > 5) w.wrongSteps++
+                    val off = abs(QiblaEngine.relativeTurn(truly, QiblaEngine.bearingToKaaba(a.coordinates)))
+                    w.worst = maxOf(w.worst, off)
+                    if (off > 5) w.wrongSteps++
                 }
                 ways[0].arrow?.let { arrow ->
                     if (arrow !== checked) {
@@ -763,9 +766,9 @@ class QiblaRulesTest {
             }
         }
         assertTrue("enough to mean something", new.sumOf { it.steps } > 10_000 && new.sumOf { it.drops } > 40 && old.sumOf { it.drops } > 20)
-        println("over 5 degrees wrong, of the steps with an arrow: now ${new.sumOf { it.wrongSteps }} of ${new.sumOf { it.steps }}, before ${old.sumOf { it.wrongSteps }} of ${old.sumOf { it.steps }}")
+        println("over 5 degrees wrong, of the steps with an arrow: now ${new.sumOf { it.wrongSteps }} of ${new.sumOf { it.steps }}, before ${old.sumOf { it.wrongSteps }} of ${old.sumOf { it.steps }}; worst ${new.maxOf { it.worst }}, before ${old.maxOf { it.worst }}")
         assertEquals("never over 5 degrees wrong", 0, new.sumOf { it.wrongSteps })
-        assertTrue("and the way before was: otherwise this proves nothing", old.sumOf { it.wrongSteps } > 0)
+        assertTrue("the way before was wrong far more: otherwise this proves nothing", old.sumOf { it.wrongSteps } > 100 && old.maxOf { it.worst } > 7)
     }
 
     /** A car at 40 km/h with claims of 4 m: 11 m from one reading to the next, where 4 + 4 m do not reach (2 Jan 2027). */
@@ -792,6 +795,45 @@ class QiblaRulesTest {
         assertNull("19 m on it is a move", QiblaRules.arrowAfter(showing, on(19.0, 4.0, 1), t + 1_100L))
     }
 
+    /** The GPS's own speed tells a car from a stray (QiblaRules.movedOn, 2 Jan 2027). */
+    @Test
+    fun the_speed_the_gps_measures_keeps_a_cars_arrow_and_no_strays() {
+        val t = 1_000_000L
+        fun on(metres: Double, seconds: Int, speed: Double, claim: Double = 4.0) =
+            QiblaFix(Coordinates(ajyadHotel.latitude - metres / 111_320.0, ajyadHotel.longitude), claim, true, t + seconds * 1_000L, speedMps = speed)
+        fun after(first: QiblaFix, second: QiblaFix) = QiblaRules.arrowAfter(QiblaRules.lone(first), second, second.atElapsedMs + 100L)
+        assertNull("40 km/h, one reading missing, no speed: looks like a move", after(on(0.0, 0, 0.0), on(22.0, 2, 0.0)))
+        assertEquals(on(22.0, 2, 11.0).coordinates, after(on(0.0, 0, 11.0), on(22.0, 2, 11.0))!!.coordinates)
+        assertTrue("60 km/h, claims of 3 m, one missing", after(on(0.0, 0, 16.7, 3.0), on(33.4, 2, 16.7, 3.0)) != null)
+        assertTrue("120 km/h", after(on(0.0, 0, 33.0), on(33.0, 1, 33.0)) != null)
+        assertNull("standing still, a stray with a speed of its own", after(on(0.0, 0, 0.0), on(40.0, 1, 30.0)))
+        assertNull("in the car, a stray", after(on(0.0, 0, 11.0), on(120.0, 1, 11.0)))
+        // Between towers: a reading too rough to take over, and the car driven on. Speed does not excuse the old arrow.
+        assertNull("80 km/h, then a claim of 20 m", after(on(0.0, 0, 22.0), on(88.0, 4, 22.0, 20.0)))
+        assertNull("a tunnel, then a stray 220 m the wrong way", after(on(0.0, 0, 22.0, 3.0), on(-220.0, 10, 22.0, 3.0)))
+        val tunnel = QiblaRules.Settler({ QiblaRules.holds(it, t + 10_100L) })
+        tunnel.offer(on(0.0, 0, 22.0, 3.0))
+        assertFalse("nor does it start one", tunnel.offer(on(-220.0, 10, 22.0, 3.0)))
+        val start = QiblaRules.Settler({ QiblaRules.holds(it, t + 1_100L) })
+        assertFalse(start.offer(on(0.0, 0, 33.0)))
+        assertTrue("and two readings start one", start.offer(on(33.0, 1, 33.0)))
+        // Beyond 3 km speed counts for nothing: as in 1.8.3.
+        val far = Coordinates(QiblaEngine.KAABA.latitude - 0.1, QiblaEngine.KAABA.longitude)
+        val a = QiblaFix(far, 4.0, true, t, speedMps = 33.0)
+        val b = a.copy(coordinates = Coordinates(far.latitude - 50.0 / 111_320.0, far.longitude), atElapsedMs = t + 1_000L)
+        assertTrue(QiblaRules.movedOn(a, b))
+    }
+
+    /** Dropped at the 3 km line: two readings out there start the next arrow, with no 20 s of search. */
+    @Test
+    fun beyond_three_km_two_readings_from_a_car_end_the_search_too() {
+        val t = 1_000_000L
+        fun out(metres: Double, seconds: Int) = QiblaFix(Coordinates(QiblaEngine.KAABA.latitude - metres / 111_195.0, QiblaEngine.KAABA.longitude), 4.0, true, t + seconds * 1_000L)
+        val search = QiblaRules.Settler({ QiblaRules.holds(it, t + 1_100L) })
+        assertFalse(search.offer(out(3_010.0, 0)))
+        assertTrue(search.offer(out(3_021.0, 1)))
+    }
+
     /** Driving out across the 3 km line (QiblaRules.closeIn): the arrow goes along. */
     @Test
     fun a_car_driving_out_takes_its_arrow_along() {
@@ -802,6 +844,10 @@ class QiblaRulesTest {
         val kept = QiblaRules.arrowAfter(last, first, t + 1_100L)!!
         assertEquals(first.coordinates, kept.coordinates)
         assertFalse("and from there on nothing listens", QiblaRules.listensOn(kept, null, atHaram = false))
+        val before = QiblaFix(out(3_008.0), 8.0, true, t, heldFromMs = t, speedMps = 11.0)
+        val inside = QiblaFix(out(2_986.0), 4.0, true, t + 2_000L, speedMps = 11.0)
+        assertEquals("and in", inside.coordinates, QiblaRules.carried(inside, before, t + 2_100L)!!.coordinates)
+        assertNull("not a stray from out there", QiblaRules.carried(inside.copy(coordinates = out(2_900.0)), before, t + 2_100L))
         val stray = first.copy(coordinates = out(6_000.0))
         assertNull("a stray out there ends the arrow as any other", QiblaRules.arrowAfter(last, stray, t + 1_100L))
     }

@@ -58,17 +58,17 @@ internal object QiblaRules {
      * may not (2 Jan 2027). Before, every renewal had to promise its whole lead again, from when the screen took it: at the
      * Ajyad hotel an 18 m claim has a quarter of a second to spare on that, so a reading delivered a little late was refused
      * each time, the one in hand ran out, and the arrow went off and on. The lead is the price of starting an arrow. To keep one, a reading must be newer,
-     * not say the phone has moved ([movedAway]; where it agrees by its bare claim it counts as [judged], else as a [lone] one: in a car two
+     * not say the phone has moved ([movedOn]; where it agrees by its bare claim it counts as [judged], else as a [lone] one: in a car two
      * readings a second apart lie further apart than they claim, 2 Jan 2027), have been able to start an arrow itself when it was taken (so "about 18 m
      * points, anything rougher gets the notice" still stands), count no worse now than the one showing, so the arrow never
-     * ends earlier for it, and be within the 5° line at its age now. It takes over the arrow's start. Never starts an arrow. It may lie
-     * outside [closeIn]: so an arrow drives out with the car, and is then kept as it always was there.
+     * ends earlier for it, and be within the 5° line at its age now. It takes over the arrow's start. Never starts an arrow. One of the two may lie
+     * outside [closeIn]: so an arrow drives out with the car, and in with it.
      */
     fun carried(raw: QiblaFix, showing: QiblaFix, nowElapsedMs: Long): QiblaFix? {
         fun shows(f: QiblaFix) = usable(f, nowElapsedMs)?.let {
             QiblaGuidance.verdict(it.coordinates, it.accuracyM, f.precise, f.precise)
         } == QiblaGuidance.Verdict.SHOW
-        if (raw.atElapsedMs <= showing.atElapsedMs || !closeIn(showing.coordinates) || movedAway(showing, raw)) return null
+        if (raw.atElapsedMs <= showing.atElapsedMs || (!closeIn(showing.coordinates) && !closeIn(raw.coordinates)) || movedOn(showing, raw)) return null
         val new = (if (agree(showing, raw)) judged(raw, "gps", showing) else lone(raw)).copy(heldFromMs = showing.heldFromMs)
         return new.takeIf {
             shows(showing) && holds(new, new.atElapsedMs) &&
@@ -96,12 +96,12 @@ internal object QiblaRules {
 
     /**
      * What a showing arrow close to the Kaaba ([closeIn]) is drawn from after a GPS [reading] (2 Jan 2027; Ali: "I want it more stable but accuracy should
-     * win"): null, no arrow, as soon as one newer reading disagrees ([movedAway]), whatever came before it; the reading itself where it may keep
-     * the arrow ([carried]); otherwise what it was. Never wait for a second opinion here: that held an old arrow up to 2 s after a real
+     * win"): the reading itself where it may keep the arrow ([carried]); null, no arrow, as soon as one newer reading that may not
+     * disagrees ([movedAway]; a car's speed excuses only a reading that takes over, or an old arrow would stay behind a car in rough readings), whatever came before it; otherwise what it was. Never wait for a second opinion here: that held an old arrow up to 2 s after a real
      * move. So a stray reading takes the arrow away for a moment, and that is the safe side.
      */
     fun arrowAfter(showing: QiblaFix, reading: QiblaFix, nowElapsedMs: Long): QiblaFix? =
-        if (movedAway(showing, reading)) null else carried(reading, showing, nowElapsedMs) ?: showing
+        carried(reading, showing, nowElapsedMs) ?: showing.takeUnless { movedAway(it, reading) }
 
     /**
      * How long ahead a reading is judged. Near Makkah ([approximateCannotPoint]) [LEAD_NEAR_MS] (Ali, 31 Dec 2026): ageing at
@@ -249,6 +249,22 @@ internal object QiblaRules {
         check.atElapsedMs > held.atElapsedMs && !agree(aged(held, check.atElapsedMs), lone(check))
 
     /**
+     * [movedAway] between two GPS readings, close to the Kaaba ([closeIn]; either of them) with the car's own speed allowed for (2 Jan 2027): a car at
+     * 40 km/h is 22 m on after one missing reading, and with good claims that alone looked like a move, so the arrow
+     * blinked. The GPS measures speed apart from the position. The slower of the two counts, so a stray cannot vouch for
+     * itself with a speed of its own while the phone is still. For [DRIVEN_MAX_S] at most: after a longer silence (a tunnel) it would let a stray in
+     * from far off. Without a speed it is [movedAway].
+     */
+    fun movedOn(held: QiblaFix, check: QiblaFix): Boolean {
+        if (!movedAway(held, check)) return false
+        if (!closeIn(held.coordinates) && !closeIn(check.coordinates)) return true
+        val driven = minOf(held.speedMps, check.speedMps) * minOf((check.atElapsedMs - held.atElapsedMs) / 1000.0, DRIVEN_MAX_S)
+        return metresBetween(held.coordinates, check.coordinates) > aged(held, check.atElapsedMs).accuracyM + lone(check).accuracyM + driven
+    }
+
+    const val DRIVEN_MAX_S = 3.0
+
+    /**
      * After a move was seen, a reading that still describes the old place: it agrees with the reading the phone moved away
      * [from] but not with the one that showed the move ([to]). A network reading stamped after the move can come from a Wi-Fi
      * scan taken before it (Android throttles scans), and would point the old arrow again (review, 30 Dec 2026). Applied for
@@ -356,10 +372,10 @@ internal object QiblaRules {
                 confirmed = amongTowers(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
                 return true
             }
-            // In a car two readings a second apart lie further apart than they claim. Close to the Kaaba, where one alone draws no arrow, the
-            // second is enough when the first would still point by now and the second does not say the phone has moved ([movedAway], what would end an arrow), counted double.
-            if (previous != null && closeIn(fix.coordinates) && fix.atElapsedMs > previous.atElapsedMs &&
-                passes(lone(previous)) && !movedAway(lone(previous), fix)
+            // In a car two readings a second apart lie further apart than they claim. Near Makkah (close to the Kaaba one alone draws no arrow; further out this only ends the search sooner) the
+            // second is enough when the first would still point by now and the second does not say the phone has moved ([movedOn], what would end an arrow), counted double.
+            if (previous != null && approximateCannotPoint(fix.coordinates) && fix.atElapsedMs > previous.atElapsedMs &&
+                passes(lone(previous)) && !movedOn(lone(previous), fix)
             ) {
                 val moving = lone(fix.copy(accuracyM = maxOf(fix.accuracyM, previous.accuracyM)))
                 if (passes(moving)) {
