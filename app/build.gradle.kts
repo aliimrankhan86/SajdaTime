@@ -254,6 +254,7 @@ tasks.withType<Test>().configureEach {
         rootProject.fileTree(rootProject.projectDir) {
             include(
                 "app/src/main/res/values/strings.xml",
+                "app/src/sideload/**", // GpsRecorderTest
                 // EidWordingTest and the widget tests read every language file and the colour
                 // files off disk, so each is declared here or a green result is replayed from the
                 // build cache after they change.
