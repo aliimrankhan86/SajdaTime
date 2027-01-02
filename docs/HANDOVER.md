@@ -7019,14 +7019,11 @@ was checked in the code, fixed with its test, and reviewed by Opus:
 | `qibla-motion-check.sh`, 2 runs | 39 of 39, both, on the final app code. Before it, on the same app code with the Mac busier: one 39 of 39, one 38 of 39 (the 18 m blink, fixed after, below) |
 | Unit tests | app 442, core 331 (1 skipped), wear 30, 0 failed; lint 0 errors; both bundles build |
 
-**WHERE THIS STANDS, 2 Jan 2027, night.** The accuracy first blink fix (below) is built and reviewed. Steps, in order:
-1. **Proof, still to run on the pushed commit:** unit gate on a fresh copy; 36 or more tries at 18 m with the gate as load, beside the code before the fix;
-   device suite and motion check twice; `tools/phone-day.sh` once on the emulator. Results go in the table below. Until then it does not count as checked.
-2. **GPS recorder for the phone day** (Ali: "Yes, record real GPS data from my phones tomorrow"), on a side branch, never in 1.9.0: a log line per reading in the
-   sideload test copy only (provider, age, gap, claim, speed, metres from the first reading; no coordinates, nothing saved or sent, no new permission),
-   a test that it cannot reach a release build, Opus review, rehearsal on the emulator at uneven times, steps for Ali that are useful by a window too.
-   The recordings are replayed through the code before the fix and the fix: **it stays in 1.9.0 only if it never drops an arrow later and blinks less.**
-3. No real phone until Ali says they are connected. No merge, no submit.
+**WHERE THIS STANDS, 2 Jan 2027, morning.** The accuracy first blink fix (below) is built, reviewed and proved on emulators and once on Ali's Samsung (fake positions). Left, in order:
+1. **With Ali awake, by cable:** on the Samsung steps 4 (turning), 5, 7, and the `walk` and `drive` recordings; on the Redmi everything. Results of the first phone are under "Phone day" below.
+2. **Release gate, open:** the walk and drive are replayed and judged as step 8 says. The two recordings made lying still show no difference, so they decide nothing.
+   Recorder: branch `claude/gps-recorder`, never merged (sideload test copy only; no coordinates, nothing saved on the phone or sent; a test keeps it out of release builds).
+3. Talk about going live, Ali's Merge, then Ali's Submit, only after 1.8.3 is live.
 
 **The blink near Makkah: fixed 2 Jan 2027, to be dropped if it does not hold. Accuracy wins over steadiness** (Ali: "I want blink fix because
 I want it more stable but accuracy should win"; rule in §5.47). Six commits: `5b1cc66`, a first version that waited for a second reading before
@@ -7115,7 +7112,8 @@ some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs
 | This version, before the commit | the move test 3 rounds: stray gone in 0.15 s, right arrow back at 1.3 to 1.5 s; a move 0.4 to 0.5 s; GPS off 1.1 s. 10, 15, 18 m and uneven times: 0 reads without the arrow; 25 m: notice |
 | `8d686b6`, stopped when the code changed | gate green on a fresh copy; 18 m: lost in 0 of 24 tries, the code before 14 of 24 |
 | `ajyadAFirstVisitWithLateReadingsStillGetsItsArrow` (new; 17/18/18 and 16/18/18/18 m, 0.1, 0.3 and 0.6 s late, no network) | this version: a steady arrow in all six, first at 1.5 to 4.0 s; the code before the fix: none at all in the four at 0.3 and 0.6 s, one that blinked and one steady at 0.1 s |
-| This version: 36 tries at 18 m, gate, full suite, motion check twice | still to run when this was committed |
+| `d21381c`, the final app code | 18 m: lost in 0 of 36 tries, the code before (`034e910`) in 20 of 36 on the same Mac at the same time; gate green 4 of 4 on a fresh copy (app 461, core 331 with 1 skipped, wear 30, 0 failed, lint 0 errors); full suite twice: 101 passed, 45 skipped, 0 failed; motion check: 45 of 45, then 44 of 45: the car test stopped while setting up its last drive (the saved place had not followed in 20 s; no arrow was being judged). In 5 runs it stopped so twice. The test's fault: it opened the app before the new fake position had arrived, so the app read the last drive's end. All 38 drives that ran had an arrow in every read, at most 2° off. With a 3 s wait in the test: 5 of 5, all 40 drives steady |
+| **Ali's Samsung S23 Ultra, 2 Jan 2027** | see "First phone, done" below: 0 reads without the arrow at 10, 15 and 18 m, in both runs |
 
 **Not proved:** the watch checks ran on emulators, whose magnet always reports high accuracy; a real magnet whose first reading is poor
 can still show the figure of eight for a moment on waking. What the page does on a wrist drop has no automated test, only the waiting rule has.
@@ -7167,13 +7165,31 @@ An emulator pair cannot sync, so phone to watch sync was not run. `HeadingCrossC
       `./gradlew :app:assembleSideload -PtestBuildType=sideload` and install it over the test copy: `adb -s <serial> install -r app/build/outputs/apk/sideload/app-sideload.apk` (Redmi, if refused: through Files, as in step 3). In that folder
       `tools/gps-record.sh <serial> start`, phone unlocked with Location on; the cable may come out once it says RECORDING. **Until it is saved, leave the recorder on the screen: no locking, no other app, no swiping it away,** or there is a gap or all of it is lost. Afterwards, cable in, `tools/gps-record.sh <serial> save <name>`.
       One at a time, each saved before the next: `window` 5 minutes lying still by a window or better outdoors; `fast` the same with `start fast`;
-      `walk` a short walk, between buildings if Ali can; `drive` a short drive, best within 2.5 km of its start, phone fixed or with a passenger, nobody looks at it while driving. The window alone is already useful. The script saves them in `~/Developer/sajda-gps`, outside the repo; delete that folder once they are replayed and the result is written here. Then replay each
-      (how: the test `a_recording_replayed_through_the_rule_before_and_the_fix`). **The fix stays in 1.9.0 only if it never drops an arrow later than the code before and blinks less.** Open with Ali: whether
-      blinks from strays count against it (they are on purpose; recommended: wrong arrow time first, then blinks from running out), and whether a line may also hold the metres from the reading before (built, off: `STEP` in the script; with it a file nearly gives the shape of a route, still without its place).
+      `walk` a short walk, between buildings if Ali can; `drive` a short drive, best within 2.5 km of its start, phone fixed or with a passenger, nobody looks at it while driving. The window alone is already useful. The script saves them in `~/Developer/sajda-gps`, outside the repo; delete that folder once they are replayed and the result is written here. Then, in that folder, replay each:
+      `SAJDA_GPS_LOG=<whole path> [SAJDA_GPS_STILL=1, if it lay still] ./gradlew :app:testDebugUnitTest --tests '*GpsRecorderTest*' --rerun`, and read the REPLAY lines in
+      `app/build/test-results/testDebugUnitTest/TEST-com.sajdatime.app.GpsRecorderTest.xml`. Only summaries go into these notes, never a raw recording.
+      **How they judge the fix** (Ali, 2 Jan 2027: "1A 2A for now"; open to change once the first recordings are seen). 1A, accuracy first: **wrong arrow time decides.** Then all time without an arrow that is not for a stray:
+      before the first arrow, run out, dropped by a true reading (no speed, or a gap), or still away 3 s after a stray. Blinks for a stray are listed, not counted. A recording with "jumps undecided" decides nothing; a slow walk weighs little (its scatter looks like walking). 2A: each line also holds the metres from the reading before; no
+      position, and the way cannot be rebuilt from it (tried). **Release gate: the fix stays in 1.9.0 only if, replayed, it is not wrong for longer than the code before, not away for longer, and nearly every reading while moving has a speed (if they come out alike everywhere, Ali decides). Otherwise the revert range in
+      the blink section takes it out.** The replay is a model: no network, no Android memory beyond one reading.
    9. **End:** uninstall `com.sajdatime.app.sideload` if step 1's list did not have it. Read the package list again: the Play
       copy's line as in step 1. Record every run here, failures too; no place, bearing or picture of Ali's home in this public repo.
-   Tried 2 Jan 2027: the script on an emulator, and its failures with a pretend `adb` (results in the script's commit message).
-   Never on a real phone.
+   Tried 2 Jan 2027: the script on an emulator (11 of 11, CLEAN, in this order), and its failures with a pretend `adb` (results in the script's commit message).
+
+   **First phone, done: the Samsung S23 Ultra (Android 17), 2 Jan 2027, 07:32 to 08:31, Ali asleep, nobody tapping.** Ali: "Do whatever you can with the phone in terms of testing this app. Do not do anything
+   else." It lay on the floor, not by a window, so a real GPS position was proved first (320 readings in 5 minutes, longest silence 1.0 s), and only then fake ones used. If the recorder goes on first, uninstall it before
+   `phone-day.sh`: the script takes a copy that is there for an old one and does not set it up.
+   - **Near Makkah:** run 1: 10 of 11, CLEAN; the failed check alone: passed; run 2: 11 of 11, CLEAN. At 10, 15 and 18 m 0 reads without the arrow, first at 1.3 to 2.0 s; 25 m: the notice; uneven claims 0; a stray gone at once, back after 1.2 to 1.3 s.
+     These read the view model's decision, not the drawing.
+   - **The one failure** (`nearMakkahNetworkReadingsAloneSpeakButNeverPoint`): an arrow along the bearing of the phone's **real** place. Every fake was at Ajyad, and no reading from there gives that bearing, so most likely a real position had got among
+     the fakes: right for the app, a disturbed test, not the rule broken. **Which source gave it is not known**, the log did not say. The test now fails as "disturbed, not the rule" when the arrow itself came from outside the ring, and names every source (seen on the emulator with a position put in from far away).
+   - **Recordings** (`window`, every second, and `fast`, 5 minutes each, lying still), replayed: wrong arrow 0 s, run out 0, strays 0, for the code before **and** for the fix, also scaled up to claims of 18 m; at 19 m both hardly point. **Not worse, and no proof that the fix helps:**
+     this GPS speaks every 1,000 ms to within 1 ms, about 20 ms late, claims mostly 9.9 m, nothing like the uneven timing the blink came from. Speed while moving cannot be judged lying still. **The release gate stays open for the walk and the drive.**
+   - **Qibla at the real place:** facing less the turn shown gives the great circle bearing to within 0.5° (whole degrees on the screen). Whether the phone's compass truly faces that way was not checked: nobody turned it.
+   - **Calibrating, lying still:** opened afresh, 2 minutes, no notice, all three checks normal. An opening left over from the fake Makkah place did show it, as step 4 warns.
+   - **Times:** all six within 1 minute of a separate sun calculation on the Mac (18/17 degrees, standard Asr), so that the phone's place was not sent to Aladhan.
+   - **End:** the Play copy's line as in step 1, no test copy, no fake position, every setting as found.
+   - **Not done on it:** turning it (steps 4 and 5), one alert (notifications need allowing, and it would have sounded beside Ali), walk and drive. **The Redmi: nothing yet.**
 2. Talk with Ali about going live. Then Ali's Merge, `release-1.9.0.sh` from the merged commit, and Ali's Submit, only after
    1.8.3 is live.
 

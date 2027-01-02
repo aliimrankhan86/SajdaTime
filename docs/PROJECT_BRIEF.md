@@ -21,6 +21,9 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   says you have moved takes the arrow away at once. A stray reading therefore still blinks it for about a second.
 - **Decided (Ali, 1 Jan 2027):** a rare old Wi-Fi reading from Jeddah can still point in Makkah, left as it is; late Asr inside the
   Arctic Circle is looked at after 1.9.0; the date line fix is not mentioned in What's new.
+- **First real phone, 2 Jan 2027 (Ali's Samsung, lying still, fake Makkah positions):** the arrow stayed steady; one check of 11 failed once, most likely disturbed by a
+  real position, and passed twice after. At its real place the Qibla bearing and all six times were right. The phone was left as found.
+- **Still open before release:** GPS recorded on a walk and a drive has to show the blink fix is no worse than before, or it comes out. Also turning the phone, one alert, and the Redmi.
 - **Order (Ali):** emulators, then Ali's phones, then a talk about going live. Never submit before 1.8.3 is live.
 
 ## In review: 1.8.3 (16), submitted to Google Play 1 Jan 2027, full rollout, with the new descriptions in six languages. It goes live by itself when approved

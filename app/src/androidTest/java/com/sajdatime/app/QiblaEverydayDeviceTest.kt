@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sajdatime.app.data.QiblaFix
 import com.sajdatime.app.ui.SajdaViewModel
 import com.sajdatime.app.ui.qibla.QiblaRules
 import com.sajdatime.core.Coordinates
@@ -312,7 +313,7 @@ class QiblaEverydayDeviceTest {
      * bearing from the place the screen would point from, or null when it withholds the arrow (QiblaScreen: the same fix,
      * verdict and blocker), whatever the compass says.
      */
-    private class Seen(val atMs: Long, val texts: List<String>, val haveFix: Boolean, val compass: String, val pointsAlong: Int?, val gpsAgeMs: Long)
+    private class Seen(val atMs: Long, val texts: List<String>, val haveFix: Boolean, val compass: String, val pointsAlong: Int?, val gpsAgeMs: Long, val fromOutside: Boolean)
 
     /** The arrow's bearing in [s]: the drawn one on the emulator, the place the screen would point from on a real phone. */
     private fun arrowAlong(s: Seen): Int? = if (realPhone) s.pointsAlong else arrowBearing(s.texts)
@@ -332,7 +333,20 @@ class QiblaEverydayDeviceTest {
             ?.takeUnless { state.qiblaBearing == null || state.settings.usingDefaultLocation }
             ?.takeUnless { QiblaRules.withheld(blocker, QiblaGuidance.verdict(it, fix?.accuracyM, fix?.precise == true, state.precisePermission)) }
             ?.let(::bearingFrom)
-        return Seen(now - t0, texts(), state.qiblaFix != null, state.compassAccuracy.name, along, now - gpsFedAt)
+        state.qiblaFix?.let(::noteStray)
+        return Seen(now - t0, texts(), state.qiblaFix != null, state.compassAccuracy.name, along, now - gpsFedAt, fix != null && !QiblaRules.approximateCannotPoint(fix.coordinates))
+    }
+
+    /** On a real phone: readings in hand from outside the ring the fakes are in, with what each source held then. No place in it. */
+    private val strays = mutableListOf<String>()
+
+    private fun noteStray(fix: QiblaFix) {
+        if (!realPhone || strays.size >= 3 || QiblaRules.approximateCannotPoint(fix.coordinates)) return
+        val manager = instrumentation.targetContext.getSystemService(android.location.LocationManager::class.java)
+        strays += "claims ${fix.accuracyM} m; " + (providerNames + "passive").joinToString { p ->
+            val l = runCatching { manager.getLastKnownLocation(p) }.getOrNull()
+            "$p: " + if (l == null) "nothing" else "${l.provider}, ${if (l.isFromMockProvider) "fake" else "REAL"}, ${if (l.elapsedRealtimeNanos / 1_000_000 == fix.atElapsedMs) "the one in hand" else "another"}"
+        }
     }
 
     /** Opens the Qibla tab and reads the screen every 100 ms for [forMs], from the moment of the tap. */
@@ -705,6 +719,7 @@ class QiblaEverydayDeviceTest {
         assumeTrue("emulator only: it allows the app itself to set positions", !realPhone)
         DeviceSupport.shell("appops set ${instrumentation.targetContext.packageName} android:mock_location allow")
         feed(start, claim, 30.0) // the network too, for the saved place to follow; none during the drive
+        Thread.sleep(3_000) // feed waits only the first time; without this the app could open on the last drive's end (2 Jan 2027, 2 runs of 5)
         launchAt(start)
         here = doubleArrayOf(start.latitude, start.longitude, claim, Double.NaN)
         tap(R.string.nav_qibla)
@@ -967,7 +982,12 @@ class QiblaEverydayDeviceTest {
         val first = seen.firstOrNull { arrowAlong(it) != null }
         val arrow = first?.let { "${it.atMs} ms along ${arrowAlong(it)}° (from the hotel it is ${bearingFrom(ajyad)}°)" }
         report("Ajyad, first opening with network readings only: arrow at ${arrow ?: "never"}; ${timeline(seen)}")
-        assertTrue("a network reading pointed at $arrow", arrow == null)
+        // The Samsung, 2 Jan 2027: once an arrow along the phone's real place, by a real reading among the fakes. Right for the
+        // app (the rule is for readings near Makkah), but it proves nothing, so it still fails, and says which it was.
+        assertTrue(
+            if (first?.fromOutside != true) "a network reading pointed at $arrow" else "disturbed, not the rule: pointed at $arrow from a position outside the ring, which no fake was ($strays). Run it again",
+            arrow == null,
+        )
         assertTrue("never said it is getting a more exact position", seen.any { text(R.string.qibla_finding_fix_near) in it.texts })
 
         feed(ajyad, 8.0, 5.0)

@@ -137,7 +137,7 @@ for m in ${CHECKS:-nearMakkahNetworkReadingsAloneSpeakButNeverPoint nearMakkahAf
   n=$((n+1)); out="$(sh_ am instrument -w -r -e class $PKG.QiblaEverydayDeviceTest#$m -e realPhone true -e everydayField makkah $TESTS/androidx.test.runner.AndroidJUnitRunner)"
   grep "^everyday:" <<< "$out" | sed 's/^everyday:/     /'
   if grep -q "^OK (1 test)" <<< "$out" && grep -q "^INSTRUMENTATION_STATUS_CODE: 0" <<< "$out"; then pass=$((pass+1)); echo "PASS  $m"
-  else echo "FAIL  $m: $(grep -A1 "^1) " <<< "$out" | tail -1 | cut -c1-220)"; grep -qE "^INSTRUMENTATION_STATUS_CODE: -[34]" <<< "$out" && echo "      (skipped: nothing was checked)"; fi
+  else echo "FAIL  $m: $(grep -A1 "^1) " <<< "$out" | tail -1 | cut -c1-900)"; grep -qE "^INSTRUMENTATION_STATUS_CODE: -[34]" <<< "$out" && echo "      (skipped: nothing was checked)"; fi
 done
 echo "$pass of $n near Makkah checks passed"
 [ "$pass" = "$n" ]
