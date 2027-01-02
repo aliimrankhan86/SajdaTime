@@ -151,6 +151,11 @@ private fun screenIsInteractive(): Boolean {
         interactive = power?.isInteractive != false // it may have changed before the receiver was there
         onDispose { context.unregisterReceiver(receiver) }
     }
+    // Up to Wear OS 5 the page can be back in front before the broadcast arrives: read it there too, so the arrow does not wait.
+    LifecycleResumeEffect(power) {
+        interactive = power?.isInteractive != false
+        onPauseOrDispose { }
+    }
     return interactive
 }
 
