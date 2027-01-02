@@ -15,7 +15,10 @@ import com.sajdatime.core.Coordinates
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -384,6 +387,35 @@ class LocationRepository(private val context: Context) {
         } finally {
             listener?.let { manager.removeUpdates(it) }
         }
+    }
+
+    /**
+     * The GPS's own readings, one a second, for as long as this is collected (2 Jan 2027): near Makkah, while the Qibla screen
+     * is open, so a showing arrow is renewed without starting the GPS anew each time (QiblaRules.carried). The listener goes
+     * when the collector is cancelled. Never ends by itself and never fails: without precise permission it just stays silent.
+     */
+    @SuppressLint("MissingPermission")
+    fun qiblaGpsReadings(): Flow<QiblaFix> = callbackFlow {
+        val manager = ContextCompat.getSystemService(context, LocationManager::class.java)
+        val listener = object : android.location.LocationListener {
+            override fun onLocationChanged(location: Location) {
+                if (!location.hasAccuracy()) return
+                trySend(QiblaFix(location.toCoordinates(), location.accuracy.toDouble(), true, location.elapsedRealtimeNanos / 1_000_000L))
+            }
+
+            @Deprecated("Needed below Android 10")
+            override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) = Unit
+            override fun onProviderEnabled(p: String) = Unit
+            override fun onProviderDisabled(p: String) = Unit
+        }
+        if (manager != null && hasPrecisePermission() && LocationManager.GPS_PROVIDER in manager.allProviders) {
+            try {
+                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, context.mainLooper)
+            } catch (_: SecurityException) {
+                // Silent: the search goes on as without it.
+            }
+        }
+        awaitClose { manager?.removeUpdates(listener) }
     }
 
     private fun ageMs(location: Location): Long =

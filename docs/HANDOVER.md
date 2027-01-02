@@ -2724,7 +2724,8 @@ Sunni or Shia, and the madhab).
   the screen open moves faster than the ageing assumes (2 m/s for a minute; item 9 of the review above).
   - Fix: while the reading in hand still points and it is within 300 km of the Kaaba (`QiblaRules.checksMovement`; beyond, the
     ageing outruns any ground vehicle within a minute and a few km move the arrow under 1°), the loop takes one NEW reading
-    every 2 s near Makkah (`approximateCannotPoint`; the GPS with precise permission) or every 5 s further out (network)
+    every 2 s near Makkah (since 2 Jan 2027 only at the Haram: with an arrow near Makkah every GPS reading is looked at,
+    `MoveWatch`, §11; `approximateCannotPoint`; the GPS with precise permission) or every 5 s further out (network)
     through `LocationRepository.qiblaCheck`, which listens until a reading newer than the one in hand comes (up to 4 s), so a
     cached copy is never taken for a new reading. `QiblaRules.movedAway`: a newer reading that does not agree with the one in
     hand aged to its own time, judged as a lone reading (twice its claim under 500 m, so one optimistic tower reading does
@@ -6906,7 +6907,7 @@ about going live. Do not merge until the phone checks are done. If Google reject
   from Makkah nothing changes. No new words, no data change (privacy page checked: still true). iPhone: carries over (plain
   Kotlin; an iPhone does not name a reading's source, so there the rule needs its own test of what is GPS).
 - **Costs, accepted or to know:** Wi-Fi alone indoors gives no arrow near Makkah; deep inside the Haram with no GPS the
-  notice is "not exact enough" instead of the Haram one; with no GPS answer the search keeps trying (20 s in every 25 s)
+  notice is "not exact enough" instead of the Haram one; with no GPS answer the search keeps trying (20 s in every 25 s; since 2 Jan 2027 the GPS is listened to throughout)
   while the screen is open; an old scan over about 2 km away can take a good arrow away for its last seconds (no arrow, never
   a wrong one). **Not covered:** an old scan that says Jeddah can still point for someone now in Makkah. Never write "Wi-Fi
   can never point in Makkah".
@@ -7014,25 +7015,48 @@ was checked in the code, fixed with its test, and reviewed by Opus:
 | **Wear OS 6** emulator (Android 16, temporary), wrist drop and a 90° turn while dimmed | with only the pause fix: compass left on and the figure of eight shown. Final code (the read on resume included), 2 runs of 8: dimmed always the number alone, compass off 16 of 16, the live arrow back within 0.1 s, no false notice. Earlier runs failed (compass left on 3 to 6 of 8) because of the emulator: lesson 226 |
 | Watch, turns and real interference again, final code, 2 runs | false notice after a turn 0 of 10, both; the notice for a pulled north, a tilted and a too strong field within 0.8 s, and gone within 10 s after, both |
 | Full phone suite, 2 runs | 101 passed, 0 failed, 39 skipped, both times, the compass heading test included |
-| `qibla-motion-check.sh`, 2 runs | 39 of 39, both, on the final app code. Before it, on the same app code with the Mac busier: one 39 of 39, one 38 of 39 (the 18 m blink below) |
+| `qibla-motion-check.sh`, 2 runs | 39 of 39, both, on the final app code. Before it, on the same app code with the Mac busier: one 39 of 39, one 38 of 39 (the 18 m blink, fixed after, below) |
 | Unit tests | app 442, core 331 (1 skipped), wear 30, 0 failed; lint 0 errors; both bundles build |
 
-**Found, NOT fixed, for Ali to decide: near Makkah the arrow can go off and come back** (also in 1.8.3). GPS claims of about 17 to 18 m at
-Ajyad, one a second: with the Mac busy the arrow went for about half a second to a second in 7 of 36 runs (none of 10 when quiet; some busy runs stopped before the 18 m step),
-and with no network answering, in the old code, for 4 to 8 s in both runs tried. Never a wrong direction. My first guess, a late GPS
-reading from the busy Mac, was wrong: the last reading was 50 to 950 ms old.
-- **Cause:** a reading must hold 3 s ahead to be taken (`QiblaRules.holds`). An 18 m claim counts as 36 m plus 6 m against a limit of
-  about 42.4 m, so one over about 0.2 s old is refused; the one in hand runs out. And once the `Settler` has stopped the GPS, a refusal
-  leaves only the network to end the search, up to 20 s.
-- **Tried and taken out the same night, after two Opus reviews:** let a newer, agreeing, no rougher reading carry on an arrow already
-  showing. It cured these cases on the emulator, but (1) judged after it reached the screen it was compared with itself; (2) a rougher
-  reading took the place of a better one; both repaired; then (3) a cached reading ended the search with the GPS off, a new blink in
-  cases that are steady today, and with 19 m claims it did worse than today. No arrow past 5° was found in any version.
-- **Next time, not another patch:** redesign the renewal, most likely by keeping the GPS listening while an arrow shows near Makkah
-  (cost: battery with that screen open). Model the cache, the move check, a GPS that is silent when nobody listens, a slow network and
-  wobbling claims (16, 18, 18, 18 and 17, 18, 18) before writing code. The emulator hides part of this: its test feed never stops.
-- `ajyadClaimsPointSteadilyOrGiveTheNotice` can therefore fail at 18 m when the Mac is busy. That is this fault: do not loosen the test.
-- **Recommended:** do it before Ali's phone checks, since 1.9.0 waits for 1.8.3 anyway; if it is not steady by then, ship without it.
+**The blink near Makkah: fixed 2 Jan 2027 in its own commit, to be dropped if it does not hold** (Ali: "A", fix before the phones, a
+separate change, dropped if not steady). GPS claims of about 17 to 18 m at Ajyad, one a second: the arrow went for half a second to
+some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs with the Mac busy, 0 of 10 quiet).
+- **Cause:** every renewal had to promise its whole 3 s lead again. An 18 m claim counts 36 m plus 6 m against a limit of 42.5 m, so a
+  reading over 0.25 s old was refused while the one in hand ran out. The GPS was stopped after every answer and had to start again,
+  and the move check's readings were thrown away.
+- **The design (Fable; checked by a second Fable with its own model; three Opus reviews):** near Makkah (the 46 km ring) the GPS is
+  listened to for as long as the Qibla screen is open (`LocationRepository.qiblaGpsReadings`, `QiblaRules.listensOn`), and each
+  reading may keep the arrow (`QiblaRules.carried`). The lead is the price of starting an arrow, not of keeping one. To keep one, a
+  reading must be newer, agree, have been able to start an arrow itself when taken (19 m and rougher still gets the notice), count no
+  worse than the one showing, and be within 5° at its age now. So an arrow never ends earlier for it and never starts by it.
+  Holds, leads, margins, floors, cache and search are unchanged; so is everything outside the ring.
+- **A move while an arrow shows near Makkah** (`QiblaRules.MoveWatch`): every reading is now looked at, so one reflection off a tower
+  would have dropped the arrow more often, and started the next one from the wrong place. It takes two in a row; or one with no
+  answer for 1.5 s; or one after a GPS silence over 2 s. A rough reading that fits both places is no answer.
+- **The price, for Ali to accept:** driving within about 1 to 3 km of the Kaaba with the Qibla open, the old arrow can stay up to about
+  a second longer than before in some cases. Over all cases it is wrong for less time. Opus's model, mean seconds over 5° off in 50 s, old against new: a taxi
+  with steady claims 1.28 and 0.75; mixed claims 1.49 and 0.94; out of a tunnel 4.64 and 3.84. Worst single case: 16 m claims at 25 to
+  33 m/s with readings missing, 2.82 and 3.32, or 5.47 and 6.11. Standing still: never wrong in either.
+- **Rejected:** keeping an arrow with claims of 19 to 21 m (fewest blinks, but it softens "about 18 m points, rougher gets the
+  notice"); dropping the arrow on the first reading that disagrees (strays, above); listening only while an arrow shows (blinks again
+  when the GPS needs over 3 s to start); the patch of 1 Jan (judged in the search: a cached reading ended it with the GPS off).
+- **Battery:** the GPS runs all the time the Qibla is open near Makkah, where it ran about half of the time with an arrow and most of it
+  without. Nowhere else. It stops with another tab, the home screen or a dark screen, and at the Haram (movement checks there as before).
+  `docs/privacy.html` says so in the same commit.
+- **iPhone:** the rules carry over (plain Kotlin); the listener is Android only, and an iPhone's location updates are continuous anyway.
+- **Not fixed, known:** with the position itself wandering as much as it claims, 18 m still blinks now and then (model: 0.45 times a
+  minute, 4.9 before), so say "far fewer", not "never". Steady 18 m readings over 0.25 s late never start an arrow. A reading whose
+  last spare milliseconds fall between the screen's check and the search's still leaves the search waiting. With GPS switched off but
+  network location on, a move is seen only by the arrow's ageing. Real GPS timing among the towers is not known: every test feeds one reading a second.
+
+| Check of this change, emulator, 2 Jan 2027 | Result |
+|---|---|
+| `theGpsIsListenedToOnlyWhileTheQiblaIsOpenNearMakkah` (new; `dumpsys location`) | 3 rounds: one request with the arrow, two in a search, none on Times, at home, with the screen off, or closed in a search; London: none. First run failed on the test's own mistake (it read Android's history lines) |
+| `ajyadAWobblingClaimWithoutNetworkKeepsTheArrow` (new; 16/18/18/18, 17/18/18, 17/17/21 m, no network) | 0 reads without the arrow, 2 runs |
+| `nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot` (new) | 3 rounds: a stray reading, arrow stays; a move, old arrow gone in 1.9 to 2.2 s; one reading then silence, 1.9 to 2.1 s. The old code fails it: 6.5 s once |
+| Rule broken on purpose | 17 ways, all caught by `QiblaRulesTest` |
+| Long busy runs, first try | do not count: load 52, old and new both failed on "the screen stopped answering"; a second try with three emulators was stopped for the same reason |
+| 36 busy runs at 10, 15, 18 and 25 m, the old code beside the new, gate, full suite, motion check twice | running when this was committed: results in the next commit; until then this change does not count as checked |
 
 **Not proved:** the watch checks ran on emulators, whose magnet always reports high accuracy; a real magnet whose first reading is poor
 can still show the figure of eight for a moment on waking. What the page does on a wrist drop has no automated test, only the waiting rule has.
@@ -7062,14 +7086,14 @@ An emulator pair cannot sync, so phone to watch sync was not run. `HeadingCrossC
    2. **Build, always:** `./gradlew :app:assembleSideload :app:assembleSideloadAndroidTest -PtestBuildType=sideload`. The script
       installs these files in place of `installSideload`, and checks that the copies on the phone are byte for byte these.
    3. **Near Makkah, twice a phone:** `tools/phone-day.sh <serial>`, about 15 minutes. It reads the Play copy, installs the test
-      copy, runs nine checks with fake positions (§5.47), cleans up and reads everything back. Ali's taps: Qibla in "SajdaTime
+      copy, runs eleven checks with fake positions (§5.47), cleans up and reads everything back. Ali's taps: Qibla in "SajdaTime
       (test)" when it asks for a real position; **on the Redmi** the app is refused over USB, so when the script says so: Files,
       Downloads, `SajdaTime-test.apk`, Install (if Files does not show it: `adb -s <serial> shell am start -a
       android.intent.action.VIEW` on that file, as on 30 Dec; Files itself is not tried yet); and "Install" within about 6 seconds if
       it asks about the test package (taken on 30 Dec, refused before that: if refused, the Redmi does steps 4 to 8 only, and say so). **The normal SajdaTime stays closed until
-      the script prints CLEAN** (lesson 216). Pass: "9 of 9" and "CLEAN". On "NOT CLEAN" do what it says, then
-      `tools/phone-day.sh <serial> cleanup`. If 1.8.3 goes live and updates the Play copy mid-run, it says so: run again. The 18 m step may fail (the blink above): note how long the arrow was away. It
-      shows whether the blink happens on a real phone; the fake GPS speaks once a second, so it says nothing about real GPS timing.
+      the script prints CLEAN** (lesson 216). Pass: "11 of 11" and "CLEAN". On "NOT CLEAN" do what it says, then
+      `tools/phone-day.sh <serial> cleanup`. If 1.8.3 goes live and updates the Play copy mid-run, it says so: run again. If the 18 m step fails, the blink fix does not hold on a real
+      phone: note how long the arrow was away, and its commit may have to go. The fake GPS speaks once a second, so a pass says nothing about real GPS timing.
    4. **"Calibrating" in the UK:** first open "SajdaTime (test)" until it shows the real town (the field is judged against the
       saved place). Then Qibla open, `adb -s <serial> logcat -c`, 2 minutes flat, turned slowly once round, then left still, and
       `adb -s <serial> logcat -d -s SajdaCompass` (`-d` ends by itself). Again away from the Mac and metal. Wanted: no notice, or

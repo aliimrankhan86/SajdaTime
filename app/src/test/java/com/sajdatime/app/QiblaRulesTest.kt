@@ -509,6 +509,167 @@ class QiblaRulesTest {
         assertNull(QiblaRules.usable(late, made + 9_000L))
     }
 
+    /**
+     * The Qibla screen at the Ajyad hotel for 40 s in 50 ms steps, as SajdaViewModel and LocationRepository.qiblaFix work
+     * together, in short. Android hands each GPS reading over [lateMs] late (by turns). [keeps]: as since 2 Jan 2027, the GPS
+     * listened to throughout and a showing arrow kept by QiblaRules.carried. Not [keeps]: as before, each renewal a new search that
+     * stops the GPS on a good reading, judges it again as the screen takes it, a moment later, and waits for the network (no
+     * use near Makkah) if it fell short then. Left out: the cache and the settling before a first arrow. [silentFromMs]: no reading after it.
+     */
+    private fun screenOver(claims: List<Double>, lateMs: List<Long>, keeps: Boolean, networkMs: Long = 20_000L, silentFromMs: Long = Long.MAX_VALUE): List<Boolean> {
+        val start = 1_000_000L
+        var held: QiblaFix? = null
+        var searchedFrom = start
+        var waitsUntil = 0L
+        val arrivals = (0 until 40).filter { it * 1_000L < silentFromMs }.associate { n ->
+            val taken = start + n * 1_000L
+            ((taken + lateMs[n % lateMs.size] - start) / 50L).toInt() to QiblaFix(ajyadHotel, claims[n % claims.size], true, taken)
+        }
+        return (0 until 800).map { step ->
+            val now = start + step * 50L
+            val showing = held?.takeIf { pointsOnScreen(it, now) }
+            val raw = arrivals[step]
+            if (keeps && showing != null) {
+                raw?.let { QiblaRules.carried(it, showing, now) }?.let { held = it }
+            } else if (now >= waitsUntil && raw != null && raw.atElapsedMs >= searchedFrom - 1_000L && held?.let { QiblaRules.holds(it, now) } != true) {
+                val new = QiblaRules.lone(raw)
+                if (QiblaRules.holds(new, now)) {
+                    val taken = now + 5L // the hand over to the screen
+                    held = QiblaRules.keptFix(new.copy(heldFromMs = taken), held, taken, QiblaRules.SHOWN_MAX_MS) { pointsOnScreen(it, taken) }
+                    waitsUntil = now + if (QiblaRules.holds(new, taken)) 1_000L else networkMs
+                    searchedFrom = waitsUntil
+                }
+            }
+            held?.let { pointsOnScreen(it, now) } == true
+        }
+    }
+
+    private fun breaks(shown: List<Boolean>): Int = shown.drop(shown.indexOf(true).coerceAtLeast(0)).count { !it }
+
+    @Test
+    fun an_arrow_near_makkah_is_kept_by_readings_that_come_late() {
+        // 2 Jan 2027: at 18 m the arrow went off and on with fresh readings at hand. 17 m first, which has more to spare: it starts one.
+        for (claims in listOf(listOf(17.0) + List(39) { 18.0 }, listOf(16.0, 18.0, 18.0, 18.0), listOf(17.0, 18.0, 18.0), listOf(17.0, 17.0, 21.0))) {
+            for (late in listOf(listOf(100L), listOf(300L), listOf(600L), listOf(50L, 250L, 400L), listOf(50L, 950L, 300L, 700L))) {
+                for (network in listOf(200L, 3_000L, 20_000L)) {
+                    val now = screenOver(claims, late, keeps = true, networkMs = network)
+                    assertTrue("$claims, late by $late ms: an arrow", now.any { it })
+                    assertEquals("$claims, late by $late ms, network after $network ms", 0, breaks(now))
+                }
+            }
+        }
+        val before = screenOver(listOf(17.0) + List(39) { 18.0 }, listOf(300L), keeps = false)
+        assertTrue("the old way loses it: otherwise this test proves nothing", breaks(before) > 0)
+        assertTrue(screenOver(listOf(17.0) + List(39) { 18.0 }, listOf(300L), keeps = true).any { it })
+    }
+
+    @Test
+    fun what_was_steady_near_makkah_stays_steady_and_starts_no_later() {
+        for (claim in listOf(10.0, 15.0, 17.0, 18.0)) for (late in listOf(0L, 100L, 200L)) {
+            val before = screenOver(listOf(claim), listOf(late), keeps = false)
+            val after = screenOver(listOf(claim), listOf(late), keeps = true)
+            assertEquals("$claim m, $late ms late: an arrow at the same moment", before.indexOf(true), after.indexOf(true))
+            assertTrue("$claim m: an arrow", after.any { it })
+            assertEquals("$claim m, $late ms late", 0, breaks(after))
+        }
+    }
+
+    @Test
+    fun keeping_an_arrow_never_starts_one_and_rough_claims_still_get_the_notice() {
+        for (claim in listOf(19.0, 21.0, 25.0)) for (late in listOf(0L, 300L, 900L)) {
+            assertTrue("$claim m never starts one", screenOver(listOf(claim), listOf(late), keeps = true).none { it })
+            // A good start, then rough claims only: the arrow ends by the age of the good reading, as if nothing had come.
+            val rough = screenOver(listOf(17.0) + List(39) { claim }, listOf(100L), keeps = true)
+            assertEquals("17 m, then $claim m", screenOver(listOf(17.0), listOf(100L), keeps = true, silentFromMs = 1_000L), rough)
+        }
+    }
+
+    @Test
+    fun when_the_gps_goes_silent_the_arrow_ends_as_it_did_before() {
+        for (claim in listOf(10.0, 15.0, 18.0)) {
+            val shown = screenOver(listOf(claim), listOf(100L), keeps = true, silentFromMs = 10_000L)
+            val last = QiblaRules.lone(QiblaFix(ajyadHotel, claim, true, 1_009_000L))
+            val end = (0..60_000L step 50L).first { !pointsOnScreen(last, 1_009_000L + it) } + 9_000L
+            assertEquals("$claim m: gone when the last reading ages out", end, shown.lastIndexOf(true) * 50L + 50L)
+        }
+    }
+
+    @Test
+    fun what_may_keep_an_arrow_near_makkah() {
+        val t = 1_000_000L
+        val showing = QiblaRules.lone(QiblaFix(ajyadHotel, 17.0, true, t)).copy(heldFromMs = t)
+        val now = t + 3_200L
+        fun raw(claim: Double, at: Coordinates = ajyadHotel, taken: Long = t + 3_000L) = QiblaFix(at, claim, true, taken)
+        val kept = QiblaRules.carried(raw(18.0), showing, now)!!
+        assertEquals("counted double, as everywhere within 5 km", 36.0, kept.accuracyM, 1e-9)
+        assertEquals("it keeps the arrow's own start", t, kept.heldFromMs)
+        assertNull("19 m could not start an arrow, so it may not keep one", QiblaRules.carried(raw(19.0), showing, now))
+        assertNull("the same reading again", QiblaRules.carried(raw(17.0, taken = t), showing, now))
+        assertNull("the one in hand points no more", QiblaRules.carried(raw(10.0, taken = t + 20_000L), showing, t + 20_000L))
+        assertNull("rougher now than the one in hand: the arrow would end earlier", QiblaRules.carried(raw(18.0, taken = t + 500L), showing, t + 600L))
+        fun south(m: Double) = Coordinates(ajyadHotel.latitude - m / 111_320.0, ajyadHotel.longitude)
+        assertNull("60 m away: outside both errors", QiblaRules.carried(raw(10.0, at = south(60.0)), showing, now))
+        // A reading delivered so late that it is past the 5 degree line by now.
+        assertNull(QiblaRules.carried(raw(18.0, taken = t + 1L), showing, t + 4_200L))
+        // 35 m nearer the Kaaba the line is nearer too: counts no worse than the one showing, yet past 5 degrees there by now.
+        val nearer = Coordinates(ajyadHotel.latitude + 25.0 / 111_320.0, ajyadHotel.longitude - 25.0 / 103_600.0)
+        val sixteen = QiblaRules.lone(QiblaFix(ajyadHotel, 16.0, true, t)).copy(heldFromMs = t)
+        assertTrue("the one showing still points", pointsOnScreen(sixteen, t + 4_900L))
+        assertNull(QiblaRules.carried(raw(16.0, at = nearer, taken = t + 100L), sixteen, t + 4_900L))
+        assertTrue("in time it does", QiblaRules.carried(raw(16.0, at = nearer, taken = t + 100L), sixteen, t + 4_000L) != null)
+        // Further than 46 km out nothing is kept this way, whatever it claims.
+        val jeddah = Coordinates(21.4858, 39.1925)
+        val there = QiblaFix(jeddah, 20.0, true, t)
+        assertNull(QiblaRules.carried(QiblaFix(jeddah, 10.0, true, t + 1_000L), there, t + 1_100L))
+        // At the Haram no reading points, so none keeps an arrow.
+        val edge = Coordinates(21.4225 - 300.0 / 111_320.0, 39.8262)
+        assertNull(QiblaRules.carried(raw(5.0, at = edge), QiblaFix(edge, 10.0, true, t), now))
+    }
+
+    @Test
+    fun one_stray_reading_does_not_move_the_phone_but_a_real_move_is_never_waited_for_long() {
+        val t = 1_000_000L
+        val showing = QiblaRules.lone(QiblaFix(ajyadHotel, 10.0, true, t))
+        fun gps(at: Coordinates, taken: Long) = QiblaFix(at, 10.0, true, taken)
+        fun watch(vararg passes: Pair<Long, QiblaFix?>) = QiblaRules.MoveWatch().let { w -> passes.map { (now, r) -> w.moved(showing, r, now) } }
+        val away = gps(clockTowersMove, t + 1_000L)
+        val away2 = gps(clockTowersMove, t + 2_000L)
+        val same2 = gps(ajyadHotel, t + 2_000L)
+
+        assertEquals("one stray reading, then a normal one: the arrow stays", listOf(null, null, null), watch(t + 1_100L to away, t + 2_100L to same2, t + 9_000L to null))
+        assertEquals("two in a row: moved", listOf(null, away2), watch(t + 1_100L to away, t + 2_100L to away2))
+        assertEquals("one, and no answer: moved after 1.5 s", listOf(null, null, away), watch(t + 1_100L to away, t + 2_550L to null, t + 2_600L to null))
+        val late = gps(clockTowersMove, t + 2_500L)
+        assertEquals("the first reading after a silence over 2 s is enough", listOf(late), watch(t + 2_600L to late))
+        val after = gps(clockTowersMove, t + 3_500L)
+        assertEquals("not silent: one agreed 1.5 s before", listOf(null, null), watch(t + 2_100L to same2, t + 3_600L to after))
+        assertEquals("the reading in hand again, or an older one, says nothing", listOf(null, null), watch(t + 100L to showing, t + 100L to gps(clockTowersMove, t - 500L)))
+        // A rough reading, 400 m, fits both places: no answer, whenever it comes.
+        fun rough(taken: Long) = QiblaFix(ajyadHotel, 400.0, true, taken)
+        assertEquals("good away, rough, then nothing", listOf(null, null, away), watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 2_600L to null))
+        assertEquals("good away, then rough ones only", listOf(null, null, away), watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 3_100L to rough(t + 3_000L)))
+        assertEquals("good away, rough, good away", listOf(null, null, late), watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 2_550L to late))
+        assertEquals("good away, rough, good here: the arrow stays", listOf(null, null, null, null),
+            watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 2_550L to gps(ajyadHotel, t + 2_500L), t + 5_000L to null))
+        // Nor does the one in hand answer a doubt.
+        assertEquals(listOf(null, away), watch(t + 1_100L to away, t + 2_600L to showing))
+    }
+
+    @Test
+    fun the_gps_is_listened_to_only_near_makkah() {
+        val makkah = QiblaFix(ajyadHotel, 20.0, true, 1L)
+        val london = Coordinates(51.5, -0.12)
+        val jeddah = Coordinates(21.4858, 39.1925)
+        assertTrue(QiblaRules.listensOn(makkah, null, atHaram = false))
+        assertTrue("a saved place in Makkah, nothing read yet", QiblaRules.listensOn(null, ajyadHotel, atHaram = false))
+        assertTrue("landed in Makkah with London saved", QiblaRules.listensOn(makkah, london, atHaram = false))
+        assertFalse("at the Haram", QiblaRules.listensOn(makkah, ajyadHotel, atHaram = true))
+        assertFalse("home in London with Makkah still saved", QiblaRules.listensOn(QiblaFix(london, 20.0, true, 1L), ajyadHotel, atHaram = false))
+        assertFalse("driven out of the ring", QiblaRules.listensOn(QiblaFix(jeddah, 20.0, true, 1L), ajyadHotel, atHaram = false))
+        assertFalse(QiblaRules.listensOn(null, london, atHaram = false))
+        assertFalse(QiblaRules.listensOn(null, null, atHaram = false))
+    }
+
     // Final review, 30 Dec 2026: a rough anchor must not make a good reading count worse than it would alone.
     @Test
     fun a_rough_anchor_never_makes_a_good_reading_count_worse_than_alone() {

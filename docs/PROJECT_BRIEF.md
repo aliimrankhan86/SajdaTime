@@ -15,9 +15,10 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   Results, failures included, in HANDOVER §11, first block.
 - **Reviewed again by Fable (Ali's wish):** no wrong arrow, time or missed alarm; small faults fixed, among them a watch compass
   that kept running with the screen off; on newer watches (Wear OS 6) a dimmed screen could have kept an old arrow.
-- **Found, not fixed (also in 1.8.3):** near Makkah, with GPS good to only about 17 to 18 m, the arrow can go away for a second, or some
-  seconds without Wi-Fi, and come back. Never a wrong direction. A quick fix, repaired twice, made other cases worse and was taken out. **Ali to
-  decide:** redesign it before the phone checks (recommended) or after 1.9.0.
+- **Fixed 2 Jan 2027 (Ali's choice, its own commit, dropped if not steady; also in 1.8.3):** near Makkah, with GPS good to only about 17 to 18 m, the arrow can go away for a second, or some
+  seconds without Wi-Fi, and come back. Never a wrong direction. Now the GPS is listened to all the time the Qibla screen is open near
+  Makkah (more battery there, nowhere else). Price: in a car close to the Kaaba the old arrow can stay up to about a second longer
+  in some cases, though it is wrong for less time overall. Results in HANDOVER §11.
 - **Decided (Ali, 1 Jan 2027):** a rare old Wi-Fi reading from Jeddah can still point in Makkah, left as it is; late Asr inside the
   Arctic Circle is looked at after 1.9.0; the date line fix is not mentioned in What's new.
 - **Order (Ali):** emulators, then Ali's phones, then a talk about going live. Never submit before 1.8.3 is live.
@@ -38,7 +39,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   walking checked by a script (`tools/qibla-motion-check.sh`): no false notice in 20 turns, the walk through Makkah 13 of 13;
   both new sounds played as alarms in full. Store text for six languages written and reviewed; version 1.8.3 (16).
 - **Fixed 30 Dec evening:** with the Qibla screen open, a sudden change of position (a car, the train) could leave the old arrow
-  pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds and drops the
+  pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds (near Makkah, since 1.9.0, every GPS reading) and drops the
   arrow at once if the phone has moved. Checked by script on the emulator (32 of 32), reviewed three times.
 - **S23 Ultra (30 Dec, hands off, test copy only, then removed):** away from metal the arrow showed 2.4 s after opening the
   Qibla tab, its bearing equal to an independent calculation (to 0.001°), the heading equal to the phone's compass; the

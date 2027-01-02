@@ -387,6 +387,9 @@ if "everyday" in PARTS:
         ("nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt", MAKKAH_FIELD, True),
         ("nearMakkahAReadingFromBeforeTheOpeningIsNotUsed", MAKKAH_FIELD, True),
         ("ajyadClaimsPointSteadilyOrGiveTheNotice", MAKKAH_FIELD, True),
+        ("ajyadAWobblingClaimWithoutNetworkKeepsTheArrow", MAKKAH_FIELD, True),
+        ("nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot", MAKKAH_FIELD, True),
+        ("theGpsIsListenedToOnlyWhileTheQiblaIsOpenNearMakkah", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)
         adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")

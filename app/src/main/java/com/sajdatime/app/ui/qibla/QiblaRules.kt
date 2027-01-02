@@ -54,6 +54,72 @@ internal object QiblaRules {
         }.let { it == QiblaGuidance.Verdict.SHOW || it == QiblaGuidance.Verdict.AT_HARAM }
 
     /**
+     * Near Makkah, [raw] (a GPS reading as Android gave it) as the one that keeps the arrow [showing] draws, or null when it
+     * may not (2 Jan 2027). Before, every renewal had to promise its whole lead again, from when the screen took it: at the
+     * Ajyad hotel an 18 m claim has a quarter of a second to spare on that, so a reading delivered a little late was refused
+     * each time, the one in hand ran out, and the arrow went off and on. The lead is the price of starting an arrow. To keep one, a reading must be newer,
+     * agree with the one showing (by its bare claim), have been able to start an arrow itself when it was taken (so "about 18 m
+     * points, anything rougher gets the notice" still stands), count no worse now than the one showing, so the arrow never
+     * ends earlier for it, and be within the 5° line at its age now. It takes over the arrow's start. Never starts an arrow.
+     */
+    fun carried(raw: QiblaFix, showing: QiblaFix, nowElapsedMs: Long): QiblaFix? {
+        fun shows(f: QiblaFix) = usable(f, nowElapsedMs)?.let {
+            QiblaGuidance.verdict(it.coordinates, it.accuracyM, f.precise, f.precise)
+        } == QiblaGuidance.Verdict.SHOW
+        if (raw.atElapsedMs <= showing.atElapsedMs || !approximateCannotPoint(raw.coordinates) || !agree(showing, raw)) return null
+        val new = judged(raw, "gps", showing).copy(heldFromMs = showing.heldFromMs)
+        return new.takeIf {
+            shows(showing) && holds(new, new.atElapsedMs) &&
+                aged(new, nowElapsedMs).accuracyM <= aged(showing, nowElapsedMs).accuracyM && shows(new)
+        }
+    }
+
+    /**
+     * Whether the Qibla screen listens to the GPS all the time it is open (2 Jan 2027): near Makkah only, by the [last] reading
+     * of this visit, kept after a move was seen so that driving out of the ring ends it; the [saved] place only before any
+     * reading. Not at the Haram, where no reading will ever point.
+     */
+    fun listensOn(last: QiblaFix?, saved: Coordinates?, atHaram: Boolean): Boolean =
+        !atHaram && (last?.coordinates ?: saved)?.let(::approximateCannotPoint) == true
+
+    /**
+     * Whether the phone has moved, while an arrow shows near Makkah and the GPS is listened to (2 Jan 2027). One reading alone that
+     * disagrees can be a reflection off a tower, and dropping the arrow for it also let it start the next one, from the wrong
+     * place. So it takes a second in a row; but never long: with no answer to the first within [DOUBT_MS], or when the GPS had been
+     * silent for over [GAP_MS] before it (a tunnel, a street between towers), the first one is enough, as it was before.
+     */
+    class MoveWatch {
+        private var doubt: QiblaFix? = null
+        private var doubtAtMs = 0L
+        private var agreedAtMs = 0L
+
+        /** One pass: [reading] is the GPS reading that came, if any. The reading that proves the move from [showing], or null. */
+        fun moved(showing: QiblaFix, reading: QiblaFix?, nowElapsedMs: Long): QiblaFix? {
+            val first = doubt
+            if (reading != null && reading.atElapsedMs > showing.atElapsedMs) {
+                if (!movedAway(showing, reading)) {
+                    // A rough reading fits both places, so it is no answer to a doubt: among towers it would cancel each good
+                    // one that says "moved", and the old arrow stayed (second review).
+                    if (first == null || !agree(lone(first), lone(reading))) {
+                        doubt = null
+                        agreedAtMs = reading.atElapsedMs
+                        return null
+                    }
+                    return first.takeIf { nowElapsedMs - doubtAtMs >= DOUBT_MS }?.also { doubt = null }
+                }
+                if (first != null || reading.atElapsedMs - maxOf(agreedAtMs, showing.atElapsedMs) > GAP_MS) return reading.also { doubt = null }
+                doubt = reading
+                doubtAtMs = nowElapsedMs
+                return null
+            }
+            return first?.takeIf { nowElapsedMs - doubtAtMs >= DOUBT_MS }?.also { doubt = null }
+        }
+    }
+
+    const val DOUBT_MS = 1_500L
+    const val GAP_MS = 2_000L
+
+    /**
      * How long ahead a reading is judged. Near Makkah ([approximateCannotPoint]) [LEAD_NEAR_MS] (Ali, 31 Dec 2026): ageing at
      * walking pace, 8 s added 16 m, so at the Ajyad hotel a steady arrow needed a GPS claim of about 13 m where 21 m pointed
      * for a moment; at 3 s about 18 m points steadily and anything rougher gets the notice. A GPS reading comes every second

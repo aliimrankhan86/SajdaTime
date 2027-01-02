@@ -127,11 +127,12 @@ if [ -f "$SEED" ]; then
 fi
 
 pass=0; n=0
-echo "== Near Makkah. Keep the phone awake and unlocked, and do not open the normal SajdaTime. About 12 minutes."
+echo "== Near Makkah. Keep the phone awake and unlocked, and do not open the normal SajdaTime. About 15 minutes."
 for m in ${CHECKS:-nearMakkahNetworkReadingsAloneSpeakButNeverPoint nearMakkahAfterARideWifiStillAtTheOldHotelNeverPointsItsWay \
          nearMakkahAClosedScreenDoesNotPointFromTheCachedReading nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt \
          nearMakkahAReadingFromBeforeTheOpeningIsNotUsed madinahToMakkahShowsNoArrowUntilAFreshReading \
-         ajyadSecondOpeningPointsWithinThreeSeconds nothingIsSaidInTheFirstThreeSeconds ajyadClaimsPointSteadilyOrGiveTheNotice}; do
+         ajyadSecondOpeningPointsWithinThreeSeconds nothingIsSaidInTheFirstThreeSeconds ajyadClaimsPointSteadilyOrGiveTheNotice \
+         ajyadAWobblingClaimWithoutNetworkKeepsTheArrow nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot}; do
   here || stop "the phone is not connected any more."
   n=$((n+1)); out="$(sh_ am instrument -w -r -e class $PKG.QiblaEverydayDeviceTest#$m -e realPhone true -e everydayField makkah $TESTS/androidx.test.runner.AndroidJUnitRunner)"
   grep "^everyday:" <<< "$out" | sed 's/^everyday:/     /'

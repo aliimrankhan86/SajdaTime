@@ -75,6 +75,9 @@ class QiblaEverydayDeviceTest {
     /** When the last GPS reading was handed to Android, for the report when an arrow goes (HANDOVER §11, the 18 m blink). */
     @Volatile private var gpsFedAt = 0L
 
+    /** When set, the GPS claims to give in turn, one a reading, in place of the fixed one. */
+    @Volatile private var gpsClaims: List<Double>? = null
+
     private val london = Coordinates(51.5074, -0.1278)
     private val madinah = Coordinates(24.4672, 39.6111)
     private val ajyad = Coordinates(21.4155, 39.8320) // the hotel point in QiblaRulesTest, about 970 m from the Kaaba
@@ -132,22 +135,25 @@ class QiblaEverydayDeviceTest {
         here = doubleArrayOf(at.latitude, at.longitude, gpsM, networkM)
         if (feeder != null) return
         feeder = thread(isDaemon = true) {
+            var turn = 0
             while (feeding) {
                 if (paused) {
                     Thread.sleep(200)
                     continue
                 }
-                val (lat, lon, gps, net) = here.toList()
+                val (lat, lon, fixedGps, net) = here.toList()
+                val gps = gpsClaims?.let { it[turn++ % it.size] } ?: fixedGps
                 val networkHere = networkHere
                 // No GPS accuracy given: no GPS reading, as indoors.
                 if (!gps.isNaN()) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location gps --location $lat,$lon --accuracy $gps")
                     gpsFedAt = SystemClock.elapsedRealtime()
                 }
-                DeviceSupport.shell("cmd location providers set-test-provider-location network --location ${networkHere.latitude},${networkHere.longitude} --accuracy $net")
+                // No network accuracy given: no network reading, so a request for one waits.
+                if (!net.isNaN()) DeviceSupport.shell("cmd location providers set-test-provider-location network --location ${networkHere.latitude},${networkHere.longitude} --accuracy $net")
                 // Fused follows [at], not networkAt, so on a real phone the ride test's old hotel comes from network alone.
                 if (realPhone || feedsFused) {
-                    DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${if (gps.isNaN()) net else minOf(gps, net)}")
+                    DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${listOf(gps, net).filterNot { it.isNaN() }.min()}")
                 }
                 Thread.sleep(1_000)
             }
@@ -486,6 +492,151 @@ class QiblaEverydayDeviceTest {
     }
 
     /**
+     * An arrow that shows near Makkah is kept while the GPS claims wobble and no network answers (2 Jan 2027, QiblaRules.carried):
+     * before, a renewal refused by a fraction of a second left the search waiting for a network that could not help anyway.
+     */
+    @Test
+    fun ajyadAWobblingClaimWithoutNetworkKeepsTheArrow() {
+        fieldSetFor("makkah")
+        for (claims in listOf(listOf(16.0, 18.0, 18.0, 18.0), listOf(17.0, 18.0, 18.0), listOf(17.0, 17.0, 21.0))) {
+            gpsClaims = claims
+            feed(ajyad, claims.first(), Double.NaN)
+            launchAt(ajyad)
+            val seen = openQiblaAndWatch(20_000)
+            val first = seen.indexOfFirst { arrowAlong(it) != null }
+            val without = if (first < 0) emptyList() else seen.drop(first).filter { arrowAlong(it) == null }
+            report("Ajyad, GPS claims of $claims m in turn, no network: arrow first at ${seen.getOrNull(first)?.atMs ?: "never"} ms, " +
+                "${without.size} reads without it after that; ${timeline(seen)}")
+            without.take(3).forEach { report("  without the arrow at ${it.atMs} ms, last GPS reading ${it.gpsAgeMs} ms old, the screen said ${it.texts}") }
+            assertTrue("$claims m: an arrow within 8 s", first >= 0 && seen[first].atMs <= 8_000)
+            assertEquals("$claims m: reads without the arrow after it showed (a flash)", 0, without.size)
+            tap(R.string.nav_times)
+            scenario.close()
+        }
+    }
+
+    /**
+     * A move near Makkah with the screen open (2 Jan 2027, QiblaRules.MoveWatch), three times each: one stray GPS reading leaves the
+     * arrow alone; a real move takes the old arrow away within two readings; one reading from elsewhere and then silence takes it
+     * away too, well before the old reading would age out (11 s at 10 m).
+     */
+    @Test
+    fun nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot() {
+        fieldSetFor("makkah")
+        val beyond = Coordinates(21.4100, 39.8840) // Aziziyah, 6 km from the Kaaba, as the script's move part
+        feed(ajyad, 10.0, Double.NaN)
+        launchAt(ajyad)
+        tap(R.string.nav_qibla)
+        val old = bearingFrom(ajyad)
+        fun oldArrow() = arrowAlong(look(SystemClock.elapsedRealtime()))?.let { apart(it, old) <= 3 } == true
+        fun gps(at: Coordinates) = DeviceSupport.shell("cmd location providers set-test-provider-location gps --location ${at.latitude},${at.longitude} --accuracy 10.0")
+        fun goneAfter(): Long {
+            val t0 = SystemClock.elapsedRealtime()
+            while (oldArrow()) {
+                assertTrue("the old arrow was still there 6 s after the move", SystemClock.elapsedRealtime() - t0 < 6_000)
+                Thread.sleep(50)
+            }
+            return SystemClock.elapsedRealtime() - t0
+        }
+        for (round in 1..3) {
+            waitUntil("the arrow from Ajyad, round $round", 20_000) { oldArrow() }
+            Thread.sleep(3_000)
+            gps(beyond) // once, between two readings from Ajyad
+            val t0 = SystemClock.elapsedRealtime()
+            var missing = 0
+            while (SystemClock.elapsedRealtime() - t0 < 5_000) {
+                if (!oldArrow()) missing++
+                Thread.sleep(100)
+            }
+            here = doubleArrayOf(beyond.latitude, beyond.longitude, 10.0, Double.NaN)
+            val moved = goneAfter()
+            waitUntil("the arrow from the new place, round $round", 15_000) { arrowAlong(look(SystemClock.elapsedRealtime()))?.let { apart(it, bearingFrom(beyond)) <= 3 } == true }
+            here = doubleArrayOf(ajyad.latitude, ajyad.longitude, 10.0, Double.NaN)
+            waitUntil("the arrow from Ajyad again, round $round", 15_000) { oldArrow() }
+            Thread.sleep(3_000)
+            paused = true
+            Thread.sleep(1_500)
+            gps(beyond)
+            val silent = goneAfter()
+            paused = false
+            report("Move near Makkah, round $round: a stray reading, $missing reads without the arrow in 5 s; a real move, old arrow gone after $moved ms; " +
+                "one reading and then silence, gone after $silent ms")
+            assertEquals("a stray reading took the arrow away", 0, missing)
+            assertTrue("a real move: $moved ms", moved <= 3_500)
+            assertTrue("one reading and then silence: $silent ms", silent <= 3_000)
+            here = doubleArrayOf(ajyad.latitude, ajyad.longitude, 10.0, Double.NaN)
+        }
+    }
+
+    /** This app's own GPS requests as Android lists them, the ones Android calls inactive (app in the background) included. */
+    private fun gpsRequests(): Int = DeviceSupport.shell("dumpsys location").lines()
+        .dropWhile { it.trim() != "gps provider [mock]:" && it.trim() != "gps provider:" }.drop(1)
+        .takeWhile { !it.trim().startsWith("last location=") } // the history of old requests comes further down
+        .count { "/${instrumentation.targetContext.packageName}" in it && "Request[" in it }
+
+    /**
+     * Near Makkah the GPS is listened to for as long as the Qibla screen is open (2 Jan 2027), and not a moment longer: another
+     * tab, the home screen and a dark screen end it, three times over, and in London it never starts.
+     */
+    @Test
+    fun theGpsIsListenedToOnlyWhileTheQiblaIsOpenNearMakkah() {
+        fieldSetFor("makkah")
+        val app = instrumentation.targetContext.packageName
+        fun toFront() = DeviceSupport.shell("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $app/com.sajdatime.app.MainActivity")
+        fun steadyArrow(where: String) {
+            waitUntil("an arrow, $where", 15_000) { arrowAlong(look(SystemClock.elapsedRealtime())) != null }
+            waitUntil("only the steady listening, $where", 5_000) { gpsRequests() == 1 }
+            repeat(5) { assertEquals("$where: GPS requests while the arrow shows", 1, gpsRequests()) }
+        }
+        feed(ajyad, 15.0, 60.0)
+        launchAt(ajyad)
+        assertEquals("on Times, before the Qibla was opened", 0, gpsRequests())
+        for (round in 1..3) {
+            tap(R.string.nav_qibla)
+            steadyArrow("round $round")
+            tap(R.string.nav_times)
+            waitUntil("no GPS request on Times, round $round", 2_000) { gpsRequests() == 0 }
+            tap(R.string.nav_qibla)
+            steadyArrow("round $round, back on Qibla")
+            DeviceSupport.shell("input keyevent KEYCODE_HOME")
+            waitUntil("no GPS request from the home screen, round $round", 5_000) { gpsRequests() == 0 }
+            toFront()
+            steadyArrow("round $round, back from the home screen")
+            DeviceSupport.shell("input keyevent KEYCODE_SLEEP")
+            try {
+                waitUntil("no GPS request with the screen off, round $round", 5_000) { gpsRequests() == 0 }
+                Thread.sleep(3_000)
+                assertEquals("still none", 0, gpsRequests())
+            } finally {
+                DeviceSupport.shell("input keyevent KEYCODE_WAKEUP")
+                DeviceSupport.shell("wm dismiss-keyguard")
+            }
+            steadyArrow("round $round, screen on again")
+            // Closed while a search and the steady listening are both alive: claims too rough to point.
+            feed(ajyad, 40.0, 60.0)
+            waitUntil("a search beside the listening, round $round", 30_000) { gpsRequests() == 2 }
+            tap(R.string.nav_times)
+            waitUntil("no GPS request after closing in a search, round $round", 2_000) { gpsRequests() == 0 }
+            feed(ajyad, 15.0, 60.0)
+            Thread.sleep(2_000)
+            report("GPS round $round: one request with the arrow, two in a search, none on Times, at home, with the screen off, or after closing in a search")
+        }
+        scenario.close()
+        feed(london, 30.0, 30.0)
+        Thread.sleep(3_000)
+        launchAt(london)
+        tap(R.string.nav_qibla)
+        val until = SystemClock.elapsedRealtime() + 15_000
+        var asked = 0
+        while (SystemClock.elapsedRealtime() < until) {
+            asked = maxOf(asked, gpsRequests())
+            Thread.sleep(200)
+        }
+        report("London, 15 s with the Qibla open: at most $asked GPS requests")
+        assertEquals("London: no GPS", 0, asked)
+    }
+
+    /**
      * Madinah, then Makkah. A phone cannot cover the 340 km in seconds, and the rule ages a kept reading at airliner speed
      * (250 m/s after a minute), so the jump here is given the time it takes the Madinah reading to age past use (about two
      * minutes there; a train takes two and a half hours). Every arrow after the jump must point from Makkah, never from Madinah.
@@ -576,6 +727,8 @@ class QiblaEverydayDeviceTest {
         report("Ajyad, 20 s without readings, screen open: read $reads times, longest gap $worstGap ms; the arrow lasted " +
             "${arrowUntil / 1000.0} s of it; once readings came back, an arrow at ${back ?: "never"} ms")
         assertTrue("the screen stopped answering for $worstGap ms", worstGap <= 700)
+        // 10 m, counted 20: past the 5 degree line 11.2 s after the last reading. Listening on must not keep an old arrow longer.
+        assertTrue("the arrow lasted $arrowUntil ms without a reading", arrowUntil <= 13_000)
         assertTrue("an arrow once readings came back", back != null)
     }
 
