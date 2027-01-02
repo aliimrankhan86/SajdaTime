@@ -7051,14 +7051,39 @@ An emulator pair cannot sync, so phone to watch sync was not run. `HeadingCrossC
 `CompassAccuracy.fieldDipDegrees` now have only tests as callers: left for now.
 
 **Not done, in order:**
-1. **Ali's phones** (not connected yet; the test copy only: `ANDROID_SERIAL=<serial> ./gradlew installSideload`, never the
-   Play package; read `pm list packages --show-versioncode | grep sajdatime` before and after, lesson 193). The list:
-   - near Makkah with fake positions, recipe and clean up in §5.47 "Real phone, near Makkah", the new test included;
-   - `adb logcat -s SajdaCompass` on both phones in the UK, to find which check raises "calibrating";
-   - the normal Qibla where the phone is, turning round and after reopening;
-   - prayer times against an independent source;
-   - one alert arriving on time;
-   - the Play copy untouched at the end. Repeat each, and record every run, failures too.
+1. **Phone day: Ali connects both phones by cable on 2 Jan 2027. Cable only; Ali turned Wireless debugging off. Touch no real phone
+   until Ali says they are connected.** One phone at a time, `<serial>` from `adb devices`; every command names it. The Play copy is
+   never installed over, cleared or removed. In order:
+   1. **Ali, on each phone:** Developer options: USB debugging on, Stay awake on. Plug in the cable, choose File Transfer on the
+      USB notification, tap Allow on "Allow USB debugging?". Unlock it and put it near a window. **Redmi only, also:** Developer
+      options, "Install via USB" on and "USB debugging (Security settings)" on, and SajdaTime switched off in "Denied installation via USB"
+      (a missed prompt puts it there by itself, lesson 121). Pass: `adb devices -l` shows both as
+      `device` with `usb:`. Write down the first `adb -s <serial> shell pm list packages --show-versioncode | grep sajdatime`.
+   2. **Build, always:** `./gradlew :app:assembleSideload :app:assembleSideloadAndroidTest -PtestBuildType=sideload`. The script
+      installs these files in place of `installSideload`, and checks that the copies on the phone are byte for byte these.
+   3. **Near Makkah, twice a phone:** `tools/phone-day.sh <serial>`, about 15 minutes. It reads the Play copy, installs the test
+      copy, runs nine checks with fake positions (§5.47), cleans up and reads everything back. Ali's taps: Qibla in "SajdaTime
+      (test)" when it asks for a real position; **on the Redmi** the app is refused over USB, so when the script says so: Files,
+      Downloads, `SajdaTime-test.apk`, Install (if Files does not show it: `adb -s <serial> shell am start -a
+      android.intent.action.VIEW` on that file, as on 30 Dec; Files itself is not tried yet); and "Install" within about 6 seconds if
+      it asks about the test package (taken on 30 Dec, refused before that: if refused, the Redmi does steps 4 to 8 only, and say so). **The normal SajdaTime stays closed until
+      the script prints CLEAN** (lesson 216). Pass: "9 of 9" and "CLEAN". On "NOT CLEAN" do what it says, then
+      `tools/phone-day.sh <serial> cleanup`. If 1.8.3 goes live and updates the Play copy mid-run, it says so: run again. The 18 m step may fail (the blink above): note how long the arrow was away. It
+      shows whether the blink happens on a real phone; the fake GPS speaks once a second, so it says nothing about real GPS timing.
+   4. **"Calibrating" in the UK:** first open "SajdaTime (test)" until it shows the real town (the field is judged against the
+      saved place). Then Qibla open, `adb -s <serial> logcat -c`, 2 minutes flat, turned slowly once round, then left still, and
+      `adb -s <serial> logcat -d -s SajdaCompass` (`-d` ends by itself). Again away from the Mac and metal. Wanted: no notice, or
+      the log line naming the check that raised it. Both are results; no notice on the screen counts, an empty log alone does not.
+   5. **Normal Qibla:** on the same spot, Ali turns to face the arrow: it stays steady, buzzes once facing, and after closing and
+      opening Qibla points the same way within about 5°. Compare with the bearing worked out for the phone's place.
+   6. **Times:** today's six times in the test copy against Aladhan for the same place, method and madhab: within 2 minutes.
+   7. **One alert on time:** in the test copy turn on the next prayer's alert and allow notifications when it asks; lock the phone.
+      Pass: `adb -s <serial> shell dumpsys alarm | grep -A3 sajdatime.app.sideload` shows it beforehand, and the notification comes
+      within a minute of the prayer.
+   8. **End:** uninstall `com.sajdatime.app.sideload` if step 1's list did not have it. Read the package list again: the Play
+      copy's line as in step 1. Record every run here, failures too; no place, bearing or picture of Ali's home in this public repo.
+   Tried 2 Jan 2027: the script on an emulator, and its failures with a pretend `adb` (results in the script's commit message).
+   Never on a real phone.
 2. Talk with Ali about going live. Then Ali's Merge, `release-1.9.0.sh` from the merged commit, and Ali's Submit, only after
    1.8.3 is live.
 
