@@ -7029,8 +7029,8 @@ was checked in the code, fixed with its test, and reviewed by Opus:
 3. No real phone until Ali says they are connected. No merge, no submit.
 
 **The blink near Makkah: fixed 2 Jan 2027, to be dropped if it does not hold. Accuracy wins over steadiness** (Ali: "I want blink fix because
-I want it more stable but accuracy should win"; rule in §5.47). Two commits: `5b1cc66`, a first version that waited for a second reading before
-it believed a move, and the commit after `8ddc104`, which replaced that. To take the fix out, revert both and `547e3e9`. `claude/makkah-steady-arrow` keeps the first version, no PR. GPS claims of about 17 to 18 m at Ajyad, one a second: the arrow went for half a second to
+I want it more stable but accuracy should win"; rule in §5.47). Three commits: `5b1cc66`, a first version that waited for a second reading before
+it believed a move; `792a333`, which replaced that; and the one after it, from two reviews of `792a333` (the other session's Fable: safe to keep). To take the fix out, revert all three and `547e3e9`. `claude/makkah-steady-arrow` keeps the first version, no PR. GPS claims of about 17 to 18 m at Ajyad, one a second: the arrow went for half a second to
 some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs with the Mac busy, 0 of 10 quiet).
 - **Cause:** every renewal had to promise its whole 3 s lead again. An 18 m claim counts 36 m plus 6 m against a limit of 42.5 m, so a
   reading over 0.25 s old was refused while the one in hand ran out. The GPS was stopped after every answer and had to start again,
@@ -7044,16 +7044,17 @@ some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs
 - **A move while an arrow shows near Makkah** (`QiblaRules.arrowAfter`): the first newer GPS reading that disagrees (`movedAway`) takes the arrow away at
   once, whatever came before. That reading does not itself start the next arrow (the floor is its time plus 1 ms): Android's cache used to hand it straight
   back, and the arrow pointed from a stray. Every delivered reading is looked at, in order, and none is lost (`nextWithin`). With the GPS switched
-  off the movement check through the network runs, as before the fix.
+  off, or refused by the phone (the listening then ends, no test for that), the movement check through the network runs, as before the fix.
 - **The price:** a stray reading takes the arrow away for about 1.4 s. That blink is the safe side and stays: only holding an arrow past a disagreeing
   reading could cure it.
-- **How the next arrow starts:** back at the old place one newer reading is enough; at a new place two that agree. Exceptions, where
-  one reading from anywhere may do (as before): network location off, a newer reading already in Android's cache, a retry after a failed search. So two
-  strays in a row can still point from the second one, until the next true reading.
+- **How the next arrow starts:** back at the last trusted place one newer GPS reading is enough; anywhere else two that agree. That now holds
+  for every single GPS reading too (`QiblaRules.judged`: Android's memory, or the one answer with network location off): without the last place to agree with it only speaks. Since the GPS is listened to for the
+  whole visit, Android's memory always held a reading about a second old, and one stray there could start an arrow after a failed search, more easily than in 1.8.3.
+  Left as it was: after 20 s without two that agree, the best single reading may still point. "At the Haram" one reading may still say: no arrow comes of it.
 - **Stricter, not taken: always two agreeing readings.** Fable's model preferred it, Opus's did not: up to 30% strays it is no more accurate and is without an arrow about twice as
   long. It wins when about half the readings are strays or true and reflected ones alternate (this fix: wrong half the time, as
-  the old code was on average, though that could also settle on the true place). **If the recordings from the phones show alternation, go stricter.** Clearing `qiblaAnchor` is not enough for
-  that: the cached reading and the single GPS request must stop starting an arrow alone too.
+  the old code was on average, though that could also settle on the true place). **If the recordings from the phones show alternation, go stricter.** Clearing `qiblaAnchor` at the drop would do it. A narrower way: two
+  agreeing readings only after a second drop within about 10 s.
 - **In the models** (assumed stray rates, one reading a second, not real GPS) this fix had less wrong arrow time than the old code wherever readings strayed at random, and the same or less in a taxi. Claims of 10 m, 5% strays: 0 s wrong against 12 in 4 minutes (Opus).
 - **Rejected:** keeping an arrow with claims of 19 to 21 m (fewest blinks, but it softens "about 18 m points, rougher gets the
   notice"); waiting for a second reading before believing a move (steadier, but the old arrow stayed up to 2 s, and with alternating readings without end);
@@ -7062,8 +7063,14 @@ some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs
   without. Nowhere else. It stops with another tab, the home screen or a dark screen, and at the Haram (movement checks there as before).
   `docs/privacy.html` says so in the same commit.
 - **iPhone:** the rules carry over (plain Kotlin); the listener is Android only, and an iPhone's location updates are continuous anyway.
+- **Price of that, with network location off** (1.8.3 pointed from one GPS answer): one reading and then silence gives no arrow close in; claims that swing between good and too
+  rough may give none at a first opening; steady readings take a second or two longer.
+- **Deliberate (Fable agreed):** while GPS readings keep an arrow, a Wi-Fi reading over 2 km away no longer takes it away: no search runs then, and the GPS confirms the place each second.
+- **Costs of accuracy first:** beyond about 1.7 km a 150 m stray still takes the arrow away for 1.2 to 1.4 s, though it would turn it by under 5 degrees.
+- **Open, for the phone day:** the GPS is asked for once a second, and Android leaves out a reading that comes sooner (seen on the emulator: one 0.4 s after the last
+  never came; asked for without the second, it did). If a phone's GPS speaks faster, a move is seen up to one reading later. Compare both on the phones before changing it.
 - **Privacy, the one data handling change in 1.9.0:** the precise position is read about once a second near Makkah while the Qibla screen is open, where
-  it was every few seconds. Checked against the code: GPS only, with precise location already allowed, inside the 46 km ring only, screen in front only; kept in memory,
+  it was every few seconds. Checked against the code: GPS only, with precise location already allowed, inside the 46 km ring only, screen in front only, every 2 s at the Haram as before (the page says so); kept in memory,
   never saved or sent. No new permission: both manifests are as in 1.8.3. The page's date and `UsageCountsTest` move together
   (`set-release-date.sh`); `5b1cc66` was pushed without the test's half and failed the gate. **Run the whole gate on a fresh copy of what is pushed before calling a commit ready.**
 - **Not fixed, known:** with the position itself wandering as much as it claims, 18 m still blinks now and then, and strays blink (above), so say "fewer", not "never". Steady 18 m readings over 0.25 s late never start an arrow. A reading whose
@@ -7077,9 +7084,12 @@ some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs
 | `nearMakkahTheFirstReadingFromElsewhereEndsTheOldArrow` (new) | 3 rounds: a stray, arrow gone in 0.2 s or less and the right one back at 1.2 to 1.4 s, never one from the stray's place; a move, gone in 0.2 to 0.4 s; one reading then silence, 0.1 s; GPS switched off and a move, 1.4 s. Fails without the plus 1 ms, and without the GPS switched off rule |
 | The same test's first form | proved nothing about strays: Android leaves out a reading that comes under about a second after the last, so the stray was never handed over. "A stray, arrow stays" for the first version rested on that |
 | `ajyadReadingsAtUnevenTimesKeepTheArrow` (new; gaps of 0.4 to 2.5 s, 10 and 15 m; Android leaves out the ones under a second) | 0 reads without the arrow |
-| Rule broken on purpose | both halves of `arrowAfter` and the old lossy wait, each caught by a unit test. `near_makkah_no_arrow_outlives_a_reading_that_disagrees` is a model of the rule over 400 made up sequences, not the loop |
+| Rule broken on purpose | both halves of `arrowAfter` and the old lossy wait, each caught by a unit test; so is a lone reading allowed to start an arrow |
+| `near_makkah_no_arrow_outlives_a_reading_that_disagrees` (new; a model in 50 ms steps with the real start rules, not the loop) | 60 made up walks, rides and strays (15%): no arrow beside a newer reading that disagrees, none from the reading that ended the last one; over 5° wrong in 0 of 38,294 steps, the way before, as modelled, 723 of 46,911. It has an arrow for less of the time: that is the price |
 | Long busy runs, first tries | do not count: load 52, old and new both failed on "the screen stopped answering" |
 | First version at 18 m beside the old code, the release gate as load | old: arrow lost in 11 of 20 tries; first version 0 of 20 |
+| `792a333` at 18 m beside the old code, the gate as load; stopped there, the code changed | old: lost in 15 of 24 tries; new 0 of 24 |
+| Gate on a fresh copy of `792a333`, here and in the other session | app 452, core 331 (1 skipped), wear 30, 0 failed; both bundles build. A second run here ended without a result: the Mac's Java 21.0.0 itself crashed during lint (`hs_err` report), not a failed test. Run the gate again if that happens |
 | This version: 36 tries at 18 m, gate, full suite, motion check twice | still to run when this was committed |
 
 **Not proved:** the watch checks ran on emulators, whose magnet always reports high accuracy; a real magnet whose first reading is poor

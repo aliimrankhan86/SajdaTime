@@ -397,7 +397,8 @@ class LocationRepository(private val context: Context) {
     /**
      * The GPS's own readings, at most one a second (Android leaves out any that come sooner after the last), for as long as this is collected (2 Jan 2027): near Makkah, while the Qibla screen
      * is open, so a showing arrow is renewed without starting the GPS anew each time (QiblaRules.carried). The listener goes
-     * when the collector is cancelled. Never ends by itself and never fails: without precise permission it just stays silent.
+     * when the collector is cancelled. Never fails: where the GPS cannot be listened to (no precise permission, no GPS, refused by
+     * the phone) it ends at once, and the caller goes back to its own checks.
      */
     @SuppressLint("MissingPermission")
     fun qiblaGpsReadings(): Flow<QiblaFix> = callbackFlow {
@@ -413,11 +414,14 @@ class LocationRepository(private val context: Context) {
             override fun onProviderEnabled(p: String) = Unit
             override fun onProviderDisabled(p: String) = Unit
         }
-        if (manager != null && hasPrecisePermission() && LocationManager.GPS_PROVIDER in manager.allProviders) {
+        if (manager == null || !hasPrecisePermission() || LocationManager.GPS_PROVIDER !in manager.allProviders) {
+            close()
+        } else {
             try {
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, context.mainLooper)
             } catch (_: RuntimeException) {
-                // Silent: the search goes on as without it. Wider than the SecurityException caught elsewhere here: those ask only
+                close()
+                // Wider than the SecurityException caught elsewhere here: those ask only
                 // a provider that is enabled at that moment, this one may ask for a GPS that is switched off.
             }
         }

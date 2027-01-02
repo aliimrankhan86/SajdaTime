@@ -883,9 +883,9 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     gpsListening?.cancel()
                     gpsListening = null
                 }
-                if (heldVerdict == QiblaGuidance.Verdict.SHOW && gpsListening != null && locationRepository.gpsIsOn()) {
+                if (heldVerdict == QiblaGuidance.Verdict.SHOW && gpsListening?.isActive == true && locationRepository.gpsIsOn()) {
                     // An arrow near Makkah: each GPS reading may keep it, or takes it away at once (QiblaRules.arrowAfter). With none left to
-                    // keep it, it ends by its age, and the search below starts at once. With the GPS switched off the checks further down look
+                    // keep it, it ends by its age, and the search below starts at once. With the GPS switched off, or not to be listened to, the checks further down look
                     // at the network instead, as before: nothing would come here, and a real move would go unseen.
                     val showing = held
                     // select, not withTimeoutOrNull around receive: that one can lose a reading that comes as the time runs out.
@@ -998,7 +998,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 // Always a pause before the next pass, so this loop can never spin on the main thread (review, 30 Dec 2026). With
                 // the GPS listened to near Makkah it is short: the next reading has to find an arrow to keep.
-                kotlinx.coroutines.delay(if (!good) QIBLA_RETRY_MS else if (gpsListening != null) QIBLA_LISTEN_MS else QIBLA_CHECK_MS)
+                kotlinx.coroutines.delay(if (!good) QIBLA_RETRY_MS else if (gpsListening?.isActive == true) QIBLA_LISTEN_MS else QIBLA_CHECK_MS)
             }
         }
     }

@@ -285,9 +285,19 @@ internal object QiblaRules {
         if (it.accuracyM < APPROXIMATE_M && approximateCannotPoint(it.coordinates)) it.copy(accuracyM = APPROXIMATE_M) else it
     }
 
-    /** How a reading counts, by the [provider] Android names: only "gps" may lean on the [anchor] or point near Makkah. */
-    fun judged(fix: QiblaFix, provider: String?, anchor: QiblaFix?): QiblaFix =
-        if (provider == "gps") confirm(fix, anchor) else notGps(fix) // "gps" is LocationManager.GPS_PROVIDER
+    /**
+     * How one reading by itself counts (from Android's memory, or the answer to a single request), by the [provider] Android names:
+     * only "gps" may lean on the [anchor] or point near Makkah. And there only where the anchor agrees with it (2 Jan 2027, "accuracy
+     * should win"): otherwise it speaks, as [notGps], and the arrow waits for two GPS readings that agree ([Settler]), a second or
+     * two. Since the GPS is listened to for the whole visit, Android's memory always holds a fresh reading, and one stray in it
+     * started an arrow by itself after a search that had failed. "At the Haram" it may still say by itself: no arrow comes of that.
+     */
+    fun judged(fix: QiblaFix, provider: String?, anchor: QiblaFix?): QiblaFix = when {
+        provider != "gps" -> notGps(fix) // "gps" is LocationManager.GPS_PROVIDER
+        !approximateCannotPoint(fix.coordinates) || (anchor != null && agree(anchor, fix)) -> confirm(fix, anchor)
+        lone(fix).let { QiblaGuidance.verdict(it.coordinates, it.accuracyM, it.precise, it.precise) } == QiblaGuidance.Verdict.AT_HARAM -> lone(fix)
+        else -> notGps(fix)
+    }
 
     /** After the waits, the reading to use: one that [passes] first (never discard a good one), else the most accurate. */
     fun pick(candidates: List<QiblaFix>, passes: (QiblaFix) -> Boolean): QiblaFix? =

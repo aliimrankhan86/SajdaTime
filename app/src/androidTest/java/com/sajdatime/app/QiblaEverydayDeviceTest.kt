@@ -159,7 +159,7 @@ class QiblaEverydayDeviceTest {
                 // No network accuracy given: no network reading, so a request for one waits.
                 if (!net.isNaN()) DeviceSupport.shell("cmd location providers set-test-provider-location network --location ${networkHere.latitude},${networkHere.longitude} --accuracy $net")
                 // Fused follows [at], not networkAt, so on a real phone the ride test's old hotel comes from network alone.
-                if (realPhone || feedsFused) {
+                if ((realPhone || feedsFused) && !(gps.isNaN() && net.isNaN())) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${listOf(gps, net).filterNot { it.isNaN() }.min()}")
                 }
                 Thread.sleep(pausesMs[pause++ % pausesMs.size])
