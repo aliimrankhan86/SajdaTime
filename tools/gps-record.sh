@@ -2,7 +2,7 @@
 # Records how a real phone's GPS speaks, with the sideload test copy's recorder screen (HANDOVER section 11, 2 Jan 2027).
 #   tools/gps-record.sh <serial> start [fast]  opens the recorder, a new recording; fast: every reading the GPS has, not one a second
 #   tools/gps-record.sh <serial> save <name>   fetches it, also after a walk without the cable, and closes the recorder
-# No position in it: times, claimed accuracy, speed, metres from the first reading. Saved in build/ (never in git).
+# No position in it: times, claimed accuracy, speed, metres from the first reading. Saved in ~/Developer/sajda-gps (outside the repo, never in git); delete it once they are replayed.
 # Only the .sideload test copy is opened or closed; nothing is installed.
 set -u
 STEP=false # true: each line also holds the metres from the reading before. Ali has not answered yet, so off
@@ -24,10 +24,10 @@ case "${2:-}" in
     ID="$(date +%H%M%S)"; echo "$ID" > "$KEEP"
     open --es new "$ID" --ez step $STEP --el every "$([ "${3:-}" = fast ] && echo 0 || echo 1000)"
     echo "Waiting for the first reading. Phone unlocked, Location on, near a window or outdoors."
-    for i in $(seq 1 60); do log | grep -q " id=$ID n=3 " && { log | grep " id=$ID n=3 " | sed 's/.*id=/id=/'; echo "RECORDING. The screen counts the readings; keep it open. The cable may come out."; exit 0; }; sleep 3; done
-    stop "three minutes without readings. Look at the phone's screen: it says why, or go nearer the sky and start again." ;;
+    for i in $(seq 1 60); do log | grep -q " id=$ID n=3 " && { log | grep " id=$ID n=3 " | sed 's/.*id=/id=/'; echo "RECORDING. The screen counts the readings; keep it open: no locking, no other app. The cable may come out."; exit 0; }; sleep 3; done
+    stop "three minutes without readings. Look at the phone's screen: it says why, or go nearer the sky. Delete $PWD/$KEEP and start again." ;;
   save)
-    F="$PWD/build/gps-$S-${3:?a name, such as window}.txt"; [ -e "$F" ] && stop "$F is there already, take another name."
+    OUT="$HOME/Developer/sajda-gps"; mkdir -p "$OUT"; F="$OUT/gps-$S-${3:?a name, such as window}.txt"; [ -e "$F" ] && stop "$F is there already, take another name."
     [ -f "$KEEP" ] || stop "no recording was started on this phone."
     ID="$(cat "$KEEP")"; a logcat -c || stop "the log could not be cleared, so old lines could pass for new."
     open --ez again true

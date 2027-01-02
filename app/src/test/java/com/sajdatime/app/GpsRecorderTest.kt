@@ -93,7 +93,7 @@ class GpsRecorderTest {
                     // A newer reading that agrees again answers the doubt: that one was a stray, and nothing was kept too long.
                     if (QiblaRules.movedAway(showing, raw)) { if (disagreedAt < 0) disagreedAt = now } else if (raw.atElapsedMs > showing.atElapsedMs) disagreedAt = -1L
                 }
-                if (fix && showing != null) {
+                if (fix && showing != null && QiblaRules.closeIn(showing.coordinates)) { // further out, on a drive, 1.9.0 does as 1.8.3
                     held = QiblaRules.arrowAfter(showing, raw, now)
                     if (held == null) { floor = raw.atElapsedMs + 1; byReading = true; settler = null } else if (held !== showing) anchor = held
                 } else {
