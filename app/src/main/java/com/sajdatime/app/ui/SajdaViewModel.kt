@@ -270,7 +270,7 @@ internal suspend fun <T : Any> nextWithin(from: kotlinx.coroutines.channels.Rece
         onTimeout(ms) { null }
     }
 
-/** While an arrow shows near Makkah: how long one pass waits for the next GPS reading before looking at the arrow's age (2 Jan 2027). */
+/** While an arrow shows close to the Kaaba: how long one pass waits for the next GPS reading before looking at the arrow's age (2 Jan 2027). */
 private const val QIBLA_LISTEN_MS = 250L
 
 /** After a search that found nothing good enough, the next try starts this much later, quietly. */
@@ -827,7 +827,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
      * without waiting, messages only when it is really hard; design by Fable):
      * - The reading from before (kept in memory) and what the phone already knows point at once when, with their age,
      *   they are still good enough. In everyday use that is the case: nothing to wait for, nothing to read.
-     * - Near Makkah the GPS is listened to while the screen is open, and each reading may keep the arrow or show a move
+     * - Close to the Kaaba (QiblaRules.closeIn) the GPS is listened to while the screen is open, and each reading may keep the arrow or show a move
      *   (QiblaRules.arrowAfter, 2 Jan 2027). Elsewhere a new reading is taken only when the one in hand would stop
      *   being good enough within its lead (QiblaRules.leadMs), so the hand does not drop out on the way,
      *   and never again far away until it has aged past use. The screen points from a reading only if it holds that long
@@ -866,7 +866,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
             var movedAt = 0L
             var movedFrom: com.sajdatime.app.data.QiblaFix? = null
             var movedTo: com.sajdatime.app.data.QiblaFix? = null
-            // Near Makkah the GPS is listened to for as long as the screen is open (2 Jan 2027). A child of this job, so it ends with
+            // Close to the Kaaba (QiblaRules.closeIn) the GPS is listened to for as long as the screen is open (2 Jan 2027). A child of this job, so it ends with
             // it: screen closed, app in the background, phone screen off.
             // Every reading is looked at, in order: with only the newest kept, one that disagreed could be overwritten unseen.
             val gpsReadings = kotlinx.coroutines.channels.Channel<com.sajdatime.app.data.QiblaFix>(64, kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
@@ -884,7 +884,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     gpsListening = null
                 }
                 if (heldVerdict == QiblaGuidance.Verdict.SHOW && gpsListening?.isActive == true && locationRepository.gpsIsOn()) {
-                    // An arrow near Makkah: each GPS reading may keep it, or takes it away at once (QiblaRules.arrowAfter). With none left to
+                    // An arrow close to the Kaaba: each GPS reading may keep it, or takes it away at once (QiblaRules.arrowAfter). With none left to
                     // keep it, it ends by its age, and the search below starts at once. With the GPS switched off, or not to be listened to, the checks further down look
                     // at the network instead, as before: nothing would come here, and a real move would go unseen.
                     val showing = held
@@ -892,8 +892,8 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     val here = nextWithin(gpsReadings, QIBLA_LISTEN_MS) ?: continue
                     val kept = com.sajdatime.app.ui.qibla.QiblaRules.arrowAfter(showing, here, android.os.SystemClock.elapsedRealtime())
                     if (kept == null) {
-                        // Newer than this one: the reading that took the arrow away may be a stray, so it does not itself start the next one. With
-                        // the old floor (its own time) Android's cache handed it straight back, and the arrow pointed from the stray.
+                        // Newer than this one, wherever it lies: the reading that took the arrow away may be a stray, so it does not itself
+                        // start the next one. With its own time as the floor Android's memory handed it straight back.
                         movedAt = here.atElapsedMs + 1
                         movedFrom = showing
                         movedTo = here
@@ -914,7 +914,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     // once, and the search below ignores what the phone knew before that reading.
                     val h = held
                     if (com.sajdatime.app.ui.qibla.QiblaRules.checksMovement(h.coordinates)) {
-                        // At the Haram every 2 s (elsewhere near Makkah every GPS reading is looked at, above), where 5 s in a car is 100 m and up to 5° by the Haram; every 5 s further out.
+                        // Near Makkah every 2 s (close to the Kaaba with an arrow every GPS reading is looked at, above), where 5 s in a car is 100 m and up to 5° by the Haram; every 5 s further out.
                         val near = com.sajdatime.app.ui.qibla.QiblaRules.approximateCannotPoint(h.coordinates)
                         if (now - lastMoveCheck >= if (near) QIBLA_MOVE_CHECK_NEAR_MS else QIBLA_MOVE_CHECK_MS) {
                             lastMoveCheck = now
@@ -997,7 +997,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 // Always a pause before the next pass, so this loop can never spin on the main thread (review, 30 Dec 2026). With
-                // the GPS listened to near Makkah it is short: the next reading has to find an arrow to keep.
+                // the GPS listened to close to the Kaaba it is short: the next reading has to find an arrow to keep.
                 kotlinx.coroutines.delay(if (!good) QIBLA_RETRY_MS else if (gpsListening?.isActive == true) QIBLA_LISTEN_MS else QIBLA_CHECK_MS)
             }
         }

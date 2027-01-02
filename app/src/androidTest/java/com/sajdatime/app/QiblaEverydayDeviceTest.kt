@@ -622,6 +622,47 @@ class QiblaEverydayDeviceTest {
         }
     }
 
+    /**
+     * In a car near Makkah, a reading a second, two in a row lie further apart than they claim. An arrow all the same, as in 1.8.3 (a
+     * first form of the rules of 2 Jan 2027 left it for a tenth of the time), none wrong: among the hotels at 40 km/h, out across
+     * the 3 km line where those rules end (QiblaRules.closeIn), and on the motorway at 100 km/h, 20 km out.
+     */
+    @Test
+    fun inACarNearMakkahTheArrowStaysAndIsRight() {
+        fieldSetFor("makkah")
+        fun south(km: Double) = Coordinates(QiblaEngine.KAABA.latitude - km / 111.195, QiblaEngine.KAABA.longitude)
+        for ((where, start, speed) in listOf(
+            Triple("among the hotels, 40 km/h", ajyad, 11.0),
+            Triple("out across the 3 km line, 40 km/h", south(2.85), 11.0),
+            Triple("20 km out, 100 km/h", south(20.0), 28.0),
+        )) {
+            feed(start, 4.0, Double.NaN)
+            launchAt(start)
+            tap(R.string.nav_qibla)
+            waitUntil("an arrow before driving off, $where", 15_000) { arrowAlong(look(SystemClock.elapsedRealtime())) != null }
+            val t0 = SystemClock.elapsedRealtime()
+            // East as well as away, so that an old arrow would show as a wrong one.
+            fun now(): Coordinates = (speed * (SystemClock.elapsedRealtime() - t0) / 1000.0 * 0.7071).let {
+                Coordinates(start.latitude - it / 111_195.0, start.longitude + it / 103_600.0)
+            }
+            var reads = 0
+            var arrows = 0
+            var worst = 0
+            while (SystemClock.elapsedRealtime() - t0 < 30_000) {
+                val at = now()
+                here = doubleArrayOf(at.latitude, at.longitude, 4.0, Double.NaN)
+                reads++
+                arrowAlong(look(SystemClock.elapsedRealtime()))?.let { arrows++; worst = maxOf(worst, apart(it, bearingFrom(now()))) }
+                Thread.sleep(100)
+            }
+            report("In a car, $where, 30 s: an arrow in $arrows of $reads reads, at most $worst degrees off")
+            assertTrue("$where: an arrow in only $arrows of $reads reads", arrows >= reads * 9 / 10)
+            assertTrue("$where: an arrow $worst degrees off", worst <= 6) // 5 by the rule, and a degree for reading the dial
+            tap(R.string.nav_times)
+            scenario.close()
+        }
+    }
+
     /** This app's own GPS requests as Android lists them, the ones Android calls inactive (app in the background) included. */
     private fun gpsRequests(): Int = DeviceSupport.shell("dumpsys location").lines()
         .dropWhile { it.trim() != "gps provider [mock]:" && it.trim() != "gps provider:" }.drop(1)

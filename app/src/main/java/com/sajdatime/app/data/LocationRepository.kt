@@ -395,7 +395,7 @@ class LocationRepository(private val context: Context) {
     }.getOrNull() == true
 
     /**
-     * The GPS's own readings, at most one a second (Android leaves out any that come sooner after the last), for as long as this is collected (2 Jan 2027): near Makkah, while the Qibla screen
+     * The GPS's own readings, at most one a second (Android leaves out any that come sooner after the last), for as long as this is collected (2 Jan 2027): close to the Kaaba, while the Qibla screen
      * is open, so a showing arrow is renewed without starting the GPS anew each time (QiblaRules.carried). The listener goes
      * when the collector is cancelled. Never fails: where the GPS cannot be listened to (no precise permission, no GPS, refused by
      * the phone) it ends at once, and the caller goes back to its own checks.

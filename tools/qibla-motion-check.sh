@@ -390,6 +390,7 @@ if "everyday" in PARTS:
         ("ajyadAWobblingClaimWithoutNetworkKeepsTheArrow", MAKKAH_FIELD, True),
         ("ajyadReadingsAtUnevenTimesKeepTheArrow", MAKKAH_FIELD, True),
         ("nearMakkahTheFirstReadingFromElsewhereEndsTheOldArrow", MAKKAH_FIELD, True),
+        ("inACarNearMakkahTheArrowStaysAndIsRight", MAKKAH_FIELD, True),
         ("theGpsIsListenedToOnlyWhileTheQiblaIsOpenNearMakkah", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)

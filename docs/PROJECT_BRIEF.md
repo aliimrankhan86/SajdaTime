@@ -17,7 +17,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   that kept running with the screen off; on newer watches (Wear OS 6) a dimmed screen could have kept an old arrow.
 - **Fixed 2 Jan 2027 (Ali: "more stable but accuracy should win"; dropped if it does not hold):** near Makkah, with GPS good to only
   about 17 to 18 m, the arrow could go away for a second or more and come back, never a wrong direction. Now the app listens to the
-  GPS steadily while the Qibla is open near Makkah (more battery there, nowhere else), so it blinks less, and the first reading that
+  GPS steadily while the Qibla is open within 3 km of the Kaaba (more battery there, nowhere else), so it blinks less, and the first reading that
   says you have moved takes the arrow away at once. A stray reading therefore still blinks it for about a second.
 - **Decided (Ali, 1 Jan 2027):** a rare old Wi-Fi reading from Jeddah can still point in Makkah, left as it is; late Asr inside the
   Arctic Circle is looked at after 1.9.0; the date line fix is not mentioned in What's new.
@@ -39,7 +39,7 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   walking checked by a script (`tools/qibla-motion-check.sh`): no false notice in 20 turns, the walk through Makkah 13 of 13;
   both new sounds played as alarms in full. Store text for six languages written and reviewed; version 1.8.3 (16).
 - **Fixed 30 Dec evening:** with the Qibla screen open, a sudden change of position (a car, the train) could leave the old arrow
-  pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds (near Makkah, since 1.9.0, every GPS reading) and drops the
+  pointing up to 79° wrong for nearly a minute. Now, within 300 km of the Kaaba, the app checks every few seconds (within 3 km of the Kaaba, since 1.9.0, every GPS reading) and drops the
   arrow at once if the phone has moved. Checked by script on the emulator (32 of 32), reviewed three times.
 - **S23 Ultra (30 Dec, hands off, test copy only, then removed):** away from metal the arrow showed 2.4 s after opening the
   Qibla tab, its bearing equal to an independent calculation (to 0.001°), the heading equal to the phone's compass; the
