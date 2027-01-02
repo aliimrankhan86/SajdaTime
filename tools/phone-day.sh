@@ -132,7 +132,7 @@ for m in ${CHECKS:-nearMakkahNetworkReadingsAloneSpeakButNeverPoint nearMakkahAf
          nearMakkahAClosedScreenDoesNotPointFromTheCachedReading nearMakkahANewStartDoesNotPointFromAReadingTakenBeforeIt \
          nearMakkahAReadingFromBeforeTheOpeningIsNotUsed madinahToMakkahShowsNoArrowUntilAFreshReading \
          ajyadSecondOpeningPointsWithinThreeSeconds nothingIsSaidInTheFirstThreeSeconds ajyadClaimsPointSteadilyOrGiveTheNotice \
-         ajyadAWobblingClaimWithoutNetworkKeepsTheArrow nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot}; do
+         ajyadAWobblingClaimWithoutNetworkKeepsTheArrow nearMakkahTheFirstReadingFromElsewhereEndsTheOldArrow}; do
   here || stop "the phone is not connected any more."
   n=$((n+1)); out="$(sh_ am instrument -w -r -e class $PKG.QiblaEverydayDeviceTest#$m -e realPhone true -e everydayField makkah $TESTS/androidx.test.runner.AndroidJUnitRunner)"
   grep "^everyday:" <<< "$out" | sed 's/^everyday:/     /'

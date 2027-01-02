@@ -53,6 +53,7 @@ import com.sajdatime.app.notify.Notifications
 import com.sajdatime.app.notify.PrayerAlarmScheduler
 import com.sajdatime.app.pdf.PrayerPdfExporter
 import com.sajdatime.app.widget.WidgetUpdater
+import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -260,6 +261,14 @@ enum class QiblaFixStatus { FINDING, HAVE, FAILED, NOT_ALLOWED }
 
 /** How often the Qibla screen checks whether its reading is still good enough by its age (movement: [QIBLA_MOVE_CHECK_MS]). */
 private const val QIBLA_CHECK_MS = 1_000L
+
+/** The next value of [from], or null after [ms]; a value is either returned or still in the channel, never lost (2 Jan 2027). */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+internal suspend fun <T : Any> nextWithin(from: kotlinx.coroutines.channels.ReceiveChannel<T>, ms: Long): T? =
+    kotlinx.coroutines.selects.select {
+        from.onReceive { it }
+        onTimeout(ms) { null }
+    }
 
 /** While an arrow shows near Makkah: how long one pass waits for the next GPS reading before looking at the arrow's age (2 Jan 2027). */
 private const val QIBLA_LISTEN_MS = 250L
@@ -819,7 +828,7 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
      * - The reading from before (kept in memory) and what the phone already knows point at once when, with their age,
      *   they are still good enough. In everyday use that is the case: nothing to wait for, nothing to read.
      * - Near Makkah the GPS is listened to while the screen is open, and each reading may keep the arrow or show a move
-     *   (QiblaRules.carried and MoveWatch, 2 Jan 2027). Elsewhere a new reading is taken only when the one in hand would stop
+     *   (QiblaRules.arrowAfter, 2 Jan 2027). Elsewhere a new reading is taken only when the one in hand would stop
      *   being good enough within its lead (QiblaRules.leadMs), so the hand does not drop out on the way,
      *   and never again far away until it has aged past use. The screen points from a reading only if it holds that long
      *   (QiblaRules.usable): a steady arrow or the notice, never a flash.
@@ -859,10 +868,10 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
             var movedTo: com.sajdatime.app.data.QiblaFix? = null
             // Near Makkah the GPS is listened to for as long as the screen is open (2 Jan 2027). A child of this job, so it ends with
             // it: screen closed, app in the background, phone screen off.
-            val gpsReadings = kotlinx.coroutines.channels.Channel<com.sajdatime.app.data.QiblaFix>(kotlinx.coroutines.channels.Channel.CONFLATED)
+            // Every reading is looked at, in order: with only the newest kept, one that disagreed could be overwritten unseen.
+            val gpsReadings = kotlinx.coroutines.channels.Channel<com.sajdatime.app.data.QiblaFix>(64, kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
             var gpsListening: Job? = null
             var lastReading: com.sajdatime.app.data.QiblaFix? = null
-            var moveWatch = com.sajdatime.app.ui.qibla.QiblaRules.MoveWatch()
             while (true) {
                 val now = android.os.SystemClock.elapsedRealtime()
                 val held = _state.value.qiblaFix
@@ -874,29 +883,29 @@ class SajdaViewModel(application: Application) : AndroidViewModel(application) {
                     gpsListening?.cancel()
                     gpsListening = null
                 }
-                if (heldVerdict == QiblaGuidance.Verdict.SHOW && gpsListening != null) {
-                    // An arrow near Makkah: each GPS reading may keep it (QiblaRules.carried) or show that the phone has moved. One
-                    // that may do neither is ignored; with none left to keep it, the arrow ends by its age, and the search below starts at once.
+                if (heldVerdict == QiblaGuidance.Verdict.SHOW && gpsListening != null && locationRepository.gpsIsOn()) {
+                    // An arrow near Makkah: each GPS reading may keep it, or takes it away at once (QiblaRules.arrowAfter). With none left to
+                    // keep it, it ends by its age, and the search below starts at once. With the GPS switched off the checks further down look
+                    // at the network instead, as before: nothing would come here, and a real move would go unseen.
                     val showing = held
-                    val here = kotlinx.coroutines.withTimeoutOrNull(QIBLA_LISTEN_MS) { gpsReadings.receive() }
-                    val t = android.os.SystemClock.elapsedRealtime()
-                    moveWatch.moved(showing, here, t)?.let { there ->
-                        movedAt = there.atElapsedMs
+                    // select, not withTimeoutOrNull around receive: that one can lose a reading that comes as the time runs out.
+                    val here = nextWithin(gpsReadings, QIBLA_LISTEN_MS) ?: continue
+                    val kept = com.sajdatime.app.ui.qibla.QiblaRules.arrowAfter(showing, here, android.os.SystemClock.elapsedRealtime())
+                    if (kept == null) {
+                        // Newer than this one: the reading that took the arrow away may be a stray, so it does not itself start the next one. With
+                        // the old floor (its own time) Android's cache handed it straight back, and the arrow pointed from the stray.
+                        movedAt = here.atElapsedMs + 1
                         movedFrom = showing
-                        movedTo = there
-                        lastReading = there
+                        movedTo = here
+                        lastReading = here
                         _state.update { it.copy(qiblaFix = null, qiblaFixStatus = QiblaFixStatus.FINDING) }
-                        continue
-                    }
-                    if (here == null || com.sajdatime.app.ui.qibla.QiblaRules.movedAway(showing, here)) continue
-                    com.sajdatime.app.ui.qibla.QiblaRules.carried(here, showing, t)?.let { kept ->
+                    } else if (kept !== showing) {
                         qiblaAnchor = kept
                         _state.update { it.copy(qiblaFix = kept) }
                         followCompassModel()
                     }
                     continue
                 }
-                moveWatch = com.sajdatime.app.ui.qibla.QiblaRules.MoveWatch()
                 val holds = held != null && com.sajdatime.app.ui.qibla.QiblaRules.holds(held, now)
                 if (holds) {
                     // Still look where the phone is, within QiblaRules.MOVE_CHECK_RADIUS_M of the Kaaba (30 Dec 2026): the ageing

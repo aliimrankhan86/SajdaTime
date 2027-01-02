@@ -78,6 +78,10 @@ class QiblaEverydayDeviceTest {
     /** When set, the GPS claims to give in turn, one a reading, in place of the fixed one. */
     @Volatile private var gpsClaims: List<Double>? = null
 
+    /** The pauses between readings, by turns. */
+    @Volatile private var pausesMs = listOf(1_000L)
+    private var pause = 0
+
     private val london = Coordinates(51.5074, -0.1278)
     private val madinah = Coordinates(24.4672, 39.6111)
     private val ajyad = Coordinates(21.4155, 39.8320) // the hotel point in QiblaRulesTest, about 970 m from the Kaaba
@@ -136,13 +140,16 @@ class QiblaEverydayDeviceTest {
         if (feeder != null) return
         feeder = thread(isDaemon = true) {
             var turn = 0
+            var given: List<Double>? = null
             while (feeding) {
                 if (paused) {
                     Thread.sleep(200)
                     continue
                 }
                 val (lat, lon, fixedGps, net) = here.toList()
-                val gps = gpsClaims?.let { it[turn++ % it.size] } ?: fixedGps
+                if (gpsClaims !== given) turn = 0 // each list from its start
+                given = gpsClaims
+                val gps = given?.let { it[turn++ % it.size] } ?: fixedGps
                 val networkHere = networkHere
                 // No GPS accuracy given: no GPS reading, as indoors.
                 if (!gps.isNaN()) {
@@ -155,7 +162,7 @@ class QiblaEverydayDeviceTest {
                 if (realPhone || feedsFused) {
                     DeviceSupport.shell("cmd location providers set-test-provider-location fused --location $lat,$lon --accuracy ${listOf(gps, net).filterNot { it.isNaN() }.min()}")
                 }
-                Thread.sleep(1_000)
+                Thread.sleep(pausesMs[pause++ % pausesMs.size])
             }
         }
         Thread.sleep(3_000) // Android has a last known position from both before the app asks
@@ -516,12 +523,35 @@ class QiblaEverydayDeviceTest {
     }
 
     /**
-     * A move near Makkah with the screen open (2 Jan 2027, QiblaRules.MoveWatch), three times each: one stray GPS reading leaves the
-     * arrow alone; a real move takes the old arrow away within two readings; one reading from elsewhere and then silence takes it
-     * away too, well before the old reading would age out (11 s at 10 m).
+     * A real GPS does not speak like a clock: pauses of 0.4 to 2.5 s between readings (2 Jan 2027). At 10 and 15 m the arrow must
+     * stay all the same. Not 18 m: 2.5 s without a reading, and how long handing it over takes, is more than 18 m can bridge (3.25 s).
      */
     @Test
-    fun nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot() {
+    fun ajyadReadingsAtUnevenTimesKeepTheArrow() {
+        fieldSetFor("makkah")
+        pausesMs = listOf(400L, 2_500L, 1_000L, 400L, 1_800L)
+        for (claim in listOf(10.0, 15.0)) {
+            feed(ajyad, claim, Double.NaN)
+            launchAt(ajyad)
+            val seen = openQiblaAndWatch(25_000)
+            val first = seen.indexOfFirst { arrowAlong(it) != null }
+            val without = if (first < 0) emptyList() else seen.drop(first).filter { arrowAlong(it) == null }
+            report("Ajyad, $claim m at uneven times, no network: arrow first at ${seen.getOrNull(first)?.atMs ?: "never"} ms, ${without.size} reads without it after that")
+            without.take(3).forEach { report("  without the arrow at ${it.atMs} ms, last GPS reading ${it.gpsAgeMs} ms old, the screen said ${it.texts}") }
+            assertTrue("$claim m: an arrow within 8 s", first >= 0 && seen[first].atMs <= 8_000)
+            assertEquals("$claim m: reads without the arrow after it showed (a flash)", 0, without.size)
+            tap(R.string.nav_times)
+            scenario.close()
+        }
+    }
+
+    /**
+     * A move near Makkah with the screen open (2 Jan 2027, QiblaRules.arrowAfter), three times each. Accuracy wins over
+     * steadiness (Ali): the first GPS reading from elsewhere takes the old arrow away, be it a stray, a real move, or one reading and then
+     * silence. After a stray the right arrow is back with the next readings, and no arrow ever points from the stray's place.
+     */
+    @Test
+    fun nearMakkahTheFirstReadingFromElsewhereEndsTheOldArrow() {
         fieldSetFor("makkah")
         val beyond = Coordinates(21.4100, 39.8840) // Aziziyah, 6 km from the Kaaba, as the script's move part
         feed(ajyad, 10.0, Double.NaN)
@@ -541,12 +571,22 @@ class QiblaEverydayDeviceTest {
         for (round in 1..3) {
             waitUntil("the arrow from Ajyad, round $round", 20_000) { oldArrow() }
             Thread.sleep(3_000)
-            gps(beyond) // once, between two readings from Ajyad
+            // On a second of its own, and quiet for a second after: Android leaves out a reading that comes less than about a
+            // second after the last, so one squeezed in between two others was never handed over and proved nothing (2 Jan 2027).
+            paused = true
+            Thread.sleep(1_500)
+            gps(beyond)
             val t0 = SystemClock.elapsedRealtime()
-            var missing = 0
+            val stray = goneAfter()
+            Thread.sleep(1_000)
+            paused = false
+            var fromTheStray = 0
+            var backMs = -1L
             while (SystemClock.elapsedRealtime() - t0 < 5_000) {
-                if (!oldArrow()) missing++
-                Thread.sleep(100)
+                val arrow = arrowAlong(look(SystemClock.elapsedRealtime()))
+                if (arrow != null && apart(arrow, bearingFrom(beyond)) <= 3) fromTheStray++
+                if (backMs < 0 && arrow != null && apart(arrow, old) <= 3) backMs = SystemClock.elapsedRealtime() - t0
+                Thread.sleep(50)
             }
             here = doubleArrayOf(beyond.latitude, beyond.longitude, 10.0, Double.NaN)
             val moved = goneAfter()
@@ -559,12 +599,26 @@ class QiblaEverydayDeviceTest {
             gps(beyond)
             val silent = goneAfter()
             paused = false
-            report("Move near Makkah, round $round: a stray reading, $missing reads without the arrow in 5 s; a real move, old arrow gone after $moved ms; " +
+            report("Move near Makkah, round $round: a stray reading, arrow gone after $stray ms and back at $backMs ms; a real move, old arrow gone after $moved ms; " +
                 "one reading and then silence, gone after $silent ms")
-            assertEquals("a stray reading took the arrow away", 0, missing)
-            assertTrue("a real move: $moved ms", moved <= 3_500)
-            assertTrue("one reading and then silence: $silent ms", silent <= 3_000)
+            assertTrue("a stray reading: $stray ms", stray <= 1_000)
+            assertEquals("arrows pointing from the stray's place", 0, fromTheStray)
+            assertTrue("the right arrow back after the stray: $backMs ms", backMs in 0..4_000)
+            assertTrue("a real move: $moved ms", moved <= 2_200) // up to a second until the next reading
+            assertTrue("one reading and then silence: $silent ms", silent <= 1_000)
             here = doubleArrayOf(ajyad.latitude, ajyad.longitude, 10.0, Double.NaN)
+        }
+        // The GPS switched off with the arrow showing: the network still shows a real move.
+        waitUntil("the arrow from Ajyad, before the GPS goes off", 15_000) { oldArrow() }
+        Thread.sleep(3_000)
+        here = doubleArrayOf(beyond.latitude, beyond.longitude, Double.NaN, 20.0)
+        networkHere = beyond
+        DeviceSupport.shell("cmd location providers set-test-provider-enabled gps false")
+        try {
+            val gone = goneAfter()
+            report("GPS switched off and a move only the network sees: old arrow gone after $gone ms")
+        } finally {
+            DeviceSupport.shell("cmd location providers set-test-provider-enabled gps true")
         }
     }
 

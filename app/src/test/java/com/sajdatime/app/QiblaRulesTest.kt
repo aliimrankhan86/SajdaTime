@@ -627,32 +627,85 @@ class QiblaRulesTest {
     }
 
     @Test
-    fun one_stray_reading_does_not_move_the_phone_but_a_real_move_is_never_waited_for_long() {
+    fun one_reading_that_disagrees_takes_the_arrow_away_whatever_came_before() {
         val t = 1_000_000L
-        val showing = QiblaRules.lone(QiblaFix(ajyadHotel, 10.0, true, t))
-        fun gps(at: Coordinates, taken: Long) = QiblaFix(at, 10.0, true, taken)
-        fun watch(vararg passes: Pair<Long, QiblaFix?>) = QiblaRules.MoveWatch().let { w -> passes.map { (now, r) -> w.moved(showing, r, now) } }
-        val away = gps(clockTowersMove, t + 1_000L)
-        val away2 = gps(clockTowersMove, t + 2_000L)
-        val same2 = gps(ajyadHotel, t + 2_000L)
+        val showing = QiblaRules.lone(QiblaFix(ajyadHotel, 10.0, true, t)).copy(heldFromMs = t)
+        val away = QiblaFix(clockTowersMove, 10.0, true, t + 1_000L)
+        assertNull("the first one", QiblaRules.arrowAfter(showing, away, t + 1_100L))
+        val renewed = QiblaRules.arrowAfter(showing, QiblaFix(ajyadHotel, 10.0, true, t + 1_000L), t + 1_100L)!!
+        assertEquals("one that agrees renews it", t + 1_000L, renewed.atElapsedMs)
+        assertNull("and the next one that does not ends it", QiblaRules.arrowAfter(renewed, away.copy(atElapsedMs = t + 2_000L), t + 2_100L))
+        assertEquals("a rough one that fits both places changes nothing", showing, QiblaRules.arrowAfter(showing, QiblaFix(ajyadHotel, 400.0, true, t + 1_000L), t + 1_100L))
+        assertEquals("nor one from before", showing, QiblaRules.arrowAfter(showing, away.copy(atElapsedMs = t - 500L), t + 100L))
+    }
 
-        assertEquals("one stray reading, then a normal one: the arrow stays", listOf(null, null, null), watch(t + 1_100L to away, t + 2_100L to same2, t + 9_000L to null))
-        assertEquals("two in a row: moved", listOf(null, away2), watch(t + 1_100L to away, t + 2_100L to away2))
-        assertEquals("one, and no answer: moved after 1.5 s", listOf(null, null, away), watch(t + 1_100L to away, t + 2_550L to null, t + 2_600L to null))
-        val late = gps(clockTowersMove, t + 2_500L)
-        assertEquals("the first reading after a silence over 2 s is enough", listOf(late), watch(t + 2_600L to late))
-        val after = gps(clockTowersMove, t + 3_500L)
-        assertEquals("not silent: one agreed 1.5 s before", listOf(null, null), watch(t + 2_100L to same2, t + 3_600L to after))
-        assertEquals("the reading in hand again, or an older one, says nothing", listOf(null, null), watch(t + 100L to showing, t + 100L to gps(clockTowersMove, t - 500L)))
-        // A rough reading, 400 m, fits both places: no answer, whenever it comes.
-        fun rough(taken: Long) = QiblaFix(ajyadHotel, 400.0, true, taken)
-        assertEquals("good away, rough, then nothing", listOf(null, null, away), watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 2_600L to null))
-        assertEquals("good away, then rough ones only", listOf(null, null, away), watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 3_100L to rough(t + 3_000L)))
-        assertEquals("good away, rough, good away", listOf(null, null, late), watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 2_550L to late))
-        assertEquals("good away, rough, good here: the arrow stays", listOf(null, null, null, null),
-            watch(t + 1_100L to away, t + 2_100L to rough(t + 2_000L), t + 2_550L to gps(ajyadHotel, t + 2_500L), t + 5_000L to null))
-        // Nor does the one in hand answer a doubt.
-        assertEquals(listOf(null, away), watch(t + 1_100L to away, t + 2_600L to showing))
+    /**
+     * Accuracy wins (Ali, 2 Jan 2027). A model of the rule, looked at as each reading comes, not the loop itself (the device tests do that), over 400 made up walks, rides, strays and silences near Makkah: readings 0.4 to 2.5 s apart,
+     * up to 0.9 s late, claims of 5 to 60 m. Whenever an arrow shows: its reading is within 5 degrees at its age now and could have
+     * started an arrow; no newer reading delivered by then disagrees with it. And compared with the way before (the reading in hand
+     * kept, one reading looked at every 2 s or more): whenever that one drops its arrow for a move, the new one has dropped too or
+     * already points from a newer reading.
+     */
+    @Test
+    fun near_makkah_no_arrow_outlives_a_reading_that_disagrees() {
+        val random = kotlin.random.Random(20270102)
+        var arrows = 0
+        var drops = 0
+        var oldDrops = 0
+        repeat(400) { run ->
+            val start = 1_000_000L
+            var x = 0.0
+            val speed = random.nextDouble(0.0, 34.0).takeIf { random.nextBoolean() } ?: 0.0
+            var at = start
+            var handedOver = start
+            val readings = List(40) {
+                val gap = random.nextLong(400, 2_500)
+                at += gap
+                x += speed * gap / 1000.0
+                val stray = if (random.nextInt(100) < 15) random.nextDouble(-200.0, 200.0) else 0.0
+                val place = Coordinates(ajyadHotel.latitude - (x + stray) / 111_320.0, ajyadHotel.longitude + random.nextDouble(-8.0, 8.0) / 103_600.0)
+                QiblaFix(place, random.nextDouble(5.0, if (random.nextBoolean()) 18.0 else 60.0), true, at) to
+                    maxOf(handedOver + 1, at + random.nextLong(20, 900)).also { handedOver = it } // late, but in order
+            }
+            var shown: QiblaFix? = null
+            var before: QiblaFix? = null
+            var looked = 0L
+            val delivered = mutableListOf<QiblaFix>()
+            for ((reading, now) in readings) {
+                delivered += reading
+                shown = shown?.takeIf { pointsOnScreen(it, now) }
+                val had = shown
+                if (had != null) {
+                    shown = QiblaRules.arrowAfter(had, reading, now)
+                    if (shown == null) {
+                        drops++
+                        assertTrue("run $run: only a reading that disagrees ends it", QiblaRules.movedAway(had, reading))
+                    }
+                } else if (QiblaRules.holds(QiblaRules.lone(reading), now)) {
+                    shown = QiblaRules.lone(reading).copy(heldFromMs = now)
+                }
+                // The way before, from the same arrow: the reading in hand stays, one look every 2 s.
+                before = before?.takeIf { pointsOnScreen(it, now) }
+                if (before == null) {
+                    before = shown
+                    looked = now
+                } else if (now - looked >= 2_000L) {
+                    looked = now
+                    if (QiblaRules.movedAway(before, reading)) {
+                        oldDrops++
+                        assertTrue("run $run: kept longer than before", shown == null || shown.atElapsedMs > before!!.atElapsedMs)
+                        before = null
+                    }
+                }
+                shown?.let { arrow ->
+                    arrows++
+                    assertTrue("run $run: past 5 degrees at its age", pointsOnScreen(arrow, now))
+                    assertTrue("run $run: too rough to start one", QiblaRules.holds(arrow, arrow.atElapsedMs))
+                    assertTrue("run $run: a newer reading disagrees", delivered.none { QiblaRules.movedAway(arrow, it) })
+                }
+            }
+        }
+        assertTrue("arrows $arrows, drops $drops, $oldDrops the old way: enough to mean something", arrows > 2_000 && drops > 200 && oldDrops > 100)
     }
 
     @Test

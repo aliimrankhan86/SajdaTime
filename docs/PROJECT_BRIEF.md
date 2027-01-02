@@ -15,10 +15,10 @@ The source of truth is `docs/HANDOVER.md` §11 (first block). This file is the s
   Results, failures included, in HANDOVER §11, first block.
 - **Reviewed again by Fable (Ali's wish):** no wrong arrow, time or missed alarm; small faults fixed, among them a watch compass
   that kept running with the screen off; on newer watches (Wear OS 6) a dimmed screen could have kept an old arrow.
-- **Fixed 2 Jan 2027 (Ali's choice, its own commit, dropped if not steady; also in 1.8.3):** near Makkah, with GPS good to only about 17 to 18 m, the arrow can go away for a second, or some
-  seconds without Wi-Fi, and come back. Never a wrong direction. Now the GPS is listened to all the time the Qibla screen is open near
-  Makkah (more battery there, nowhere else). Price: in a car close to the Kaaba the old arrow can stay up to about a second longer
-  in some cases, though it is wrong for less time overall. Results in HANDOVER §11.
+- **Fixed 2 Jan 2027 (Ali: "more stable but accuracy should win"; dropped if it does not hold):** near Makkah, with GPS good to only
+  about 17 to 18 m, the arrow could go away for a second or more and come back, never a wrong direction. Now the app listens to the
+  GPS steadily while the Qibla is open near Makkah (more battery there, nowhere else), so it blinks less, and the first reading that
+  says you have moved takes the arrow away at once. A stray reading therefore still blinks it for about a second.
 - **Decided (Ali, 1 Jan 2027):** a rare old Wi-Fi reading from Jeddah can still point in Makkah, left as it is; late Asr inside the
   Arctic Circle is looked at after 1.9.0; the date line fix is not mentioned in What's new.
 - **Order (Ali):** emulators, then Ali's phones, then a talk about going live. Never submit before 1.8.3 is live.

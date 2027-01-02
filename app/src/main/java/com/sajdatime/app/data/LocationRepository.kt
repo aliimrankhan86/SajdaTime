@@ -389,8 +389,13 @@ class LocationRepository(private val context: Context) {
         }
     }
 
+    /** Whether the phone's GPS is switched on at all. */
+    fun gpsIsOn(): Boolean = runCatching {
+        ContextCompat.getSystemService(context, LocationManager::class.java)?.isProviderEnabled(LocationManager.GPS_PROVIDER)
+    }.getOrNull() == true
+
     /**
-     * The GPS's own readings, one a second, for as long as this is collected (2 Jan 2027): near Makkah, while the Qibla screen
+     * The GPS's own readings, at most one a second (Android leaves out any that come sooner after the last), for as long as this is collected (2 Jan 2027): near Makkah, while the Qibla screen
      * is open, so a showing arrow is renewed without starting the GPS anew each time (QiblaRules.carried). The listener goes
      * when the collector is cancelled. Never ends by itself and never fails: without precise permission it just stays silent.
      */
@@ -411,8 +416,9 @@ class LocationRepository(private val context: Context) {
         if (manager != null && hasPrecisePermission() && LocationManager.GPS_PROVIDER in manager.allProviders) {
             try {
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, context.mainLooper)
-            } catch (_: SecurityException) {
-                // Silent: the search goes on as without it.
+            } catch (_: RuntimeException) {
+                // Silent: the search goes on as without it. Wider than the SecurityException caught elsewhere here: those ask only
+                // a provider that is enabled at that moment, this one may ask for a GPS that is switched off.
             }
         }
         awaitClose { manager?.removeUpdates(listener) }

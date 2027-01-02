@@ -2725,7 +2725,8 @@ Sunni or Shia, and the madhab).
   - Fix: while the reading in hand still points and it is within 300 km of the Kaaba (`QiblaRules.checksMovement`; beyond, the
     ageing outruns any ground vehicle within a minute and a few km move the arrow under 1°), the loop takes one NEW reading
     every 2 s near Makkah (since 2 Jan 2027 only at the Haram: with an arrow near Makkah every GPS reading is looked at,
-    `MoveWatch`, §11; `approximateCannotPoint`; the GPS with precise permission) or every 5 s further out (network)
+    `arrowAfter`, §11, and **near Makkah accuracy wins over steadiness** (Ali, 2 Jan 2027: "I want it more stable but accuracy should
+    win"): no arrow is held past a newer reading that disagrees with it, even if that blinks; `approximateCannotPoint`; the GPS with precise permission) or every 5 s further out (network)
     through `LocationRepository.qiblaCheck`, which listens until a reading newer than the one in hand comes (up to 4 s), so a
     cached copy is never taken for a new reading. `QiblaRules.movedAway`: a newer reading that does not agree with the one in
     hand aged to its own time, judged as a lone reading (twice its claim under 500 m, so one optimistic tower reading does
@@ -7018,30 +7019,18 @@ was checked in the code, fixed with its test, and reviewed by Opus:
 | `qibla-motion-check.sh`, 2 runs | 39 of 39, both, on the final app code. Before it, on the same app code with the Mac busier: one 39 of 39, one 38 of 39 (the 18 m blink, fixed after, below) |
 | Unit tests | app 442, core 331 (1 skipped), wear 30, 0 failed; lint 0 errors; both bundles build |
 
-**STOPPED HERE, 2 Jan 2027, night (usage limit). Pick up at step 1.** Ali, 2 Jan 2027: "I want blink fix because I want it more
-stable but accuracy should win"; and "Yes, record real GPS data from my phones tomorrow".
-- **The code on `claude/1-9-0` still has the FIRST version of the blink fix** (`5b1cc66`; the text below describes it), which waits for a second reading before it
-  believes a move. Not final: it must be reworked, or reverted (`5b1cc66` and `547e3e9` together, for the privacy date and its test).
-- **`claude/makkah-steady-arrow` (pushed, no PR)** is that first version with the review's findings repaired: the record, and the source for the parts to take over.
-- **Measured at 18 m, old code and first version side by side, release gate running:** old lost the arrow in 11 of 20 tries, new in 0 of 20.
-1. **Design check by Fable (asked, answer not yet in):** keep the steady GPS listening and `QiblaRules.carried`; drop `MoveWatch`. The first newer GPS
-   reading that disagrees (`movedAway`) takes the arrow away at once. Open point: that reading must not start the next arrow alone,
-   or a stray one points from the wrong place. Variants: it may; a newer reading is needed (floor `movedAt + 1`); two that agree are needed.
-2. **Build it as one new commit on `claude/1-9-0`**, taking from the parked branch: `nextWithin` and `NextWithinTest`, the wider catch in
-   `qiblaGpsReadings`, `ajyadReadingsAtUnevenTimesKeepTheArrow`, the feeder's turn reset. Change the move test: a stray reading now does
-   take the arrow away, for a moment. Add the property test over generated sequences: no arrow is kept past a disagreeing reading, and every
-   arrow shown passes 5° at its age. Rule for §5: near Makkah accuracy wins over steadiness (Ali).
-3. **Proof:** Opus review; unit gate on a fresh copy of what is pushed; 36 or more tries at 18 m with the gate as load, beside the old code; no network; GPS
-   off with tab, home and dark screen; device suite and motion check twice; `tools/phone-day.sh` once on the emulator (it has eleven checks now).
-   Then message the session "Release 1.9 work" with the commit and counts.
-4. **GPS recorder for the phone day,** on a side branch, never in 1.9.0: a log line per reading in the sideload test copy only (provider, age, gap, claim,
-   speed, metres from the first reading; no coordinates, nothing saved or sent, no new permission), a test that it cannot reach a release build, Opus review, rehearsal on the emulator
-   at 0.4, 1 and 2.5 s. Then the steps for Ali, useful indoors by a window too. The recordings are replayed through the old and new rules; the fix stays in 1.9.0 only
-   if it never drops later than the old one and blinks less.
-5. No real phone until Ali says they are connected. No merge, no submit.
+**WHERE THIS STANDS, 2 Jan 2027, night.** The accuracy first blink fix (below) is built and reviewed. Steps, in order:
+1. **Proof, still to run on the pushed commit:** unit gate on a fresh copy; 36 or more tries at 18 m with the gate as load, beside the code before the fix;
+   device suite and motion check twice; `tools/phone-day.sh` once on the emulator. Results go in the table below. Until then it does not count as checked.
+2. **GPS recorder for the phone day** (Ali: "Yes, record real GPS data from my phones tomorrow"), on a side branch, never in 1.9.0: a log line per reading in the
+   sideload test copy only (provider, age, gap, claim, speed, metres from the first reading; no coordinates, nothing saved or sent, no new permission),
+   a test that it cannot reach a release build, Opus review, rehearsal on the emulator at uneven times, steps for Ali that are useful by a window too.
+   The recordings are replayed through the code before the fix and the fix: **it stays in 1.9.0 only if it never drops an arrow later and blinks less.**
+3. No real phone until Ali says they are connected. No merge, no submit.
 
-**The blink near Makkah: fixed 2 Jan 2027 in its own commit, to be dropped if it does not hold** (Ali: "A", fix before the phones, a
-separate change, dropped if not steady). GPS claims of about 17 to 18 m at Ajyad, one a second: the arrow went for half a second to
+**The blink near Makkah: fixed 2 Jan 2027, to be dropped if it does not hold. Accuracy wins over steadiness** (Ali: "I want blink fix because
+I want it more stable but accuracy should win"; rule in §5.47). Two commits: `5b1cc66`, a first version that waited for a second reading before
+it believed a move, and the commit after `8ddc104`, which replaced that. To take the fix out, revert both and `547e3e9`. `claude/makkah-steady-arrow` keeps the first version, no PR. GPS claims of about 17 to 18 m at Ajyad, one a second: the arrow went for half a second to
 some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs with the Mac busy, 0 of 10 quiet).
 - **Cause:** every renewal had to promise its whole 3 s lead again. An 18 m claim counts 36 m plus 6 m against a limit of 42.5 m, so a
   reading over 0.25 s old was refused while the one in hand ran out. The GPS was stopped after every answer and had to start again,
@@ -7052,33 +7041,46 @@ some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs
   reading must be newer, agree, have been able to start an arrow itself when taken (19 m and rougher still gets the notice), count no
   worse than the one showing, and be within 5° at its age now. So an arrow never ends earlier for it and never starts by it.
   Holds, leads, margins, floors, cache and search are unchanged; so is everything outside the ring.
-- **A move while an arrow shows near Makkah** (`QiblaRules.MoveWatch`): every reading is now looked at, so one reflection off a tower
-  would have dropped the arrow more often, and started the next one from the wrong place. It takes two in a row; or one with no
-  answer for 1.5 s; or one after a GPS silence over 2 s. A rough reading that fits both places is no answer.
-- **The price, for Ali to accept:** driving within about 1 to 3 km of the Kaaba with the Qibla open, the old arrow can stay up to about
-  a second longer than before in some cases. Over all cases it is wrong for less time. Opus's model, mean seconds over 5° off in 50 s, old against new: a taxi
-  with steady claims 1.28 and 0.75; mixed claims 1.49 and 0.94; out of a tunnel 4.64 and 3.84. Worst single case: 16 m claims at 25 to
-  33 m/s with readings missing, 2.82 and 3.32, or 5.47 and 6.11. Standing still: never wrong in either.
+- **A move while an arrow shows near Makkah** (`QiblaRules.arrowAfter`): the first newer GPS reading that disagrees (`movedAway`) takes the arrow away at
+  once, whatever came before. That reading does not itself start the next arrow (the floor is its time plus 1 ms): Android's cache used to hand it straight
+  back, and the arrow pointed from a stray. Every delivered reading is looked at, in order, and none is lost (`nextWithin`). With the GPS switched
+  off the movement check through the network runs, as before the fix.
+- **The price:** a stray reading takes the arrow away for about 1.4 s. That blink is the safe side and stays: only holding an arrow past a disagreeing
+  reading could cure it.
+- **How the next arrow starts:** back at the old place one newer reading is enough; at a new place two that agree. Exceptions, where
+  one reading from anywhere may do (as before): network location off, a newer reading already in Android's cache, a retry after a failed search. So two
+  strays in a row can still point from the second one, until the next true reading.
+- **Stricter, not taken: always two agreeing readings.** Fable's model preferred it, Opus's did not: up to 30% strays it is no more accurate and is without an arrow about twice as
+  long. It wins when about half the readings are strays or true and reflected ones alternate (this fix: wrong half the time, as
+  the old code was on average, though that could also settle on the true place). **If the recordings from the phones show alternation, go stricter.** Clearing `qiblaAnchor` is not enough for
+  that: the cached reading and the single GPS request must stop starting an arrow alone too.
+- **In the models** (assumed stray rates, one reading a second, not real GPS) this fix had less wrong arrow time than the old code wherever readings strayed at random, and the same or less in a taxi. Claims of 10 m, 5% strays: 0 s wrong against 12 in 4 minutes (Opus).
 - **Rejected:** keeping an arrow with claims of 19 to 21 m (fewest blinks, but it softens "about 18 m points, rougher gets the
-  notice"); dropping the arrow on the first reading that disagrees (strays, above); listening only while an arrow shows (blinks again
-  when the GPS needs over 3 s to start); the patch of 1 Jan (judged in the search: a cached reading ended it with the GPS off).
+  notice"); waiting for a second reading before believing a move (steadier, but the old arrow stayed up to 2 s, and with alternating readings without end);
+  listening only while an arrow shows (blinks again when the GPS needs over 3 s to start); the patch of 1 Jan (judged in the search: a cached reading ended it with the GPS off).
 - **Battery:** the GPS runs all the time the Qibla is open near Makkah, where it ran about half of the time with an arrow and most of it
   without. Nowhere else. It stops with another tab, the home screen or a dark screen, and at the Haram (movement checks there as before).
   `docs/privacy.html` says so in the same commit.
 - **iPhone:** the rules carry over (plain Kotlin); the listener is Android only, and an iPhone's location updates are continuous anyway.
-- **Not fixed, known:** with the position itself wandering as much as it claims, 18 m still blinks now and then (model: 0.45 times a
-  minute, 4.9 before), so say "far fewer", not "never". Steady 18 m readings over 0.25 s late never start an arrow. A reading whose
-  last spare milliseconds fall between the screen's check and the search's still leaves the search waiting. With GPS switched off but
-  network location on, a move is seen only by the arrow's ageing. Real GPS timing among the towers is not known: every test feeds one reading a second.
+- **Privacy, the one data handling change in 1.9.0:** the precise position is read about once a second near Makkah while the Qibla screen is open, where
+  it was every few seconds. Checked against the code: GPS only, with precise location already allowed, inside the 46 km ring only, screen in front only; kept in memory,
+  never saved or sent. No new permission: both manifests are as in 1.8.3. The page's date and `UsageCountsTest` move together
+  (`set-release-date.sh`); `5b1cc66` was pushed without the test's half and failed the gate. **Run the whole gate on a fresh copy of what is pushed before calling a commit ready.**
+- **Not fixed, known:** with the position itself wandering as much as it claims, 18 m still blinks now and then, and strays blink (above), so say "fewer", not "never". Steady 18 m readings over 0.25 s late never start an arrow. A reading whose
+  last spare milliseconds fall between the screen's check and the search's still leaves the search waiting. At the Haram and beyond the
+  ring the old floor stays (no plus 1 ms): unchanged on purpose. Real GPS timing among the towers is not known.
 
 | Check of this change, emulator, 2 Jan 2027 | Result |
 |---|---|
 | `theGpsIsListenedToOnlyWhileTheQiblaIsOpenNearMakkah` (new; `dumpsys location`) | 3 rounds: one request with the arrow, two in a search, none on Times, at home, with the screen off, or closed in a search; London: none. First run failed on the test's own mistake (it read Android's history lines) |
 | `ajyadAWobblingClaimWithoutNetworkKeepsTheArrow` (new; 16/18/18/18, 17/18/18, 17/17/21 m, no network) | 0 reads without the arrow, 2 runs |
-| `nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot` (new) | 3 rounds: a stray reading, arrow stays; a move, old arrow gone in 1.9 to 2.2 s; one reading then silence, 1.9 to 2.1 s. The old code fails it: 6.5 s once |
-| Rule broken on purpose | 17 ways, all caught by `QiblaRulesTest` |
-| Long busy runs, first try | do not count: load 52, old and new both failed on "the screen stopped answering"; a second try with three emulators was stopped for the same reason |
-| 36 busy runs at 10, 15, 18 and 25 m, the old code beside the new, gate, full suite, motion check twice | running when this was committed: results in the next commit; until then this change does not count as checked |
+| `nearMakkahTheFirstReadingFromElsewhereEndsTheOldArrow` (new) | 3 rounds: a stray, arrow gone in 0.2 s or less and the right one back at 1.2 to 1.4 s, never one from the stray's place; a move, gone in 0.2 to 0.4 s; one reading then silence, 0.1 s; GPS switched off and a move, 1.4 s. Fails without the plus 1 ms, and without the GPS switched off rule |
+| The same test's first form | proved nothing about strays: Android leaves out a reading that comes under about a second after the last, so the stray was never handed over. "A stray, arrow stays" for the first version rested on that |
+| `ajyadReadingsAtUnevenTimesKeepTheArrow` (new; gaps of 0.4 to 2.5 s, 10 and 15 m; Android leaves out the ones under a second) | 0 reads without the arrow |
+| Rule broken on purpose | both halves of `arrowAfter` and the old lossy wait, each caught by a unit test. `near_makkah_no_arrow_outlives_a_reading_that_disagrees` is a model of the rule over 400 made up sequences, not the loop |
+| Long busy runs, first tries | do not count: load 52, old and new both failed on "the screen stopped answering" |
+| First version at 18 m beside the old code, the release gate as load | old: arrow lost in 11 of 20 tries; first version 0 of 20 |
+| This version: 36 tries at 18 m, gate, full suite, motion check twice | still to run when this was committed |
 
 **Not proved:** the watch checks ran on emulators, whose magnet always reports high accuracy; a real magnet whose first reading is poor
 can still show the figure of eight for a moment on waking. What the page does on a wrist drop has no automated test, only the waiting rule has.

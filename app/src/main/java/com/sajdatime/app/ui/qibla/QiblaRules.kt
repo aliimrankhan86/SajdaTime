@@ -83,41 +83,13 @@ internal object QiblaRules {
         !atHaram && (last?.coordinates ?: saved)?.let(::approximateCannotPoint) == true
 
     /**
-     * Whether the phone has moved, while an arrow shows near Makkah and the GPS is listened to (2 Jan 2027). One reading alone that
-     * disagrees can be a reflection off a tower, and dropping the arrow for it also let it start the next one, from the wrong
-     * place. So it takes a second in a row; but never long: with no answer to the first within [DOUBT_MS], or when the GPS had been
-     * silent for over [GAP_MS] before it (a tunnel, a street between towers), the first one is enough, as it was before.
+     * What a showing arrow near Makkah is drawn from after a GPS [reading] (2 Jan 2027; Ali: "I want it more stable but accuracy should
+     * win"): null, no arrow, as soon as one newer reading disagrees ([movedAway]), whatever came before it; the reading itself where it may keep
+     * the arrow ([carried]); otherwise what it was. Never wait for a second opinion here: that held an old arrow up to 2 s after a real
+     * move. So a stray reading takes the arrow away for a moment, and that is the safe side.
      */
-    class MoveWatch {
-        private var doubt: QiblaFix? = null
-        private var doubtAtMs = 0L
-        private var agreedAtMs = 0L
-
-        /** One pass: [reading] is the GPS reading that came, if any. The reading that proves the move from [showing], or null. */
-        fun moved(showing: QiblaFix, reading: QiblaFix?, nowElapsedMs: Long): QiblaFix? {
-            val first = doubt
-            if (reading != null && reading.atElapsedMs > showing.atElapsedMs) {
-                if (!movedAway(showing, reading)) {
-                    // A rough reading fits both places, so it is no answer to a doubt: among towers it would cancel each good
-                    // one that says "moved", and the old arrow stayed (second review).
-                    if (first == null || !agree(lone(first), lone(reading))) {
-                        doubt = null
-                        agreedAtMs = reading.atElapsedMs
-                        return null
-                    }
-                    return first.takeIf { nowElapsedMs - doubtAtMs >= DOUBT_MS }?.also { doubt = null }
-                }
-                if (first != null || reading.atElapsedMs - maxOf(agreedAtMs, showing.atElapsedMs) > GAP_MS) return reading.also { doubt = null }
-                doubt = reading
-                doubtAtMs = nowElapsedMs
-                return null
-            }
-            return first?.takeIf { nowElapsedMs - doubtAtMs >= DOUBT_MS }?.also { doubt = null }
-        }
-    }
-
-    const val DOUBT_MS = 1_500L
-    const val GAP_MS = 2_000L
+    fun arrowAfter(showing: QiblaFix, reading: QiblaFix, nowElapsedMs: Long): QiblaFix? =
+        if (movedAway(showing, reading)) null else carried(reading, showing, nowElapsedMs) ?: showing
 
     /**
      * How long ahead a reading is judged. Near Makkah ([approximateCannotPoint]) [LEAD_NEAR_MS] (Ali, 31 Dec 2026): ageing at

@@ -388,7 +388,8 @@ if "everyday" in PARTS:
         ("nearMakkahAReadingFromBeforeTheOpeningIsNotUsed", MAKKAH_FIELD, True),
         ("ajyadClaimsPointSteadilyOrGiveTheNotice", MAKKAH_FIELD, True),
         ("ajyadAWobblingClaimWithoutNetworkKeepsTheArrow", MAKKAH_FIELD, True),
-        ("nearMakkahAMoveEndsTheOldArrowSoonAndAStrayReadingDoesNot", MAKKAH_FIELD, True),
+        ("ajyadReadingsAtUnevenTimesKeepTheArrow", MAKKAH_FIELD, True),
+        ("nearMakkahTheFirstReadingFromElsewhereEndsTheOldArrow", MAKKAH_FIELD, True),
         ("theGpsIsListenedToOnlyWhileTheQiblaIsOpenNearMakkah", MAKKAH_FIELD, True),
     ]:
         adb("shell", "am", "force-stop", PKG)
