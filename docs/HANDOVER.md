@@ -7018,6 +7018,28 @@ was checked in the code, fixed with its test, and reviewed by Opus:
 | `qibla-motion-check.sh`, 2 runs | 39 of 39, both, on the final app code. Before it, on the same app code with the Mac busier: one 39 of 39, one 38 of 39 (the 18 m blink, fixed after, below) |
 | Unit tests | app 442, core 331 (1 skipped), wear 30, 0 failed; lint 0 errors; both bundles build |
 
+**STOPPED HERE, 2 Jan 2027, night (usage limit). Pick up at step 1.** Ali, 2 Jan 2027: "I want blink fix because I want it more
+stable but accuracy should win"; and "Yes, record real GPS data from my phones tomorrow".
+- **The code on `claude/1-9-0` still has the FIRST version of the blink fix** (`5b1cc66`; the text below describes it), which waits for a second reading before it
+  believes a move. Not final: it must be reworked, or reverted (`5b1cc66` and `547e3e9` together, for the privacy date and its test).
+- **`claude/makkah-steady-arrow` (pushed, no PR)** is that first version with the review's findings repaired: the record, and the source for the parts to take over.
+- **Measured at 18 m, old code and first version side by side, release gate running:** old lost the arrow in 11 of 20 tries, new in 0 of 20.
+1. **Design check by Fable (asked, answer not yet in):** keep the steady GPS listening and `QiblaRules.carried`; drop `MoveWatch`. The first newer GPS
+   reading that disagrees (`movedAway`) takes the arrow away at once. Open point: that reading must not start the next arrow alone,
+   or a stray one points from the wrong place. Variants: it may; a newer reading is needed (floor `movedAt + 1`); two that agree are needed.
+2. **Build it as one new commit on `claude/1-9-0`**, taking from the parked branch: `nextWithin` and `NextWithinTest`, the wider catch in
+   `qiblaGpsReadings`, `ajyadReadingsAtUnevenTimesKeepTheArrow`, the feeder's turn reset. Change the move test: a stray reading now does
+   take the arrow away, for a moment. Add the property test over generated sequences: no arrow is kept past a disagreeing reading, and every
+   arrow shown passes 5° at its age. Rule for §5: near Makkah accuracy wins over steadiness (Ali).
+3. **Proof:** Opus review; unit gate on a fresh copy of what is pushed; 36 or more tries at 18 m with the gate as load, beside the old code; no network; GPS
+   off with tab, home and dark screen; device suite and motion check twice; `tools/phone-day.sh` once on the emulator (it has eleven checks now).
+   Then message the session "Release 1.9 work" with the commit and counts.
+4. **GPS recorder for the phone day,** on a side branch, never in 1.9.0: a log line per reading in the sideload test copy only (provider, age, gap, claim,
+   speed, metres from the first reading; no coordinates, nothing saved or sent, no new permission), a test that it cannot reach a release build, Opus review, rehearsal on the emulator
+   at 0.4, 1 and 2.5 s. Then the steps for Ali, useful indoors by a window too. The recordings are replayed through the old and new rules; the fix stays in 1.9.0 only
+   if it never drops later than the old one and blinks less.
+5. No real phone until Ali says they are connected. No merge, no submit.
+
 **The blink near Makkah: fixed 2 Jan 2027 in its own commit, to be dropped if it does not hold** (Ali: "A", fix before the phones, a
 separate change, dropped if not steady). GPS claims of about 17 to 18 m at Ajyad, one a second: the arrow went for half a second to
 some seconds and came back, also in 1.8.3, never a wrong direction (7 of 36 runs with the Mac busy, 0 of 10 quiet).
