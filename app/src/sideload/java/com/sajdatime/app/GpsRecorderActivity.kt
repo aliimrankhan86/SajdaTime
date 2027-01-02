@@ -49,7 +49,7 @@ class GpsRecorderActivity : Activity(), LocationListener {
 
     /** "new": a new recording under that name. "again": all of it into the log once more, a little at a time so none is dropped. */
     private fun act(intent: Intent) {
-        intent.getStringExtra("new")?.let { lines.clear(); first = null; lastMs = 0L; largestGapMs = 0L; id = it; everyMs = intent.getLongExtra("every", 1_000L) }
+        intent.getStringExtra("new")?.let { lines.clear(); first = null; last = null; step = intent.getBooleanExtra("step", false); lastMs = 0L; largestGapMs = 0L; id = it; everyMs = intent.getLongExtra("every", 1_000L) }
         if (intent.getBooleanExtra("again", false)) {
             val end = "end ${lines.size} id=$id minutes=${first?.let { (lastMs - it.elapsedRealtimeNanos / 1_000_000L) / 60_000L } ?: 0} largest=$largestGapMs every=$everyMs"
             (lines + end).chunked(50).forEachIndexed { n, part ->
@@ -86,13 +86,15 @@ class GpsRecorderActivity : Activity(), LocationListener {
         val start = first ?: location.also { first = it }
         val atMs = location.elapsedRealtimeNanos / 1_000_000L
         val line = String.format(
-            Locale.ROOT, "n=%d provider=%s age=%d gap=%d claim=%.1f speed=%s from=%.1f%s",
+            Locale.ROOT, "n=%d provider=%s age=%d gap=%d claim=%.1f speed=%s from=%.1f%s%s",
             lines.size + 1, location.provider, SystemClock.elapsedRealtime() - atMs, if (lastMs == 0L) 0L else atMs - lastMs, location.accuracy,
             if (location.hasSpeed()) String.format(Locale.ROOT, "%.1f", location.speed) else "none", start.distanceTo(location),
+            if (step) String.format(Locale.ROOT, " step=%.1f", last?.distanceTo(location) ?: 0f) else "",
             @Suppress("DEPRECATION") if (location.isFromMockProvider) " fake" else "",
         )
         if (lastMs != 0L) largestGapMs = maxOf(largestGapMs, atMs - lastMs)
         lastMs = atMs
+        last = location
         lines += line
         Log.i(TAG, "id=$id $line")
         show()
@@ -113,6 +115,9 @@ class GpsRecorderActivity : Activity(), LocationListener {
         const val TAG = "SajdaGps"
         val lines = mutableListOf<String>()
         var first: Location? = null
+        /** Also the metres from the reading before. Off unless asked for: Ali has not answered yet (2 Jan 2027). */
+        var step = false
+        var last: Location? = null
         var lastMs = 0L
         var largestGapMs = 0L
         var id = "none"

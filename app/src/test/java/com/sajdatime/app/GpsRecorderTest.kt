@@ -13,6 +13,7 @@ import org.junit.Test
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -63,7 +64,7 @@ class GpsRecorderTest {
      * The recording as if it had been made at the hotel, in 50 ms steps. [fix]: as in 1.9.0. Otherwise as in 1.8.3, in short: one reading looked at
      * every 2 s, and each renewal a new search. A model, not the app's loop. Left out on both sides: the network, Android's cache, the
      * 250 ms the loop may be late, and the time the GPS takes to start again (1.8.3 pays that at each renewal, so its running out is
-     * flattered). An arrow starts as in the app: where the last one was by one reading, elsewhere by two that agree; in 1.8.3 also from the very reading that ended the last one. [still]: where the phone lay, if it did, to count an arrow over 5 degrees wrong.
+     * flattered). An arrow starts as in the app: where the last one was by one reading, elsewhere by two in a row that fit together (on both sides as in the code now); in 1.8.3 also from the very reading that ended the last one. [still]: where the phone lay, if it did, to count an arrow over 5 degrees wrong.
      */
     private fun replay(readings: List<Reading>, fix: Boolean, still: Coordinates?, into: Result = Result()): Result {
         val start = readings.first().comesMs
@@ -127,30 +128,37 @@ class GpsRecorderTest {
         return into
     }
 
-    private class Line(val age: Long, val gap: Long, val claim: Double, val from: Double)
+    private class Line(val age: Long, val gap: Long, val claim: Double, val from: Double, val step: Double?)
 
     /** The lines tools/gps-record.sh saves: whole, in order, and none of them fake, or nothing. */
     private fun parse(text: String): List<Line> {
         val lines = text.trim().lines()
         assertTrue("the recording has no end line", lines.last().startsWith("end ${lines.size - 1} "))
         return lines.dropLast(1).mapIndexed { i, line ->
-            val m = Regex("""n=(\d+) provider=gps age=(-?\d+) gap=(\d+) claim=([\d.]+) speed=\S+ from=([\d.]+)""").matchEntire(line)
+            val m = Regex("""n=(\d+) provider=gps age=(-?\d+) gap=(\d+) claim=([\d.]+) speed=\S+ from=([\d.]+)(?: step=([\d.]+))?""").matchEntire(line)
             assertTrue("line ${i + 1}: $line", m != null && m.groupValues[1].toInt() == i + 1)
-            m!!.destructured.let { (_, age, gap, claim, from) -> Line(age.toLong(), gap.toLong(), claim.toDouble(), from.toDouble()) }
+            m!!.destructured.let { (_, age, gap, claim, from, step) -> Line(age.toLong(), gap.toLong(), claim.toDouble(), from.toDouble(), step.toDoubleOrNull()) }
         }
     }
 
-    /** On one clock, in parts where the recorder was closed for over 30 s. [claim] and [far] change a reading; [seed]: each in some direction. */
+    /** On one clock, in parts where the recorder was closed for over 30 s. [claim] and [far] change a reading; [seed]: each in some
+     * direction; where the metres from the reading before are known (step), in the one those allow, to the left or the right of it. */
     private fun readings(lines: List<Line>, far: Double = 1.0, seed: Int? = null, claim: (Double) -> Double = { it }): List<List<Reading>> {
         val random = seed?.let { Random(it) }
         val parts = mutableListOf(mutableListOf<Reading>())
         var at = 1_000_000L
         var comes = 0L
+        var turn = 0.0
+        var before = 0.0
         for (l in lines) {
             at += l.gap
             comes = maxOf(comes, at + l.age.coerceAtLeast(0))
             if (l.gap > 30_000L) parts += mutableListOf<Reading>()
-            val turn = random?.nextDouble(0.0, 2 * PI) ?: 0.0
+            if (random != null) {
+                val between = l.step?.takeIf { l.from > 0 && before > 0 }?.let { (l.from * l.from + before * before - it * it) / (2 * l.from * before) }
+                turn = if (between == null) random.nextDouble(0.0, 2 * PI) else turn + acos(between.coerceIn(-1.0, 1.0)) * if (random.nextBoolean()) 1 else -1
+            }
+            before = l.from
             parts.last() += Reading(at, comes, claim(l.claim), l.from * far * cos(turn), l.from * far * sin(turn))
         }
         return parts.filter { it.size > 1 }
@@ -195,6 +203,15 @@ class GpsRecorderTest {
                 }
             }
         }
+    }
+
+    /** With the metres from the reading before, the made up directions keep them. */
+    @Test
+    fun known_steps_are_kept() {
+        val parts = readings(parse("n=1 provider=gps age=0 gap=0 claim=5.0 speed=none from=0.0 step=0.0\nn=2 provider=gps age=0 gap=1000 claim=5.0 speed=none from=30.0 step=30.0\n" +
+            "n=3 provider=gps age=0 gap=1000 claim=5.0 speed=none from=40.0 step=50.0\nend 3 id=1 minutes=0 largest=1000"), seed = 1)
+        val (_, b, c) = parts.single()
+        assertEquals(50.0, hypot(c.x - b.x, c.y - b.y), 1e-6)
     }
 
     /** The replay itself, on made up recordings whose answers are known. */
